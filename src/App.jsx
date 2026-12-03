@@ -30,6 +30,13 @@ import {
 } from "lucide-react";
 
 import QuickToolsPage from "./QuickTools.jsx";
+import SettingsPage from "./Settings.jsx";
+import {
+  ACCENTS,
+  DEFAULT_SETTINGS,
+  SHORTCUT_PAGES,
+  confirmDelete,
+} from "./settingsConfig.js";
 
 // NAVIGATION
 const navigation = [
@@ -85,7 +92,10 @@ function useLocalStorage(key, initialValue) {
 }
 
 // CLOCK
-function useClock() {
+function useClock(options = {}) {
+  const { lang = "en", hour12 = false, showSeconds = true } = options;
+  const locale = lang === "id" ? "id-ID" : "en-US";
+
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -96,14 +106,14 @@ function useClock() {
     return () => clearInterval(timer);
   }, []);
 
-  const time = now.toLocaleTimeString("id-ID", {
+  const time = now.toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
+    second: showSeconds ? "2-digit" : undefined,
+    hour12,
   });
 
-  const date = now.toLocaleDateString("id-ID", {
+  const date = now.toLocaleDateString(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -112,20 +122,25 @@ function useClock() {
 
   const hour = now.getHours();
 
+  const greetings =
+    lang === "id"
+      ? ["Selamat Pagi", "Selamat Siang", "Selamat Sore", "Selamat Malam"]
+      : ["Good Morning", "Good Afternoon", "Good Evening", "Good Night"];
+
   const greeting =
     hour < 11
-      ? "Good Morning"
+      ? greetings[0]
       : hour < 15
-      ? "Good Afternoon"
+      ? greetings[1]
       : hour < 18
-      ? "Good Evening"
-      : "Good Night";
+      ? greetings[2]
+      : greetings[3];
 
   return { time, date, greeting };
 }
 
 // SIDEBAR
-function Sidebar({ active, setActive, open, setOpen }) {
+function Sidebar({ active, setActive, open, setOpen, profileName }) {
   return (
     <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
       <div className="brand">
@@ -191,10 +206,10 @@ function Sidebar({ active, setActive, open, setOpen }) {
         </button>
 
         <div className="profile">
-          <div className="avatar">Y</div>
+          <div className="avatar">{(profileName || "Y").charAt(0).toUpperCase()}</div>
 
           <div>
-            <strong>Your Workspace</strong>
+            <strong>{profileName || "Your Workspace"}</strong>
             <span>Personal Account</span>
           </div>
         </div>
@@ -248,8 +263,15 @@ function Header({ active, theme, toggleTheme, setOpen }) {
 }
 
 // DASHBOARD
-function Dashboard({ tasks, setTasks, events, setActive }) {
-  const { time, date, greeting } = useClock();
+function Dashboard({ tasks, setTasks, events, setActive, settings }) {
+  const { time, date, greeting } = useClock({
+    lang: settings.greetingLang,
+    hour12: settings.hour12,
+    showSeconds: settings.showSeconds,
+  });
+
+  const welcome =
+    settings.greetingLang === "id" ? "Selamat Datang Kembali" : "Welcome Back";
 
   const todayKey = toDateKey(new Date());
   const todayEvents = events
@@ -269,7 +291,7 @@ function Dashboard({ tasks, setTasks, events, setActive }) {
       {
         id: crypto.randomUUID(),
         title: quickTitle.trim(),
-        priority: "Medium",
+        priority: settings.defaultPriority,
         deadline: "",
         done: false,
       },
@@ -300,7 +322,11 @@ function Dashboard({ tasks, setTasks, events, setActive }) {
             YOUR PERSONAL COMMAND CENTER
           </span>
 
-          <h1>{greeting}, Welcome Back.</h1>
+          <h1>
+            {settings.displayName
+              ? `${greeting}, ${settings.displayName}.`
+              : `${greeting}, ${welcome}.`}
+          </h1>
           <p>Make today productive. One step at a time.</p>
         </div>
 
@@ -313,6 +339,7 @@ function Dashboard({ tasks, setTasks, events, setActive }) {
         </div>
       </section>
 
+      {settings.showStats && (
       <section className="stats-grid">
         <div className="stat-card">
           <div className="stat-top">
@@ -354,6 +381,7 @@ function Dashboard({ tasks, setTasks, events, setActive }) {
           </span>
         </div>
       </section>
+      )}
 
       <section className="content-grid">
         <div className="panel tasks-panel">
@@ -474,6 +502,7 @@ function Dashboard({ tasks, setTasks, events, setActive }) {
         </div>
       </section>
 
+      {settings.showQuickAccess && (
       <section className="panel quick-panel">
         <div className="panel-heading">
           <div>
@@ -512,6 +541,7 @@ function Dashboard({ tasks, setTasks, events, setActive }) {
           />
         </div>
       </section>
+      )}
 
       <footer className="footer">
         <span>Command Center For Yours Self</span>
@@ -538,9 +568,9 @@ function QuickItem({ icon: Icon, title, description, onClick }) {
 }
 
 // TASK MANAGER
-function TasksPage({ tasks, setTasks }) {
+function TasksPage({ tasks, setTasks, defaultPriority = "Medium" }) {
   const [title, setTitle] = useState("");
-  const [priority, setPriority] = useState("Medium");
+  const [priority, setPriority] = useState(defaultPriority);
   const [deadline, setDeadline] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
@@ -575,7 +605,7 @@ function TasksPage({ tasks, setTasks }) {
 
   function resetForm() {
     setTitle("");
-    setPriority("Medium");
+    setPriority(defaultPriority);
     setDeadline("");
     setEditingId(null);
   }
@@ -590,7 +620,7 @@ function TasksPage({ tasks, setTasks }) {
   }
 
   function deleteTask(id) {
-    if (!window.confirm("Delete this task?")) return;
+    if (!confirmDelete("Delete this task?")) return;
 
     setTasks((previous) =>
       previous.filter((task) => task.id !== id)
@@ -846,7 +876,7 @@ function NotesPage({ notes, setNotes }) {
   }
 
   function deleteNote(id) {
-    if (!window.confirm("Delete this note?")) return;
+    if (!confirmDelete("Delete this note?")) return;
 
     setNotes((previous) =>
       previous.filter((note) => note.id !== id)
@@ -1078,7 +1108,7 @@ function byTime(a, b) {
 }
 
 // CALENDAR
-function CalendarPage({ events, setEvents, tasks }) {
+function CalendarPage({ events, setEvents, tasks, weekStart = 1 }) {
   const today = new Date();
   const todayKey = toDateKey(today);
 
@@ -1096,7 +1126,10 @@ function CalendarPage({ events, setEvents, tasks }) {
   const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
 
   // Susun sel kalender (minggu dimulai hari Senin)
-  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const offset = (new Date(year, month, 1).getDay() - weekStart + 7) % 7;
+
+  const weekdayLabels =
+    weekStart === 0 ? [WEEKDAYS[6], ...WEEKDAYS.slice(0, 6)] : WEEKDAYS;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const cells = [];
 
@@ -1203,7 +1236,7 @@ function CalendarPage({ events, setEvents, tasks }) {
   }
 
   function deleteEvent(id) {
-    if (!window.confirm("Delete this event?")) return;
+    if (!confirmDelete("Delete this event?")) return;
 
     setEvents((previous) => previous.filter((item) => item.id !== id));
 
@@ -1264,7 +1297,7 @@ function CalendarPage({ events, setEvents, tasks }) {
           </div>
 
           <div className="calendar-weekdays">
-            {WEEKDAYS.map((day) => (
+            {weekdayLabels.map((day) => (
               <span key={day}>{day}</span>
             ))}
           </div>
@@ -1480,17 +1513,116 @@ function App() {
   const [notes, setNotes] = useLocalStorage("cc-notes", []);
   const [events, setEvents] = useLocalStorage("cc-events", []);
 
-  const [active, setActive] = useState("Overview");
+  const [settings, setSettings] = useLocalStorage(
+    "cc-settings",
+    DEFAULT_SETTINGS
+  );
+
+  const prefs = { ...DEFAULT_SETTINGS, ...settings };
+
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia("(prefers-color-scheme: dark)").matches
+  );
+
+  const effectiveTheme = prefs.followSystem
+    ? systemDark
+      ? "dark"
+      : "light"
+    : theme;
+
+  const [active, setActive] = useState(prefs.startPage);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    document.documentElement.dataset.theme = effectiveTheme;
+  }, [effectiveTheme]);
+
+  // Ikuti tema sistem
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const handler = (event) => setSystemDark(event.matches);
+
+    query.addEventListener("change", handler);
+
+    return () => query.removeEventListener("change", handler);
+  }, []);
+
+  // Warna aksen
+  useEffect(() => {
+    const root = document.documentElement;
+    const accent = ACCENTS.find((item) => item.id === prefs.accent);
+
+    if (accent && accent.color) {
+      root.style.setProperty("--accent", accent.color);
+      root.style.setProperty(
+        "--accent-soft",
+        `color-mix(in srgb, ${accent.color} 15%, var(--surface))`
+      );
+    } else {
+      root.style.removeProperty("--accent");
+      root.style.removeProperty("--accent-soft");
+    }
+  }, [prefs.accent]);
+
+  // Ukuran tampilan
+  useEffect(() => {
+    document.body.style.zoom = prefs.zoom / 100;
+  }, [prefs.zoom]);
+
+  // Kurangi animasi
+  useEffect(() => {
+    document.documentElement.classList.toggle(
+      "reduce-motion",
+      prefs.reduceMotion
+    );
+  }, [prefs.reduceMotion]);
+
+  // Shortcut keyboard: Alt + 1..7
+  useEffect(() => {
+    if (!prefs.shortcuts) return;
+
+    function onKeyDown(event) {
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+
+      const match = /^Digit([1-7])$/.exec(event.code);
+
+      if (!match) return;
+
+      event.preventDefault();
+      setActive(SHORTCUT_PAGES[Number(match[1]) - 1]);
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [prefs.shortcuts]);
+
+  function updateSetting(key, value) {
+    setSettings((previous) => ({
+      ...DEFAULT_SETTINGS,
+      ...previous,
+      [key]: value,
+    }));
+  }
+
+  function changeThemeMode(mode) {
+    if (mode === "system") {
+      updateSetting("followSystem", true);
+    } else {
+      setTheme(mode);
+      updateSetting("followSystem", false);
+    }
+  }
+
+  function resetSettings() {
+    setSettings(DEFAULT_SETTINGS);
+    setTheme("light");
+  }
 
   function toggleTheme() {
-    setTheme((previous) =>
-      previous === "light" ? "dark" : "light"
-    );
+    setTheme(effectiveTheme === "light" ? "dark" : "light");
+
+    if (prefs.followSystem) updateSetting("followSystem", false);
   }
 
   return (
@@ -1508,12 +1640,13 @@ function App() {
         setActive={setActive}
         open={menuOpen}
         setOpen={setMenuOpen}
+        profileName={prefs.displayName}
       />
 
       <div className="main-area">
         <Header
           active={active}
-          theme={theme}
+          theme={effectiveTheme}
           toggleTheme={toggleTheme}
           setOpen={setMenuOpen}
         />
@@ -1524,11 +1657,13 @@ function App() {
             setTasks={setTasks}
             events={events}
             setActive={setActive}
+            settings={prefs}
           />
         ) : active === "Tasks" ? (
           <TasksPage
             tasks={tasks}
             setTasks={setTasks}
+            defaultPriority={prefs.defaultPriority}
           />
         ) : active === "Notes" ? (
           <NotesPage
@@ -1540,9 +1675,24 @@ function App() {
             events={events}
             setEvents={setEvents}
             tasks={tasks}
+            weekStart={prefs.weekStart}
           />
         ) : active === "Quick Tools" ? (
-          <QuickToolsPage />
+          <QuickToolsPage settings={prefs} />
+        ) : active === "Settings" ? (
+          <SettingsPage
+            prefs={prefs}
+            updateSetting={updateSetting}
+            themeMode={prefs.followSystem ? "system" : theme}
+            onThemeChange={changeThemeMode}
+            onResetSettings={resetSettings}
+            tasks={tasks}
+            notes={notes}
+            events={events}
+            setTasks={setTasks}
+            setNotes={setNotes}
+            setEvents={setEvents}
+          />
         ) : (
           <ComingSoon page={active} />
         )}

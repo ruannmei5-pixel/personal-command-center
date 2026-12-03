@@ -581,13 +581,17 @@ function BandwidthTool() {
    ============================================================ */
 
 // 6. POMODORO TIMER
-const MODES = {
-  focus: { label: "Focus", minutes: 25 },
-  short: { label: "Short break", minutes: 5 },
-  long: { label: "Long break", minutes: 15 },
-};
+function buildModes(durations = {}) {
+  return {
+    focus: { label: "Focus", minutes: durations.focus || 25 },
+    short: { label: "Short break", minutes: durations.short || 5 },
+    long: { label: "Long break", minutes: durations.long || 15 },
+  };
+}
 
-function PomodoroTool() {
+function PomodoroTool({ durations }) {
+  const MODES = buildModes(durations);
+
   const [mode, setMode] = useState("focus");
   const [seconds, setSeconds] = useState(MODES.focus.minutes * 60);
   const [running, setRunning] = useState(false);
@@ -917,8 +921,14 @@ const TOOLS = [
 
 const GROUPS = ["Network", "Productivity"];
 
-function QuickToolsPage() {
+function QuickToolsPage({ settings = {} }) {
   const [activeId, setActiveId] = useState("subnet");
+
+  const durations = {
+    focus: settings.pomodoroFocus,
+    short: settings.pomodoroShort,
+    long: settings.pomodoroLong,
+  };
 
   const activeTool = TOOLS.find((tool) => tool.id === activeId);
   const ActiveComponent = activeTool.Component;
@@ -965,7 +975,7 @@ function QuickToolsPage() {
           <span className="panel-count">{activeTool.group}</span>
         </div>
 
-        <ActiveComponent key={activeTool.id} />
+        <ActiveComponent key={activeTool.id} durations={durations} />
       </section>
 
       <footer className="footer">
