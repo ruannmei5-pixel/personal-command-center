@@ -52,3 +52,8 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Overview grid when only one of Tasks / Agenda is shown */
+.content-grid.single {
+  grid-template-columns: 1fr;
+}

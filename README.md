@@ -8,9 +8,10 @@ Personal productivity dashboard built with React 19 + Vite.
 - Task Manager
 - Notes
 - Calendar
-- Settings (appearance: theme, accent color, density, font size)
+- Quick Tools (Calculator, Focus Timer; more tools planned)
+- Settings: Appearance, Profile, Notifications, Dashboard layout, Data & Backup, Privacy, Integrations (informational)
 
-Quick Tools, AI Assistant, and the remaining Settings sections are still in development.
+The AI Assistant page and the remaining Quick Tools are still in development.
 
 ## Run locally
 
@@ -29,4 +30,6 @@ npm run dev
 ## Data storage
 
 All data is stored in your browser's LocalStorage (keys prefixed with `cc-`).
-Nothing is sent to a server.
+Nothing is sent to a server. Use Settings, then Data & Backup, to export or restore a JSON backup.
+
+Reminders (Settings, then Notifications) use browser notifications and only fire while the app is open in a tab.

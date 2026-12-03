@@ -5,6 +5,7 @@ import { runMigrations } from "./services/storage/storageService";
 import "./index.css";
 import "./styles/base.css";
 import "./styles/settings.css";
+import "./styles/quick-tools.css";
 
 runMigrations();
 

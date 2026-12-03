@@ -1,6 +1,6 @@
 import { Sun, Moon, Monitor, Check } from "lucide-react";
 import RadioGroup from "../../../components/common/RadioGroup";
-import { ACCENTS } from "../../../hooks/useSettings";
+import { ACCENTS } from "../../../services/preferences";
 
 const THEMES = [
   { id: "light", label: "Light", icon: Sun },

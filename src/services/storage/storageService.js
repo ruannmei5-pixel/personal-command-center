@@ -9,6 +9,13 @@ export const STORAGE_KEYS = {
   events: "cc-events",
   settings: "cc-settings",
   meta: "cc-meta",
+  tools: "cc-tools",
+  timer: "cc-timer",
+  calcHistory: "cc-calc-history",
+  profile: "cc-profile",
+  notifications: "cc-notifications",
+  dashboard: "cc-dashboard",
+  notified: "cc-notified",
 };
 
 // Remote storage is deliberately not selectable until a real backend exists.
@@ -36,6 +43,7 @@ export const storageService = {
     return adapter.set(key, JSON.stringify(value));
   },
 
+  raw: (key) => adapter.get(key), // unparsed text, used to show storage size
   remove: (key) => adapter.remove(key),
   keys: () => adapter.keys(),
 };

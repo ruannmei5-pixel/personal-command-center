@@ -1,40 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { storageService, STORAGE_KEYS } from "../services/storage/storageService";
 import { useLocalStorage } from "./useLocalStorage";
-
-// All accents keep at least ~4.5:1 contrast with white button text in the light theme.
-export const ACCENTS = [
-  { id: "#5969e8", name: "Indigo", value: "#5969e8" },
-  { id: "#0f7f76", name: "Teal", value: "#0f7f76" },
-  { id: "#c23468", name: "Rose", value: "#c23468" },
-  { id: "#a86a0a", name: "Amber", value: "#a86a0a" },
-  { id: "#8a4fe0", name: "Violet", value: "#8a4fe0" },
-];
-
-export const DEFAULT_SETTINGS = {
-  accent: ACCENTS[0].value,
-  density: "comfortable", // comfortable | compact
-  fontSize: "medium", // small | medium | large
-};
-
-const FONT_ZOOM = { small: 0.94, medium: 1, large: 1.1 };
-
-// Merge so keys added in later versions get defaults and invalid values are dropped.
-function sanitize(raw) {
-  const s = { ...DEFAULT_SETTINGS, ...(raw && typeof raw === "object" ? raw : {}) };
-  if (typeof s.accent !== "string" || !/^#[0-9a-f]{6}$/i.test(s.accent)) {
-    s.accent = DEFAULT_SETTINGS.accent;
-  }
-  if (!["comfortable", "compact"].includes(s.density)) s.density = DEFAULT_SETTINGS.density;
-  if (typeof s.fontSize !== "string" || !Object.hasOwn(FONT_ZOOM, s.fontSize)) {
-    s.fontSize = DEFAULT_SETTINGS.fontSize;
-  }
-  return s;
-}
+import { DEFAULT_SETTINGS, FONT_ZOOM, sanitizeAppearance } from "../services/preferences";
 
 export function useSettings() {
   const [stored, setStored] = useState(() =>
-    sanitize(storageService.read(STORAGE_KEYS.settings, null))
+    sanitizeAppearance(storageService.read(STORAGE_KEYS.settings, null))
   );
 
   useEffect(() => {
@@ -42,7 +13,7 @@ export function useSettings() {
   }, [stored]);
 
   const update = useCallback(
-    (patch) => setStored((prev) => sanitize({ ...prev, ...patch })),
+    (patch) => setStored((prev) => sanitizeAppearance({ ...prev, ...patch })),
     []
   );
   const reset = useCallback(() => setStored(DEFAULT_SETTINGS), []);

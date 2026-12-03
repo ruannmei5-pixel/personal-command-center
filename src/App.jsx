@@ -31,7 +31,19 @@ import {
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import { useSettings, useTheme } from "./hooks/useSettings";
 import SettingsPage from "./features/settings/SettingsPage";
+import QuickToolsPage from "./features/quick-tools/QuickToolsPage";
 import { newId } from "./utils/id";
+import { STORAGE_KEYS } from "./services/storage/storageService";
+import {
+  QUICK_ACCESS,
+  profileInitials,
+  sanitizeProfile,
+  sanitizeNotifications,
+  sanitizeDashboard,
+} from "./services/preferences";
+import { useStoredState } from "./hooks/useStoredState";
+import { useNotificationPermission } from "./hooks/useNotificationPermission";
+import { useReminders } from "./hooks/useReminders";
 
 const LOCALE = "en-GB";
 
@@ -111,7 +123,7 @@ function useClock() {
 }
 
 // SIDEBAR
-function Sidebar({ active, setActive, open, setOpen }) {
+function Sidebar({ active, setActive, open, setOpen, profile }) {
   return (
     <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
       <div className="brand">
@@ -178,11 +190,11 @@ function Sidebar({ active, setActive, open, setOpen }) {
         </button>
 
         <div className="profile">
-          <div className="avatar">Y</div>
+          <div className="avatar" aria-hidden="true">{profileInitials(profile)}</div>
 
           <div>
-            <strong>Your Workspace</strong>
-            <span>Personal Account</span>
+            <strong>{profile.displayName.trim() || "Your Workspace"}</strong>
+            <span>Local profile</span>
           </div>
         </div>
       </div>
@@ -227,7 +239,16 @@ function Header({ active, theme, toggleTheme, setOpen }) {
 }
 
 // DASHBOARD
-function Dashboard({ tasks, setTasks, events, setActive }) {
+const QUICK_ICONS = {
+  notes: NotebookPen,
+  tasks: CheckSquare,
+  calendar: CalendarDays,
+  tools: Wrench,
+  ai: Bot,
+  settings: Settings,
+};
+
+function Dashboard({ tasks, setTasks, events, setActive, profile, prefs }) {
   const { time, date, greeting } = useClock();
 
   const todayKey = toDateKey(new Date());
@@ -271,227 +292,246 @@ function Dashboard({ tasks, setTasks, events, setActive }) {
     ? Math.round((completed / tasks.length) * 100)
     : 0;
 
+  const w = prefs.widgets;
+  const firstName = profile.displayName.trim().split(/\s+/)[0];
+  const quickItems = prefs.quickAccess
+    .map((id) => QUICK_ACCESS.find((item) => item.id === id))
+    .filter(Boolean);
+  const showGrid = w.tasks || w.agenda;
+  const anyVisible = w.welcome || w.stats || showGrid || w.quick;
+
   return (
     <main className="dashboard">
-      <section className="welcome-section">
-        <div>
-          <span className="eyebrow">
-            YOUR PERSONAL COMMAND CENTER
-          </span>
+      {w.welcome && (
+        <section className="welcome-section">
+          <div>
+            <span className="eyebrow">
+              YOUR PERSONAL COMMAND CENTER
+            </span>
 
-          <h1>{greeting}, Welcome Back.</h1>
-          <p>Make today productive. One step at a time.</p>
-        </div>
-
-        <div className="date-display">
-          <span>{date}</span>
-          <strong>
-            <Clock size={17} />
-            {time}
-          </strong>
-        </div>
-      </section>
-
-      <section className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-top">
-            <span>Daily Tasks</span>
-            <CheckSquare size={19} />
+            <h1>{greeting}, {firstName || "Welcome Back"}.</h1>
+            <p>Make today productive. One step at a time.</p>
           </div>
 
-          <strong>{completed}/{tasks.length}</strong>
-          <span className="stat-description">
-            Tasks completed
-          </span>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-top">
-            <span>Progress</span>
-            <CheckCircle2 size={19} />
+          <div className="date-display">
+            <span>{date}</span>
+            <strong>
+              <Clock size={17} />
+              {time}
+            </strong>
           </div>
+        </section>
+      )}
 
-          <strong>{progress}%</strong>
-
-          <div className="progress-track">
-            <div
-              className="progress-fill"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-top">
-            <span>Workspace</span>
-            <LayoutDashboard size={19} />
-          </div>
-
-          <strong>Active</strong>
-          <span className="stat-description">
-            Ready for your day
-          </span>
-        </div>
-      </section>
-
-      <section className="content-grid">
-        <div className="panel tasks-panel">
-          <div className="panel-heading">
-            <div>
-              <h3>Today's Tasks</h3>
-              <p>Keep track of your priorities.</p>
+      {w.stats && (
+        <section className="stats-grid">
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Daily Tasks</span>
+              <CheckSquare size={19} />
             </div>
 
-            <button
-              className="small-action"
-              onClick={() => setActive("Tasks")}
-            >
-              Manage
-            </button>
+            <strong>{completed}/{tasks.length}</strong>
+            <span className="stat-description">
+              Tasks completed
+            </span>
           </div>
 
-          <div className="task-list">
-            {tasks.length === 0 ? (
-              <p className="empty-message">No tasks yet.</p>
-            ) : (
-              tasks.slice(0, 5).map((task) => (
-                <div className="task-row" key={task.id}>
-                  <button
-                    className={`task-check ${
-                      task.done ? "checked" : ""
-                    }`}
-                    onClick={() => toggleTask(task.id)}
-                    aria-label="Toggle task completion"
-                  >
-                    {task.done ? (
-                      <CheckCircle2 size={20} />
-                    ) : (
-                      <Circle size={20} />
-                    )}
-                  </button>
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Progress</span>
+              <CheckCircle2 size={19} />
+            </div>
 
-                  <span className={task.done ? "task-done" : ""}>
-                    {task.title}
-                  </span>
+            <strong>{progress}%</strong>
 
-                  <span
-                    className={`priority ${task.priority.toLowerCase()}`}
-                  >
-                    {task.priority}
-                  </span>
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-top">
+              <span>Workspace</span>
+              <LayoutDashboard size={19} />
+            </div>
+
+            <strong>Active</strong>
+            <span className="stat-description">
+              Ready for your day
+            </span>
+          </div>
+        </section>
+      )}
+
+      {showGrid && (
+        <section className={`content-grid ${w.tasks && w.agenda ? "" : "single"}`}>
+          {w.tasks && (
+            <div className="panel tasks-panel">
+              <div className="panel-heading">
+                <div>
+                  <h3>Today's Tasks</h3>
+                  <p>Keep track of your priorities.</p>
                 </div>
-              ))
-            )}
-          </div>
 
-          <form
-            className="search-box"
-            onSubmit={quickAdd}
-            style={{ marginTop: 14, marginBottom: 0 }}
-          >
-            <Plus size={18} />
-            <input
-              value={quickTitle}
-              onChange={(e) => setQuickTitle(e.target.value)}
-              placeholder="Add a quick task, then press Enter..."
-              aria-label="Quick add task"
-            />
-          </form>
-        </div>
-
-        <div className="panel agenda-panel">
-          <div className="panel-heading">
-            <div>
-              <h3>Daily Agenda</h3>
-              <p>Your schedule overview.</p>
-            </div>
-            <CalendarDays size={20} />
-          </div>
-
-          {todayEvents.length === 0 && todayDeadlines.length === 0 ? (
-            <div className="empty-agenda">
-              <div className="empty-icon">
-                <CalendarDays size={25} />
+                <button
+                  className="small-action"
+                  onClick={() => setActive("Tasks")}
+                >
+                  Manage
+                </button>
               </div>
 
-              <strong>No events today</strong>
-              <span>Add one from the Calendar page.</span>
-            </div>
-          ) : (
-            <div className="agenda-list">
-              {todayEvents.slice(0, 4).map((item) => (
-                <div
-                  className="agenda-item"
-                  key={item.id}
-                  style={{ borderLeftColor: typeColor(item.type) }}
-                >
-                  <div className="agenda-info">
-                    <strong>{item.title}</strong>
-                    <span>
-                      {item.time || "All day"} · {item.type}
-                    </span>
-                  </div>
-                </div>
-              ))}
+              <div className="task-list">
+                {tasks.length === 0 ? (
+                  <p className="empty-message">No tasks yet.</p>
+                ) : (
+                  tasks.slice(0, 5).map((task) => (
+                    <div className="task-row" key={task.id}>
+                      <button
+                        className={`task-check ${
+                          task.done ? "checked" : ""
+                        }`}
+                        onClick={() => toggleTask(task.id)}
+                        aria-label="Toggle task completion"
+                      >
+                        {task.done ? (
+                          <CheckCircle2 size={20} />
+                        ) : (
+                          <Circle size={20} />
+                        )}
+                      </button>
 
-              {todayDeadlines.slice(0, 3).map((task) => (
-                <div className="agenda-item deadline-item" key={task.id}>
-                  <div className="agenda-info">
-                    <strong>{task.title}</strong>
-                    <span>Task deadline · {task.priority}</span>
-                  </div>
-                </div>
-              ))}
+                      <span className={task.done ? "task-done" : ""}>
+                        {task.title}
+                      </span>
+
+                      <span
+                        className={`priority ${task.priority.toLowerCase()}`}
+                      >
+                        {task.priority}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <form
+                className="search-box"
+                onSubmit={quickAdd}
+                style={{ marginTop: 14, marginBottom: 0 }}
+              >
+                <Plus size={18} />
+                <input
+                  value={quickTitle}
+                  onChange={(e) => setQuickTitle(e.target.value)}
+                  placeholder="Add a quick task, then press Enter..."
+                  aria-label="Quick add task"
+                />
+              </form>
             </div>
           )}
 
-          <button
-            className="small-action agenda-open"
-            onClick={() => setActive("Calendar")}
-          >
-            Open Calendar
+          {w.agenda && (
+            <div className="panel agenda-panel">
+              <div className="panel-heading">
+                <div>
+                  <h3>Daily Agenda</h3>
+                  <p>Your schedule overview.</p>
+                </div>
+                <CalendarDays size={20} />
+              </div>
+
+              {todayEvents.length === 0 && todayDeadlines.length === 0 ? (
+                <div className="empty-agenda">
+                  <div className="empty-icon">
+                    <CalendarDays size={25} />
+                  </div>
+
+                  <strong>No events today</strong>
+                  <span>Add one from the Calendar page.</span>
+                </div>
+              ) : (
+                <div className="agenda-list">
+                  {todayEvents.slice(0, 4).map((item) => (
+                    <div
+                      className="agenda-item"
+                      key={item.id}
+                      style={{ borderLeftColor: typeColor(item.type) }}
+                    >
+                      <div className="agenda-info">
+                        <strong>{item.title}</strong>
+                        <span>
+                          {item.time || "All day"} · {item.type}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+
+                  {todayDeadlines.slice(0, 3).map((task) => (
+                    <div className="agenda-item deadline-item" key={task.id}>
+                      <div className="agenda-info">
+                        <strong>{task.title}</strong>
+                        <span>Task deadline · {task.priority}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <button
+                className="small-action agenda-open"
+                onClick={() => setActive("Calendar")}
+              >
+                Open Calendar
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {w.quick && (
+        <section className="panel quick-panel">
+          <div className="panel-heading">
+            <div>
+              <h3>Quick Access</h3>
+              <p>Your frequently used workspace modules.</p>
+            </div>
+          </div>
+
+          {quickItems.length === 0 ? (
+            <p className="empty-message">
+              No shortcuts selected. Choose some in Settings, then Dashboard.
+            </p>
+          ) : (
+            <div className="quick-grid">
+              {quickItems.map((item) => (
+                <QuickItem
+                  key={item.id}
+                  icon={QUICK_ICONS[item.id]}
+                  title={item.title}
+                  description={item.description}
+                  onClick={() => setActive(item.page)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {!anyVisible && (
+        <div className="empty-state">
+          <LayoutDashboard size={26} />
+          <strong>Your dashboard is empty</strong>
+          <span>All widgets are hidden. You can turn them back on in Settings.</span>
+          <button type="button" className="secondary-button" onClick={() => setActive("Settings")}>
+            Open Settings
           </button>
         </div>
-      </section>
-
-      <section className="panel quick-panel">
-        <div className="panel-heading">
-          <div>
-            <h3>Quick Access</h3>
-            <p>Your frequently used workspace modules.</p>
-          </div>
-        </div>
-
-        <div className="quick-grid">
-          <QuickItem
-            icon={NotebookPen}
-            title="My Notes"
-            description="Capture your ideas"
-            onClick={() => setActive("Notes")}
-          />
-
-          <QuickItem
-            icon={Bot}
-            title="AI Assistant"
-            description="Your digital assistant"
-            onClick={() => setActive("AI Assistant")}
-          />
-
-          <QuickItem
-            icon={Wrench}
-            title="Network Tools"
-            description="Engineering utilities"
-            onClick={() => setActive("Quick Tools")}
-          />
-
-          <QuickItem
-            icon={CalendarDays}
-            title="My Calendar"
-            description="Manage your schedule"
-            onClick={() => setActive("Calendar")}
-          />
-        </div>
-      </section>
+      )}
 
       <footer className="footer">
         <span>Command Center For Yours Self</span>
@@ -1427,7 +1467,6 @@ function CalendarPage({ events, setEvents, tasks }) {
 function ComingSoon({ page }) {
   const descriptions = {
     "AI Assistant": "Your intelligent assistant will live here.",
-    "Quick Tools": "Access productivity and network utilities.",
   };
 
   return (
@@ -1451,6 +1490,10 @@ function ComingSoon({ page }) {
 function App() {
   const theme = useTheme();
   const appearance = useSettings();
+  const profile = useStoredState(STORAGE_KEYS.profile, sanitizeProfile);
+  const notifications = useStoredState(STORAGE_KEYS.notifications, sanitizeNotifications);
+  const dashboard = useStoredState(STORAGE_KEYS.dashboard, sanitizeDashboard);
+  const [permission, requestPermission] = useNotificationPermission();
 
   const [tasks, setTasks] = useLocalStorage(
     "cc-tasks",
@@ -1462,6 +1505,8 @@ function App() {
 
   const [active, setActive] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useReminders({ tasks, events, prefs: notifications.value, permission });
 
   function toggleTheme() {
     theme.setPreference(theme.resolved === "light" ? "dark" : "light");
@@ -1482,6 +1527,7 @@ function App() {
         setActive={setActive}
         open={menuOpen}
         setOpen={setMenuOpen}
+        profile={profile.value}
       />
 
       <div className="main-area">
@@ -1498,6 +1544,8 @@ function App() {
             setTasks={setTasks}
             events={events}
             setActive={setActive}
+            profile={profile.value}
+            prefs={dashboard.value}
           />
         ) : active === "Tasks" ? (
           <TasksPage
@@ -1515,8 +1563,18 @@ function App() {
             setEvents={setEvents}
             tasks={tasks}
           />
+        ) : active === "Quick Tools" ? (
+          <QuickToolsPage />
         ) : active === "Settings" ? (
-          <SettingsPage theme={theme} appearance={appearance} />
+          <SettingsPage
+            theme={theme}
+            appearance={appearance}
+            profile={profile}
+            notifications={notifications}
+            dashboard={dashboard}
+            permission={permission}
+            requestPermission={requestPermission}
+          />
         ) : (
           <ComingSoon page={active} />
         )}
