@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import {
@@ -725,170 +724,7 @@ function ComingSoon({ page }) {
   );
 }
 
-function TasksPage({ tasks, setTasks }) {
-  const [title, setTitle] = useState("");
-  const [priority, setPriority] = useState("Medium");
-  const [deadline, setDeadline] = useState("");
-  const [search, setSearch] = useState("");
-
-  function addTask(e) {
-    e.preventDefault();
-
-    if (!title.trim()) return;
-
-    const newTask = {
-      id: crypto.randomUUID(),
-      title: title.trim(),
-      priority,
-      deadline,
-      done: false,
-    };
-
-    setTasks((previous) => [newTask, ...previous]);
-
-    setTitle("");
-    setPriority("Medium");
-    setDeadline("");
-  }
-
-  function toggleTask(id) {
-    setTasks((previous) =>
-      previous.map((task) =>
-        task.id === id
-          ? { ...task, done: !task.done }
-          : task
-      )
-    );
-  }
-
-  function deleteTask(id) {
-    setTasks((previous) =>
-      previous.filter((task) => task.id !== id)
-    );
-  }
-
-  const completed = tasks.filter((task) => task.done).length;
-
-  const filteredTasks = tasks.filter((task) =>
-    task.title.toLowerCase().includes(search.toLowerCase())
-  );
-
-  return (
-    <main className="page-content">
-      <div className="page-title">
-        <span className="eyebrow">PRODUCTIVITY</span>
-        <h1>Task Manager</h1>
-        <p>Organize your work and manage your priorities.</p>
-      </div>
-
-      <div className="task-summary">
-        <div>
-          <strong>{tasks.length}</strong>
-          <span>Total Tasks</span>
-        </div>
-
-        <div>
-          <strong>{completed}</strong>
-          <span>Completed</span>
-        </div>
-
-        <div>
-          <strong>{tasks.length - completed}</strong>
-          <span>Remaining</span>
-        </div>
-      </div>
-
-      <section className="panel task-form-panel">
-        <h3>Create New Task</h3>
-
-        <form onSubmit={addTask} className="task-form">
-          <label>
-            Task Name
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="What do you need to do?"
-              required
-            />
-          </label>
-
-          <div className="form-row">
-            <label>
-              Priority
-              <select
-                value={priority}
-                onChange={(e) => setPriority(e.target.value)}
-              >
-                <option>Low</option>
-                <option>Medium</option>
-                <option>High</option>
-              </select>
-            </label>
-
-            <label>
-              Deadline
-              <input
-                type="date"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-              />
-            </label>
-          </div>
-
-          <button type="submit" className="primary-button">
-            + Add Task
-          </button>
-        </form>
-      </section>
-
-      <section className="panel task-manager-panel">
-        <h3>All Tasks</h3>
-
-        <input
-          className="task-search"
-          placeholder="Search tasks..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-
-        {filteredTasks.length === 0 ? (
-          <p>No tasks found.</p>
-        ) : (
-          filteredTasks.map((task) => (
-            <div className="managed-task" key={task.id}>
-              <button onClick={() => toggleTask(task.id)}>
-                {task.done ? "✓" : "○"}
-              </button>
-
-              <div className="managed-task-info">
-                <strong className={task.done ? "task-done" : ""}>
-                  {task.title}
-                </strong>
-
-                <div className="task-meta">
-                  <span className={`priority ${task.priority.toLowerCase()}`}>
-                    {task.priority}
-                  </span>
-
-                  {task.deadline && (
-                    <span>{task.deadline}</span>
-                  )}
-                </div>
-              </div>
-
-              <button onClick={() => deleteTask(task.id)}>
-                Delete
-              </button>
-            </div>
-          ))
-        )}
-      </section>
-    </main>
-  );
-}
-
 // MAIN APP
-
 function App() {
   const [theme, setTheme] = useLocalStorage("cc-theme", "light");
 
@@ -915,6 +751,7 @@ function App() {
       {menuOpen && (
         <button
           className="mobile-overlay"
+          aria-label="Close navigation"
           onClick={() => setMenuOpen(false)}
         />
       )}
@@ -945,7 +782,7 @@ function App() {
             setTasks={setTasks}
           />
         ) : (
-          <ComingSoon page={active} />
+          < page={active} />
         )}
       </div>
     </div>
