@@ -11,7 +11,7 @@ export const STORAGE_KEYS = {
   meta: "cc-meta",
 };
 
-// Remote is deliberately not selectable until a backend exists.
+// Remote storage is deliberately not selectable until a real backend exists.
 const adapter = localStorageAdapter;
 
 export const storageService = {
@@ -24,7 +24,11 @@ export const storageService = {
     try {
       return JSON.parse(raw);
     } catch {
-      return fallback; // corrupted value: leave it untouched on disk, use fallback
+      // Corrupted value: keep one copy under cc-corrupt-<key> before the app
+      // writes a fallback over it, so the original text is never lost.
+      const backupKey = `cc-corrupt-${key}`;
+      if (adapter.get(backupKey) === null) adapter.set(backupKey, raw);
+      return fallback;
     }
   },
 

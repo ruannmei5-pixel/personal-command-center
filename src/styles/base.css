@@ -1,0 +1,54 @@
+/* Global fixes and preference hooks. Loaded after index.css. */
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Custom accent: applied per theme so dark mode keeps a lighter, readable accent. */
+:root[data-accent="custom"][data-theme="light"] {
+  --accent: var(--accent-custom);
+}
+
+:root[data-accent="custom"][data-theme="dark"] {
+  --accent: color-mix(in srgb, var(--accent-custom) 70%, #fff);
+}
+
+:root[data-accent="custom"] {
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+/* Layout density */
+:root[data-density="compact"] .panel {
+  padding: 15px;
+}
+
+:root[data-density="compact"] .task-row,
+:root[data-density="compact"] .managed-task {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* Font size: scales the content area only, so the sidebar keeps its full height. */
+.main-area {
+  zoom: var(--ui-zoom, 1);
+}
+
+/* Sticky sidebar on desktop and tablet (it is fixed/off-canvas on mobile). */
+@media (min-width: 651px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    min-height: 0;
+    overflow-y: auto;
+    align-self: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

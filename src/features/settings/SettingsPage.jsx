@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Palette, User, Bell, LayoutGrid, Database, Shield, Plug } from "lucide-react";
 import AppearanceSettings from "./sections/AppearanceSettings";
-import "../../styles/settings.css";
 
 const SECTIONS = [
   { id: "appearance", label: "Appearance", icon: Palette, ready: true },
@@ -30,6 +29,7 @@ export default function SettingsPage({ theme, appearance }) {
           {SECTIONS.map(({ id, label, icon: Icon, ready }) => (
             <button
               key={id}
+              type="button"
               className={`settings-nav-item ${section === id ? "active" : ""}`}
               aria-current={section === id ? "page" : undefined}
               onClick={() => setSection(id)}

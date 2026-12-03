@@ -1,9 +1,4 @@
 import { useEffect, useState } from "react";
-import { useLocalStorage } from "./hooks/useLocalStorage";
-import { useSettings, useTheme } from "./hooks/useSettings";
-import SettingsPage from "./features/settings/SettingsPage";
-import { runMigrations } from "./services/storage/storageService";
-runMigrations();
 
 import {
   LayoutDashboard,
@@ -15,7 +10,6 @@ import {
   Settings,
   Sun,
   Moon,
-  Bell,
   Clock,
   CheckCircle2,
   Circle,
@@ -33,6 +27,13 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+
+import { useLocalStorage } from "./hooks/useLocalStorage";
+import { useSettings, useTheme } from "./hooks/useSettings";
+import SettingsPage from "./features/settings/SettingsPage";
+import { newId } from "./utils/id";
+
+const LOCALE = "en-GB";
 
 // NAVIGATION
 const navigation = [
@@ -69,12 +70,6 @@ const initialTasks = [
   },
 ];
 
-const theme = useTheme();
-const appearance = useSettings();
-function toggleTheme() {
-  theme.setPreference(theme.resolved === "light" ? "dark" : "light");
-}
-
 // CLOCK
 function useClock() {
   const [now, setNow] = useState(new Date());
@@ -87,14 +82,14 @@ function useClock() {
     return () => clearInterval(timer);
   }, []);
 
-  const time = now.toLocaleTimeString("id-ID", {
+  const time = now.toLocaleTimeString(LOCALE, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
   });
 
-  const date = now.toLocaleDateString("id-ID", {
+  const date = now.toLocaleDateString(LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -132,6 +127,7 @@ function Sidebar({ active, setActive, open, setOpen }) {
         <button
           className="mobile-close"
           onClick={() => setOpen(false)}
+          aria-label="Close navigation"
         >
           <X size={20} />
         </button>
@@ -202,6 +198,7 @@ function Header({ active, theme, toggleTheme, setOpen }) {
         <button
           className="mobile-menu"
           onClick={() => setOpen(true)}
+          aria-label="Open navigation"
         >
           <Menu size={21} />
         </button>
@@ -213,15 +210,6 @@ function Header({ active, theme, toggleTheme, setOpen }) {
       </div>
 
       <div className="header-actions">
-        <div className="status-indicator">
-          <span className="status-dot"></span>
-          All systems normal
-        </div>
-
-        <button className="icon-button" aria-label="Notifications">
-          <Bell size={19} />
-        </button>
-
         <button
           className="icon-button theme-button"
           onClick={toggleTheme}
@@ -258,7 +246,7 @@ function Dashboard({ tasks, setTasks, events, setActive }) {
 
     setTasks((previous) => [
       {
-        id: crypto.randomUUID(),
+        id: newId(),
         title: quickTitle.trim(),
         priority: "Medium",
         deadline: "",
@@ -405,7 +393,8 @@ function Dashboard({ tasks, setTasks, events, setActive }) {
             <input
               value={quickTitle}
               onChange={(e) => setQuickTitle(e.target.value)}
-              placeholder="Tambah tugas cepat, lalu tekan Enter..."
+              placeholder="Add a quick task, then press Enter..."
+              aria-label="Quick add task"
             />
           </form>
         </div>
@@ -506,7 +495,7 @@ function Dashboard({ tasks, setTasks, events, setActive }) {
 
       <footer className="footer">
         <span>Command Center For Yours Self</span>
-        <span>Phase 2 · Productivity System</span>
+        <span>Overview · Productivity System</span>
       </footer>
     </main>
   );
@@ -551,7 +540,7 @@ function TasksPage({ tasks, setTasks }) {
       );
     } else {
       const newTask = {
-        id: crypto.randomUUID(),
+        id: newId(),
         title: title.trim(),
         priority,
         deadline,
@@ -707,6 +696,7 @@ function TasksPage({ tasks, setTasks }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search tasks..."
+            aria-label="Search tasks"
           />
         </div>
 
@@ -815,7 +805,7 @@ function NotesPage({ notes, setNotes }) {
       );
     } else {
       const newNote = {
-        id: crypto.randomUUID(),
+        id: newId(),
         title: title.trim(),
         content: content.trim(),
         pinned: false,
@@ -873,7 +863,7 @@ function NotesPage({ notes, setNotes }) {
   const pinnedCount = notes.filter((note) => note.pinned).length;
 
   function formatDate(iso) {
-    return new Date(iso).toLocaleDateString("id-ID", {
+    return new Date(iso).toLocaleDateString(LOCALE, {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -967,6 +957,7 @@ function NotesPage({ notes, setNotes }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notes..."
+            aria-label="Search notes"
           />
         </div>
 
@@ -1050,7 +1041,7 @@ const EVENT_TYPES = [
   { name: "Important", color: "#e17b76" },
 ];
 
-const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function typeColor(name) {
   const found = EVENT_TYPES.find((type) => type.name === name);
@@ -1086,7 +1077,7 @@ function CalendarPage({ events, setEvents, tasks }) {
   const month = viewDate.getMonth();
   const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
 
-  // Susun sel kalender (minggu dimulai hari Senin)
+  // Build calendar cells (week starts on Monday)
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const cells = [];
@@ -1097,7 +1088,7 @@ function CalendarPage({ events, setEvents, tasks }) {
   }
   while (cells.length % 7 !== 0) cells.push(null);
 
-  // Kelompokkan event dan deadline tugas per tanggal
+  // Group events and task deadlines by date
   const eventsByDate = {};
   events.forEach((event) => {
     (eventsByDate[event.date] ||= []).push(event);
@@ -1126,14 +1117,14 @@ function CalendarPage({ events, setEvents, tasks }) {
 
   const todayEventCount = (eventsByDate[todayKey] || []).length;
 
-  const monthLabel = viewDate.toLocaleDateString("id-ID", {
+  const monthLabel = viewDate.toLocaleDateString(LOCALE, {
     month: "long",
     year: "numeric",
   });
 
   const selectedLabel = new Date(
     `${selected}T00:00:00`
-  ).toLocaleDateString("id-ID", {
+  ).toLocaleDateString(LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -1172,7 +1163,7 @@ function CalendarPage({ events, setEvents, tasks }) {
     } else {
       setEvents((previous) => [
         {
-          id: crypto.randomUUID(),
+          id: newId(),
           title: title.trim(),
           date: selected,
           time,
@@ -1435,11 +1426,8 @@ function CalendarPage({ events, setEvents, tasks }) {
 // COMING SOON
 function ComingSoon({ page }) {
   const descriptions = {
-    Notes: "Capture ideas and organize your knowledge.",
-    Calendar: "Plan your schedule and upcoming activities.",
     "AI Assistant": "Your intelligent assistant will live here.",
     "Quick Tools": "Access productivity and network utilities.",
-    Settings: "Customize your personal workspace.",
   };
 
   return (
@@ -1461,7 +1449,8 @@ function ComingSoon({ page }) {
 
 // MAIN APP
 function App() {
-  const [theme, setTheme] = useLocalStorage("cc-theme", "light");
+  const theme = useTheme();
+  const appearance = useSettings();
 
   const [tasks, setTasks] = useLocalStorage(
     "cc-tasks",
@@ -1474,14 +1463,8 @@ function App() {
   const [active, setActive] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
   function toggleTheme() {
-    setTheme((previous) =>
-      previous === "light" ? "dark" : "light"
-    );
+    theme.setPreference(theme.resolved === "light" ? "dark" : "light");
   }
 
   return (
@@ -1504,7 +1487,7 @@ function App() {
       <div className="main-area">
         <Header
           active={active}
-          theme={theme}
+          theme={theme.resolved}
           toggleTheme={toggleTheme}
           setOpen={setMenuOpen}
         />
@@ -1532,6 +1515,8 @@ function App() {
             setEvents={setEvents}
             tasks={tasks}
           />
+        ) : active === "Settings" ? (
+          <SettingsPage theme={theme} appearance={appearance} />
         ) : (
           <ComingSoon page={active} />
         )}

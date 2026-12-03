@@ -1,5 +1,5 @@
-// Adapter interface (sync for now): isAvailable, get, set, remove, keys
-const memory = new Map(); // fallback when localStorage is blocked or full
+// Adapter interface (synchronous for now): name, isAvailable, get, set, remove, keys
+const memory = new Map(); // session-only fallback when localStorage is blocked or full
 
 function probe() {
   try {
@@ -20,7 +20,9 @@ export const localStorageAdapter = {
     try {
       const raw = localStorage.getItem(key);
       if (raw !== null) return raw;
-    } catch { /* fall through */ }
+    } catch {
+      /* fall through to memory */
+    }
     return memory.has(key) ? memory.get(key) : null;
   },
 
@@ -30,13 +32,17 @@ export const localStorageAdapter = {
       memory.delete(key);
       return { ok: true, persisted: true };
     } catch {
-      memory.set(key, raw); // keep the session working, report non-persistence
+      memory.set(key, raw); // keep the session working, but report it is not persisted
       return { ok: true, persisted: false };
     }
   },
 
   remove(key) {
-    try { localStorage.removeItem(key); } catch { /* ignore */ }
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* ignore */
+    }
     memory.delete(key);
   },
 

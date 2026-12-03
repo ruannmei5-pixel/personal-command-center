@@ -1,11 +1,23 @@
-
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f6f7f9" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Command Center For Yours Self</title>
+    <script>
+      // Apply the saved theme before React mounts to avoid a flash of the wrong theme.
+      (function () {
+        var theme = "light";
+        try {
+          var saved = JSON.parse(localStorage.getItem("cc-theme"));
+          if (saved === "dark") theme = "dark";
+          else if (saved === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches) theme = "dark";
+        } catch (e) {}
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

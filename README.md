@@ -1,20 +1,32 @@
-<<<<<<< HEAD
-# React + Vite
+# Command Center
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Personal productivity dashboard built with React 19 + Vite.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Overview dashboard
+- Task Manager
+- Notes
+- Calendar
+- Settings (appearance: theme, accent color, density, font size)
 
-## React Compiler
+Quick Tools, AI Assistant, and the remaining Settings sections are still in development.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run locally
 
-## Expanding the Oxlint configuration
+```bash
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
-=======
-# personal-command-center
->>>>>>> 0643f014f1db745818d1f595bc8a62bcba92497e
+## Scripts
+
+- `npm run dev` start the dev server
+- `npm run build` production build
+- `npm run lint` run Oxlint
+- `npm run preview` preview the production build
+
+## Data storage
+
+All data is stored in your browser's LocalStorage (keys prefixed with `cc-`).
+Nothing is sent to a server.
