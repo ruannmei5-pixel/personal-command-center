@@ -23,6 +23,10 @@ import {
   Calendar,
   Search,
   Save,
+  Pin,
+  PinOff,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 // NAVIGATION
@@ -242,8 +246,16 @@ function Header({ active, theme, toggleTheme, setOpen }) {
 }
 
 // DASHBOARD
-function Dashboard({ tasks, setTasks, setActive }) {
+function Dashboard({ tasks, setTasks, events, setActive }) {
   const { time, date, greeting } = useClock();
+
+  const todayKey = toDateKey(new Date());
+  const todayEvents = events
+    .filter((item) => item.date === todayKey)
+    .sort(byTime);
+  const todayDeadlines = tasks.filter(
+    (task) => !task.done && task.deadline === todayKey
+  );
   const [quickTitle, setQuickTitle] = useState("");
 
   function quickAdd(event) {
@@ -414,14 +426,49 @@ function Dashboard({ tasks, setTasks, setActive }) {
             <CalendarDays size={20} />
           </div>
 
-          <div className="empty-agenda">
-            <div className="empty-icon">
-              <CalendarDays size={25} />
-            </div>
+          {todayEvents.length === 0 && todayDeadlines.length === 0 ? (
+            <div className="empty-agenda">
+              <div className="empty-icon">
+                <CalendarDays size={25} />
+              </div>
 
-            <strong>Calendar coming soon</strong>
-            <span>Manage your schedule in a future update.</span>
-          </div>
+              <strong>No events today</strong>
+              <span>Add one from the Calendar page.</span>
+            </div>
+          ) : (
+            <div className="agenda-list">
+              {todayEvents.slice(0, 4).map((item) => (
+                <div
+                  className="agenda-item"
+                  key={item.id}
+                  style={{ borderLeftColor: typeColor(item.type) }}
+                >
+                  <div className="agenda-info">
+                    <strong>{item.title}</strong>
+                    <span>
+                      {item.time || "All day"} · {item.type}
+                    </span>
+                  </div>
+                </div>
+              ))}
+
+              {todayDeadlines.slice(0, 3).map((task) => (
+                <div className="agenda-item deadline-item" key={task.id}>
+                  <div className="agenda-info">
+                    <strong>{task.title}</strong>
+                    <span>Task deadline · {task.priority}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <button
+            className="small-action agenda-open"
+            onClick={() => setActive("Calendar")}
+          >
+            Open Calendar
+          </button>
         </div>
       </section>
 
@@ -740,6 +787,658 @@ function TasksPage({ tasks, setTasks }) {
   );
 }
 
+// NOTES
+function NotesPage({ notes, setNotes }) {
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [editingId, setEditingId] = useState(null);
+  const [search, setSearch] = useState("");
+
+  function resetForm() {
+    setTitle("");
+    setContent("");
+    setEditingId(null);
+  }
+
+  function saveNote(event) {
+    event.preventDefault();
+
+    if (!title.trim() && !content.trim()) return;
+
+    const now = new Date().toISOString();
+
+    if (editingId) {
+      setNotes((previous) =>
+        previous.map((note) =>
+          note.id === editingId
+            ? {
+                ...note,
+                title: title.trim(),
+                content: content.trim(),
+                updatedAt: now,
+              }
+            : note
+        )
+      );
+    } else {
+      const newNote = {
+        id: crypto.randomUUID(),
+        title: title.trim(),
+        content: content.trim(),
+        pinned: false,
+        updatedAt: now,
+      };
+
+      setNotes((previous) => [newNote, ...previous]);
+    }
+
+    resetForm();
+  }
+
+  function editNote(note) {
+    setTitle(note.title);
+    setContent(note.content);
+    setEditingId(note.id);
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function deleteNote(id) {
+    if (!window.confirm("Delete this note?")) return;
+
+    setNotes((previous) =>
+      previous.filter((note) => note.id !== id)
+    );
+
+    if (editingId === id) resetForm();
+  }
+
+  function togglePin(id) {
+    setNotes((previous) =>
+      previous.map((note) =>
+        note.id === id
+          ? { ...note, pinned: !note.pinned }
+          : note
+      )
+    );
+  }
+
+  const keyword = search.toLowerCase();
+
+  const visibleNotes = notes
+    .filter(
+      (note) =>
+        note.title.toLowerCase().includes(keyword) ||
+        note.content.toLowerCase().includes(keyword)
+    )
+    .sort(
+      (a, b) =>
+        Number(b.pinned) - Number(a.pinned) ||
+        b.updatedAt.localeCompare(a.updatedAt)
+    );
+
+  const pinnedCount = notes.filter((note) => note.pinned).length;
+
+  function formatDate(iso) {
+    return new Date(iso).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  }
+
+  return (
+    <main className="page-content">
+      <div className="page-title">
+        <div>
+          <span className="eyebrow">KNOWLEDGE</span>
+          <h1>Notes</h1>
+          <p>Capture ideas and organize your knowledge.</p>
+        </div>
+      </div>
+
+      <div className="task-summary">
+        <div>
+          <strong>{notes.length}</strong>
+          <span>Total Notes</span>
+        </div>
+        <div>
+          <strong>{pinnedCount}</strong>
+          <span>Pinned</span>
+        </div>
+        <div>
+          <strong>{visibleNotes.length}</strong>
+          <span>Showing</span>
+        </div>
+      </div>
+
+      <section className="panel task-form-panel">
+        <div className="panel-heading">
+          <div>
+            <h3>{editingId ? "Edit Note" : "Create New Note"}</h3>
+            <p>Write down something worth remembering.</p>
+          </div>
+        </div>
+
+        <form onSubmit={saveNote} className="task-form">
+          <label>
+            Title
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Note title"
+            />
+          </label>
+
+          <label>
+            Content
+            <textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Write your note here..."
+              rows={5}
+            />
+          </label>
+
+          <div className="form-actions">
+            <button type="submit" className="primary-button">
+              {editingId ? <Save size={17} /> : <Plus size={17} />}
+              {editingId ? "Save Changes" : "Add Note"}
+            </button>
+
+            {editingId && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={resetForm}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+
+      <section className="panel task-manager-panel">
+        <div className="panel-heading">
+          <div>
+            <h3>All Notes</h3>
+            <p>Pinned notes stay at the top.</p>
+          </div>
+          <span className="panel-count">{notes.length} notes</span>
+        </div>
+
+        <div className="search-box">
+          <Search size={18} />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search notes..."
+          />
+        </div>
+
+        {visibleNotes.length === 0 ? (
+          <p className="empty-message">
+            {notes.length === 0
+              ? "No notes yet. Create your first note above."
+              : "No matching notes found."}
+          </p>
+        ) : (
+          <div className="notes-grid">
+            {visibleNotes.map((note) => (
+              <article
+                className={`note-card ${note.pinned ? "pinned" : ""}`}
+                key={note.id}
+              >
+                <div className="note-top">
+                  <strong className="note-title">
+                    {note.title || "Untitled"}
+                  </strong>
+
+                  <button
+                    className={`task-check pin-button ${
+                      note.pinned ? "active" : ""
+                    }`}
+                    onClick={() => togglePin(note.id)}
+                    aria-label="Toggle pin"
+                  >
+                    {note.pinned ? (
+                      <Pin size={17} />
+                    ) : (
+                      <PinOff size={17} />
+                    )}
+                  </button>
+                </div>
+
+                <p className="note-content">{note.content}</p>
+
+                <div className="note-footer">
+                  <span className="note-date">
+                    {formatDate(note.updatedAt)}
+                  </span>
+
+                  <div className="task-actions">
+                    <button
+                      className="icon-button"
+                      onClick={() => editNote(note)}
+                      aria-label="Edit note"
+                    >
+                      <Pencil size={16} />
+                    </button>
+
+                    <button
+                      className="icon-button delete-button"
+                      onClick={() => deleteNote(note.id)}
+                      aria-label="Delete note"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <footer className="footer">
+        <span>Command Center For Yours Self</span>
+        <span>Notes · Local Storage</span>
+      </footer>
+    </main>
+  );
+}
+
+// CALENDAR HELPERS
+const EVENT_TYPES = [
+  { name: "Work", color: "#5969e8" },
+  { name: "Study", color: "#269b72" },
+  { name: "Personal", color: "#c59b45" },
+  { name: "Important", color: "#e17b76" },
+];
+
+const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+
+function typeColor(name) {
+  const found = EVENT_TYPES.find((type) => type.name === name);
+  return found ? found.color : "#5969e8";
+}
+
+function toDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function byTime(a, b) {
+  return (a.time || "99:99").localeCompare(b.time || "99:99");
+}
+
+// CALENDAR
+function CalendarPage({ events, setEvents, tasks }) {
+  const today = new Date();
+  const todayKey = toDateKey(today);
+
+  const [viewDate, setViewDate] = useState(
+    new Date(today.getFullYear(), today.getMonth(), 1)
+  );
+  const [selected, setSelected] = useState(todayKey);
+  const [title, setTitle] = useState("");
+  const [time, setTime] = useState("");
+  const [type, setType] = useState("Work");
+  const [editingId, setEditingId] = useState(null);
+
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+  const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+
+  // Susun sel kalender (minggu dimulai hari Senin)
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells = [];
+
+  for (let i = 0; i < offset; i++) cells.push(null);
+  for (let day = 1; day <= daysInMonth; day++) {
+    cells.push(toDateKey(new Date(year, month, day)));
+  }
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  // Kelompokkan event dan deadline tugas per tanggal
+  const eventsByDate = {};
+  events.forEach((event) => {
+    (eventsByDate[event.date] ||= []).push(event);
+  });
+
+  const deadlinesByDate = {};
+  tasks.forEach((task) => {
+    if (task.deadline && !task.done) {
+      (deadlinesByDate[task.deadline] ||= []).push(task);
+    }
+  });
+
+  const selectedEvents = (eventsByDate[selected] || [])
+    .slice()
+    .sort(byTime);
+  const selectedDeadlines = deadlinesByDate[selected] || [];
+
+  const monthEventCount = events.filter((event) =>
+    event.date.startsWith(monthPrefix)
+  ).length;
+
+  const monthDeadlineCount = tasks.filter(
+    (task) =>
+      !task.done && task.deadline && task.deadline.startsWith(monthPrefix)
+  ).length;
+
+  const todayEventCount = (eventsByDate[todayKey] || []).length;
+
+  const monthLabel = viewDate.toLocaleDateString("id-ID", {
+    month: "long",
+    year: "numeric",
+  });
+
+  const selectedLabel = new Date(
+    `${selected}T00:00:00`
+  ).toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  function changeMonth(delta) {
+    setViewDate(new Date(year, month + delta, 1));
+  }
+
+  function goToday() {
+    setViewDate(new Date(today.getFullYear(), today.getMonth(), 1));
+    setSelected(todayKey);
+  }
+
+  function resetForm() {
+    setTitle("");
+    setTime("");
+    setType("Work");
+    setEditingId(null);
+  }
+
+  function saveEvent(event) {
+    event.preventDefault();
+
+    if (!title.trim()) return;
+
+    if (editingId) {
+      setEvents((previous) =>
+        previous.map((item) =>
+          item.id === editingId
+            ? { ...item, title: title.trim(), time, type, date: selected }
+            : item
+        )
+      );
+    } else {
+      setEvents((previous) => [
+        {
+          id: crypto.randomUUID(),
+          title: title.trim(),
+          date: selected,
+          time,
+          type,
+        },
+        ...previous,
+      ]);
+    }
+
+    resetForm();
+  }
+
+  function editEvent(item) {
+    setTitle(item.title);
+    setTime(item.time || "");
+    setType(item.type);
+    setSelected(item.date);
+    setEditingId(item.id);
+  }
+
+  function deleteEvent(id) {
+    if (!window.confirm("Delete this event?")) return;
+
+    setEvents((previous) => previous.filter((item) => item.id !== id));
+
+    if (editingId === id) resetForm();
+  }
+
+  return (
+    <main className="page-content">
+      <div className="page-title">
+        <div>
+          <span className="eyebrow">SCHEDULE</span>
+          <h1>Calendar</h1>
+          <p>Plan your schedule and upcoming activities.</p>
+        </div>
+      </div>
+
+      <div className="task-summary">
+        <div>
+          <strong>{monthEventCount}</strong>
+          <span>Events This Month</span>
+        </div>
+        <div>
+          <strong>{todayEventCount}</strong>
+          <span>Events Today</span>
+        </div>
+        <div>
+          <strong>{monthDeadlineCount}</strong>
+          <span>Task Deadlines</span>
+        </div>
+      </div>
+
+      <div className="calendar-layout">
+        <section className="panel">
+          <div className="calendar-toolbar">
+            <h3>{monthLabel}</h3>
+
+            <div className="calendar-nav">
+              <button
+                className="icon-button"
+                onClick={() => changeMonth(-1)}
+                aria-label="Previous month"
+              >
+                <ChevronLeft size={18} />
+              </button>
+
+              <button className="secondary-button" onClick={goToday}>
+                Today
+              </button>
+
+              <button
+                className="icon-button"
+                onClick={() => changeMonth(1)}
+                aria-label="Next month"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div className="calendar-weekdays">
+            {WEEKDAYS.map((day) => (
+              <span key={day}>{day}</span>
+            ))}
+          </div>
+
+          <div className="calendar-grid">
+            {cells.map((key, index) =>
+              key ? (
+                <button
+                  key={key}
+                  className={`calendar-cell ${
+                    key === todayKey ? "today" : ""
+                  } ${key === selected ? "selected" : ""}`}
+                  onClick={() => setSelected(key)}
+                >
+                  <span className="cell-number">
+                    {Number(key.slice(8))}
+                  </span>
+
+                  <span className="cell-dots">
+                    {(eventsByDate[key] || []).slice(0, 3).map((item) => (
+                      <span
+                        key={item.id}
+                        className="dot"
+                        style={{ background: typeColor(item.type) }}
+                      />
+                    ))}
+
+                    {(deadlinesByDate[key] || []).length > 0 && (
+                      <span className="dot deadline" />
+                    )}
+                  </span>
+                </button>
+              ) : (
+                <span key={`empty-${index}`} className="calendar-cell empty" />
+              )
+            )}
+          </div>
+
+          <div className="calendar-legend">
+            {EVENT_TYPES.map((item) => (
+              <span key={item.name}>
+                <i className="dot" style={{ background: item.color }} />
+                {item.name}
+              </span>
+            ))}
+            <span>
+              <i className="dot deadline" />
+              Task deadline
+            </span>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <h3>{selectedLabel}</h3>
+              <p>Agenda for the selected day.</p>
+            </div>
+          </div>
+
+          <div className="agenda-list">
+            {selectedEvents.length === 0 &&
+              selectedDeadlines.length === 0 && (
+                <p className="empty-message">
+                  Nothing scheduled for this day.
+                </p>
+              )}
+
+            {selectedEvents.map((item) => (
+              <div
+                className="agenda-item"
+                key={item.id}
+                style={{ borderLeftColor: typeColor(item.type) }}
+              >
+                <div className="agenda-info">
+                  <strong>{item.title}</strong>
+                  <span>
+                    {item.time || "All day"} · {item.type}
+                  </span>
+                </div>
+
+                <div className="task-actions">
+                  <button
+                    className="icon-button"
+                    onClick={() => editEvent(item)}
+                    aria-label="Edit event"
+                  >
+                    <Pencil size={15} />
+                  </button>
+
+                  <button
+                    className="icon-button delete-button"
+                    onClick={() => deleteEvent(item.id)}
+                    aria-label="Delete event"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+
+            {selectedDeadlines.map((task) => (
+              <div
+                className="agenda-item deadline-item"
+                key={task.id}
+              >
+                <div className="agenda-info">
+                  <strong>{task.title}</strong>
+                  <span>Task deadline · {task.priority}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <form onSubmit={saveEvent} className="task-form calendar-form">
+            <label>
+              {editingId ? "Edit event" : "New event"}
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Event title"
+                required
+              />
+            </label>
+
+            <div className="form-row">
+              <label>
+                Time
+                <input
+                  type="time"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              </label>
+
+              <label>
+                Category
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value)}
+                >
+                  {EVENT_TYPES.map((item) => (
+                    <option key={item.name}>{item.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="form-actions">
+              <button type="submit" className="primary-button">
+                {editingId ? <Save size={17} /> : <Plus size={17} />}
+                {editingId ? "Save Changes" : "Add Event"}
+              </button>
+
+              {editingId && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={resetForm}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <footer className="footer">
+        <span>Command Center For Yours Self</span>
+        <span>Calendar · Local Storage</span>
+      </footer>
+    </main>
+  );
+}
+
 // COMING SOON
 function ComingSoon({ page }) {
   const descriptions = {
@@ -775,6 +1474,9 @@ function App() {
     "cc-tasks",
     initialTasks
   );
+
+  const [notes, setNotes] = useLocalStorage("cc-notes", []);
+  const [events, setEvents] = useLocalStorage("cc-events", []);
 
   const [active, setActive] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -818,12 +1520,24 @@ function App() {
           <Dashboard
             tasks={tasks}
             setTasks={setTasks}
+            events={events}
             setActive={setActive}
           />
         ) : active === "Tasks" ? (
           <TasksPage
             tasks={tasks}
             setTasks={setTasks}
+          />
+        ) : active === "Notes" ? (
+          <NotesPage
+            notes={notes}
+            setNotes={setNotes}
+          />
+        ) : active === "Calendar" ? (
+          <CalendarPage
+            events={events}
+            setEvents={setEvents}
+            tasks={tasks}
           />
         ) : (
           <ComingSoon page={active} />
