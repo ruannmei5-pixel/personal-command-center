@@ -1,4 +1,9 @@
 import { useEffect, useState } from "react";
+import { useLocalStorage } from "./hooks/useLocalStorage";
+import { useSettings, useTheme } from "./hooks/useSettings";
+import SettingsPage from "./features/settings/SettingsPage";
+import { runMigrations } from "./services/storage/storageService";
+runMigrations();
 
 import {
   LayoutDashboard,
@@ -64,22 +69,10 @@ const initialTasks = [
   },
 ];
 
-// LOCAL STORAGE HOOK
-function useLocalStorage(key, initialValue) {
-  const [value, setValue] = useState(() => {
-    try {
-      const saved = localStorage.getItem(key);
-      return saved ? JSON.parse(saved) : initialValue;
-    } catch {
-      return initialValue;
-    }
-  });
-
-  useEffect(() => {
-    localStorage.setItem(key, JSON.stringify(value));
-  }, [key, value]);
-
-  return [value, setValue];
+const theme = useTheme();
+const appearance = useSettings();
+function toggleTheme() {
+  theme.setPreference(theme.resolved === "light" ? "dark" : "light");
 }
 
 // CLOCK
