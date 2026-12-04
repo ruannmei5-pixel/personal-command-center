@@ -1,6 +1,4 @@
-import { localStorageAdapter } from "./localStorageAdapter";
-
-export const SCHEMA_VERSION = 1;
+import { localStorageAdapter } from "./localStorageAdapter.js";
 
 export const STORAGE_KEYS = {
   theme: "cc-theme",
@@ -18,41 +16,46 @@ export const STORAGE_KEYS = {
   notified: "cc-notified",
 };
 
-// Remote storage is deliberately not selectable until a real backend exists.
-const adapter = localStorageAdapter;
+// Prefix of recoverable copies (pre-migration snapshots). Never included in a snapshot of themselves.
+export const SNAPSHOT_PREFIX = "cc-backup-";
 
-export const storageService = {
-  provider: adapter.name,
-  isPersistent: () => adapter.isAvailable(),
-
-  read(key, fallback) {
-    const raw = adapter.get(key);
-    if (raw === null) return fallback;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      // Corrupted value: keep one copy under cc-corrupt-<key> before the app
-      // writes a fallback over it, so the original text is never lost.
-      const backupKey = `cc-corrupt-${key}`;
-      if (adapter.get(backupKey) === null) adapter.set(backupKey, raw);
-      return fallback;
-    }
-  },
-
-  write(key, value) {
-    return adapter.set(key, JSON.stringify(value));
-  },
-
-  raw: (key) => adapter.get(key), // unparsed text, used to show storage size
-  remove: (key) => adapter.remove(key),
-  keys: () => adapter.keys(),
-};
-
-// Runs once at startup. Existing keys are never rewritten or removed.
-export function runMigrations() {
-  const meta = storageService.read(STORAGE_KEYS.meta, null);
-  if (!meta || typeof meta.schemaVersion !== "number") {
-    storageService.write(STORAGE_KEYS.meta, { schemaVersion: SCHEMA_VERSION });
+// Synchronous JSON key/value service over a key/value adapter. Used for lightweight preferences and for
+// the LocalStorage collection backend. Remote storage is deliberately not selectable until a backend exists.
+export function createStorageService(adapter) {
+  // Keeps the first corrupted copy of a key (never overwrites an earlier one).
+  function preserveCorrupt(key, raw) {
+    const backupKey = `cc-corrupt-${key}`;
+    if (adapter.get(backupKey) === null) adapter.set(backupKey, raw);
   }
-  // Future: if (meta.schemaVersion < 2) { ...additive migration... }
+
+  return {
+    provider: adapter.name,
+    isPersistent: () => adapter.isAvailable(),
+
+    read(key, fallback) {
+      const raw = adapter.get(key);
+      if (raw === null) return fallback;
+      try {
+        return JSON.parse(raw);
+      } catch {
+        // Corrupted value: keep one copy under cc-corrupt-<key> before the app
+        // writes a fallback over it, so the original text is never lost.
+        preserveCorrupt(key, raw);
+        return fallback;
+      }
+    },
+
+    write(key, value) {
+      return adapter.set(key, JSON.stringify(value));
+    },
+
+    preserveCorrupt,
+
+    writeRaw: (key, raw) => adapter.set(key, raw), // unparsed text, used to restore snapshots
+    raw: (key) => adapter.get(key), // unparsed text, also used to show storage size
+    remove: (key) => adapter.remove(key),
+    keys: () => adapter.keys(),
+  };
 }
+
+export const storageService = createStorageService(localStorageAdapter);

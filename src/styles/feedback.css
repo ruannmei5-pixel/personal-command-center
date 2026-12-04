@@ -1,0 +1,81 @@
+/* Loading, error and banner states (components/feedback) */
+
+.state-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40vh;
+  padding: 30px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.state-error strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  animation: cc-spin 0.8s linear infinite;
+}
+
+@keyframes cc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fatal-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
+
+.app-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 38px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.app-banner-info {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.app-banner-warning {
+  background: rgba(197, 155, 69, 0.14);
+  color: #9a7425;
+}
+
+.app-banner-error {
+  background: rgba(225, 123, 118, 0.14);
+  color: #c0504a;
+}
+
+:root[data-theme="dark"] .app-banner-warning {
+  color: #e3bd6c;
+}
+
+:root[data-theme="dark"] .app-banner-error {
+  color: #f0918c;
+}
+
+@media (max-width: 650px) {
+  .app-banner {
+    padding: 10px 16px;
+  }
+}

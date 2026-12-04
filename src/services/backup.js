@@ -1,50 +1,10 @@
-import { SCHEMA_VERSION, STORAGE_KEYS, storageService } from "./storage/storageService";
+import { STORAGE_KEYS, storageService } from "./storage/storageService.js";
+import { SCHEMA_VERSION } from "./storage/migrations/schemaMigrations.js";
+import { cleanList, isObj, isStr, normEvent, normNote, normTask } from "./storage/schemas.js";
 import { sanitizeAppearance, sanitizeProfile, sanitizeNotifications, sanitizeDashboard } from "./preferences";
 
 export const BACKUP_APP = "command-center";
 const MAX_BYTES = 5 * 1024 * 1024;
-
-const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const isStr = (v) => typeof v === "string";
-const isDateKey = (v) => isStr(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
-
-// Each normalizer returns a clean item, or null when the item is unusable.
-function normTask(t) {
-  if (!isObj(t) || !isStr(t.id) || !isStr(t.title) || typeof t.done !== "boolean") return null;
-  if (!["Low", "Medium", "High"].includes(t.priority)) return null;
-  const deadline = t.deadline === undefined || t.deadline === "" ? "" : isDateKey(t.deadline) ? t.deadline : null;
-  if (deadline === null) return null;
-  return { id: t.id, title: t.title, done: t.done, priority: t.priority, deadline };
-}
-
-function normNote(n) {
-  if (!isObj(n) || !isStr(n.id) || !isStr(n.title) || !isStr(n.content)) return null;
-  if (!isStr(n.updatedAt) || Number.isNaN(Date.parse(n.updatedAt))) return null;
-  return { id: n.id, title: n.title, content: n.content, pinned: n.pinned === true, updatedAt: n.updatedAt };
-}
-
-function normEvent(e) {
-  if (!isObj(e) || !isStr(e.id) || !isStr(e.title) || !isDateKey(e.date) || !isStr(e.type)) return null;
-  const time = e.time === undefined || e.time === "" ? "" : /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) ? e.time : null;
-  if (time === null) return null;
-  return { id: e.id, title: e.title, date: e.date, time, type: e.type };
-}
-
-function cleanList(raw, normalize) {
-  if (!Array.isArray(raw)) return { value: null, dropped: 0 };
-  const seen = new Set();
-  const value = [];
-  let dropped = 0;
-  for (const item of raw) {
-    const n = normalize(item);
-    if (!n || seen.has(n.id)) dropped++;
-    else {
-      seen.add(n.id);
-      value.push(n);
-    }
-  }
-  return { value, dropped };
-}
 
 const cleanObject = (raw, sanitize) => (isObj(raw) ? { value: sanitize(raw), dropped: 0 } : { value: null, dropped: 0 });
 const ids = (list) => (Array.isArray(list) ? [...new Set(list.filter(isStr))].slice(0, 50) : []);
