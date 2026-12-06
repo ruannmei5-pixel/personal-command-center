@@ -1,57 +1,122 @@
 #!/usr/bin/env python3
-"""CCFS Phase 5.4.2 UI-only repair. Preserves history, server, DB, .env."""
+"""CCFS Phase 5.4.3 installer: opt-in Configuration Library retrieval.
+Fail closed on missing source anchors. No database modifications.
+"""
+from __future__ import annotations
 import argparse
+import datetime
 from pathlib import Path
-from datetime import datetime
 import shutil
 import sys
 
-MARKER="import ContextPicker from './ContextPicker.jsx';"
+MARK = 'CCFS_PHASE_5_4_3'
 
-def replace_once(source, old, new, title):
-    if new in source:
-        return source
-    n=source.count(old)
-    if n!=1:
-        raise ValueError(f'{title}: expected one anchor, found {n}; file unchanged')
-    return source.replace(old,new,1)
+def replace_one(src: str, old: str, new: str, label: str) -> str:
+    count = src.count(old)
+    if count != 1:
+        raise ValueError(f'{label}: expected one matching anchor, found {count}. No files changed.')
+    return src.replace(old, new, 1)
+
+def plan(root: Path) -> dict[Path, str]:
+    paths = [
+        'backend/src/ai/retrieval.mjs',
+        'backend/src/ai/retrievalRoutes.js',
+        'backend/src/ai/routes.js',
+        'src/features/ai/ContextPicker.jsx',
+        'src/features/ai/KnowledgeAccessPanel.jsx',
+    ]
+    original = {}
+    for name in paths:
+        p = root / name
+        if not p.is_file():
+            raise ValueError(f'Missing {name}; Phase 5.4.2 must be installed first.')
+        original[name] = p.read_text(encoding='utf-8-sig')
+    changed = {}
+
+    name = paths[0]; src = original[name]
+    if MARK not in src:
+        old = "  if (collection === 'notes') {\n    return { collection, recordId, title: excerpt(payload.title || 'Untitled note', 140), snippet: excerpt(payload.content || '', 900) };\n  }\n  return null;"
+        new = "  if (collection === 'notes') {\n    return { collection, recordId, title: excerpt(payload.title || 'Untitled note', 140), snippet: excerpt(payload.content || '', 900) };\n  }\n  // CCFS_PHASE_5_4_3: Configuration Library preview, never raw full configuration.\n  if (collection === 'configs') {\n    return { collection, recordId, title: excerpt(payload.title || 'Untitled configuration', 140),\n      snippet: safeConfigPreview(payload.code || '', 800) };\n  }\n  return null;"
+        src = replace_one(src,old,new,name)
+        prefix = """// CCFS_PHASE_5_4_3: Defense in depth. This is best-effort masking, NOT a guarantee.\n// Users must review a snippet before approving cloud disclosure.\nfunction safeConfigPreview(value, max = 800) {\n  const source = String(value ?? '').slice(0, 24000);\n  const pem = source.replace(/-----BEGIN [^-\\r\\n]*PRIVATE KEY-----[\\s\\S]*?-----END [^-\\r\\n]*PRIVATE KEY-----/gi, '[REDACTED PRIVATE KEY]');\n  const lines = pem.split(/\\r?\\n/).map(line => {\n    if (/(?:password|passwd|passphrase|secret|api[_ -]?key|access[_ -]?token|bearer\\s|authorization|private[_ -]?key|client[_ -]?secret|snmp[_ -]?community|\\bcommunity\\s+\\S+)/i.test(line)) return '[REDACTED: credential-like line]';\n    return line;\n  });\n  return lines.join('\\n').trim().slice(0, max);\n}\n\n"""
+        src = replace_one(src, "const norm = value =>",prefix+"const norm = value =>",name+' preview helper')
+    changed[name]=src
+
+    name=paths[1];src=original[name]
+    if MARK not in src:
+        src=replace_one(src,"z.enum(['tasks','notes'])).min(1).max(2)","z.enum(['tasks','notes','configs'])).min(1).max(3)",name)
+        src=replace_one(src,"'Tulis query 2-300 karakter dan pilih Tasks/Notes.'","'Tulis query 2-300 karakter dan pilih Tasks, Notes, atau Configs.'",name)
+        src="// CCFS_PHASE_5_4_3: Configuration Library retrieval enabled with opt-in permissions.\n"+src
+    changed[name]=src
+
+    name=paths[2];src=original[name]
+    if MARK not in src:
+        src=replace_one(src,"collection:z.enum(['tasks','notes'])","collection:z.enum(['tasks','notes','configs'])",name)
+        src="// CCFS_PHASE_5_4_3: Permit approved config excerpts through existing server-side validation.\n"+src
+    changed[name]=src
+
+    name=paths[3];src=original[name]
+    if MARK not in src:
+        if 'export default function ContextPicker' not in src or 'onApprove' not in src:
+            raise ValueError('ContextPicker changed unexpectedly; refusing to replace it.')
+        src=(Path(__file__).parent/'payload'/'ContextPicker.jsx').read_text(encoding='utf-8')
+    changed[name]=src
+
+    name=paths[4];src=original[name]
+    if MARK not in src:
+        src=replace_one(src, "setNotice('Pengaturan izin berhasil disimpan. Pencarian Tasks/Notes tersedia atas permintaan dan tetap memerlukan persetujuan sebelum dikirim.');",
+           "setNotice('Izin berhasil disimpan. Sumber yang diizinkan dapat dicari atas permintaan; kirim ke AI hanya setelah persetujuan.');window.dispatchEvent(new Event('ccfs:knowledge-permissions-updated'));",name)
+        src=replace_one(src, "<strong>ON-DEMAND (Phase 5.4.2) · Tasks &amp; Notes</strong>","<strong>ON-DEMAND (Phase 5.4.3) · Tasks, Notes &amp; Configuration Library</strong>",name)
+        src=replace_one(src,"Smart Retrieval dapat mencari Tasks/Notes yang diizinkan.","Smart Retrieval dapat mencari Tasks, Notes, dan Configuration Library yang diizinkan.",name)
+        src="// CCFS_PHASE_5_4_3: Permissions refresh the picker immediately after saving.\n"+src
+    changed[name]=src
+
+    testp=root/'backend/checks/ai.retrieval.configs.spec.mjs'
+    payload=(Path(__file__).parent/'payload'/'ai.retrieval.configs.spec.mjs').read_text(encoding='utf-8')
+    if testp.exists() and testp.read_text(encoding='utf-8')!=payload:
+        raise ValueError('Existing ai.retrieval.configs.spec.mjs differs; preserving local changes. No files changed.')
+    changed[str(testp.relative_to(root))]=payload
+    return {root/key: value for key,value in changed.items()}
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('project');p.add_argument('--check',action='store_true');args=p.parse_args()
-    root=Path(args.project).expanduser().resolve()
-    target=root/'src/features/ai/AIAssistantUnifiedPage.jsx'
-    shell=root/'src/app/AppShell.jsx'
-    picker=root/'src/features/ai/ContextPicker.jsx'
-    css=root/'src/features/ai/context-picker.css'
-    backend=root/'backend/src/ai/retrievalRoutes.js'
-    routes=root/'backend/src/ai/routes.js'
-    for f in [target,shell,picker,css,backend,routes]:
-        if not f.is_file(): raise ValueError(f'Required file missing: {f.relative_to(root)}. Install Phase 5.4.2 first.')
-    if 'AIAssistantUnifiedPage.jsx' not in shell.read_text(encoding='utf-8-sig'):
-        raise ValueError('AppShell does not reference Unified AI page; cannot safely patch')
-    if "registerAiRetrievalRoutes" not in (root/'backend/src/server.js').read_text(encoding='utf-8-sig'):
-        raise ValueError('Backend retrieval route not registered. Verify Phase 5.4.2 installation first.')
-    source=target.read_text(encoding='utf-8-sig')
-    if MARKER in source and '<ContextPicker ' in source and 'contextApproval' in source:
-        print('CHECK OK: Smart Context is already connected to the Unified AI page; no changes needed.')
-        return
-    # Only modify known, stable anchors. Never replace the whole user-customized page.
-    source=replace_once(source,"import KnowledgeAccessPanel from './KnowledgeAccessPanel.jsx';", "import KnowledgeAccessPanel from './KnowledgeAccessPanel.jsx';\nimport ContextPicker from './ContextPicker.jsx';",'import')
-    source=replace_once(source,"  const [input, setInput] = useState('');", "  const [input, setInput] = useState('');\n  const [contextApproval, setContextApproval] = useState(null);",'approval state')
-    source=replace_once(source,"      setInput('');\n    } catch(e)", "      setInput(''); setContextApproval(null);\n    } catch(e)",'open session reset')
-    source=replace_once(source,"    setCurrent(null); setMessages([]); setInput(''); setError(''); setNotice('');", "    setCurrent(null); setMessages([]); setInput(''); setContextApproval(null); setError(''); setNotice('');",'new chat reset')
-    source=replace_once(source,"      const answer = await api('/chat', { method: 'POST', body: JSON.stringify({ provider, messages: recent }) });", "      const approvedContext = contextApproval?.query === content && contextApproval.items?.length > 0\n        ? { consent: true, items: contextApproval.items } : undefined;\n      const answer = await api('/chat', { method: 'POST', body: JSON.stringify({ provider, messages: recent, ...(approvedContext ? { context: approvedContext } : {}) }) });\n      setContextApproval(null);",'approved request')
-    source=replace_once(source,'        <form className="ccfs-ai-compose" onSubmit={send}>', '        <ContextPicker query={input} disabled={busy || loading} approval={contextApproval} onApprove={setContextApproval} />\n        <form className="ccfs-ai-compose" onSubmit={send}>','picker display')
-    source=replace_once(source,'onChange={e => setInput(e.target.value)} disabled={busy || loading}', 'onChange={e => { setInput(e.target.value); setContextApproval(null); }} disabled={busy || loading}','approval invalidation')
-    print('CHECK OK: Unified AI chat will show Smart Context controls directly above Send.')
-    if args.check:return
-    backup=root/'.ccfs-backups'/('phase5-4-2-ui-'+datetime.now().strftime('%Y%m%d-%H%M%S'))/target.relative_to(root)
-    backup.parent.mkdir(parents=True,exist_ok=True)
-    shutil.copy2(target,backup)
-    target.write_text(source,encoding='utf-8')
-    print('INSTALLED:',target.relative_to(root));print('BACKUP:',backup)
+    ap=argparse.ArgumentParser(description='CCFS Phase 5.4.3 — Knowledge Base / Configuration Library search')
+    ap.add_argument('project_root',type=Path)
+    ap.add_argument('--check', action='store_true')
+    args=ap.parse_args()
+    root=args.project_root.expanduser().resolve()
+    try:
+        changes=plan(root)
+        altered=[p for p,body in changes.items() if not p.exists() or p.read_text(encoding='utf-8-sig')!=body]
+        if args.check:
+            print('CHECK OK: target anchors match, install can proceed.')
+            print(f'{len(altered)} files need updating; 0 database migrations.')
+            return
+        if not altered:
+            print('Already installed: no modifications necessary.')
+            return
+        backup=root/'.ccfs-backups'/('phase5-4-3-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S'))
+        for path in altered:
+            if path.exists():
+                destination=backup/path.relative_to(root)
+                destination.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copy2(path,destination)
+        try:
+            for path in altered:
+                path.parent.mkdir(parents=True,exist_ok=True)
+                tmp=path.with_suffix(path.suffix+'.ccfs-tmp')
+                tmp.write_text(changes[path],encoding='utf-8')
+                tmp.replace(path)
+        except Exception:
+            for path in altered:
+                saved=backup/path.relative_to(root)
+                if saved.exists():shutil.copy2(saved,path)
+                elif path.exists():path.unlink()
+            raise
+        print('Installation complete:',len(altered),'files.')
+        print('Backup:',backup)
+        print('Restart backend port 4320 and Vite port 5173 before testing.')
+    except Exception as error:
+        print('ERROR:',error,file=sys.stderr)
+        sys.exit(1)
 
-if __name__=='__main__':
-    try:main()
-    except (ValueError,OSError) as e:
-        print('INSTALL ERROR:',e,file=sys.stderr);sys.exit(1)
+if __name__=='__main__':main()

@@ -1,59 +1,57 @@
-# CCFS Smart Retrieval — HTTP 404 diagnostic and safe repair
+# CCFS Phase 5.4.3 — Knowledge Base & Configuration Library Retrieval
 
-Screenshot shows `HTTP 404` when pressing **Cari konteks**, despite existing Notes.
+Menambahkan **Configuration Library (`configs`)** ke Smart Context yang sudah mencari **Tasks** dan **Knowledge Base / Notes (`notes`)**. Perubahan dibuat untuk `AIAssistantUnifiedPage.jsx` yang sudah memuat `ContextPicker`, sehingga Chat History, OpenRouter, dan NVIDIA tidak diubah.
 
-**Most likely:** old CCFS backend process is still running on port 4320. This package does not replace data or AI Assistant UI. It checks whether the retrieval route is installed and adds registration/import only when missing.
+## Persiapan
 
-## 1. Check code
+Pastikan Phase 5.4.2 berjalan (endpoint POST `/api/sync/ai/context/search` aktif), login CCFS, dan sudah membuat backup data. Paket ini **tidak mengubah skema PostgreSQL**, akun, API key, sesi chat, atau file `.env`.
 
-From the extracted package folder:
+## Instalasi
 
-```powershell
-py repair.py "D:\Projects\Command Center\command-center" --check
-```
-
-If it reports missing hooks:
+Ekstrak ZIP. Di PowerShell pada folder `ccfs-phase5-4-3`:
 
 ```powershell
-py repair.py "D:\Projects\Command Center\command-center"
+py install.py "D:\Projects\Command Center\command-center" --check
+py install.py "D:\Projects\Command Center\command-center"
 ```
 
-No migration is required. The script backs up `backend/src/server.js` before changing it.
+Script memeriksa anchor kode sebelum menulis, membuat backup file yang diganti ke `.ccfs-backups/phase5-4-3-...`, dan aman dijalankan ulang. Jika `--check` gagal, **jangan paksa menimpa kode**: mungkin versi lokal sudah berbeda.
 
-## 2. Identify the existing backend
-
-```powershell
-.\diagnose.ps1 -Project "D:\Projects\Command Center\command-center"
-```
-
-The command tests the route *without a login cookie*. **401 means the route exists** (expected for anonymous requests); **404 means the backend route is absent**. A 403 means the Origin/CSRF configuration is rejecting the request; it does not prove that the route is missing.
-
-If PowerShell blocks running the script, use a one-off process invocation: `powershell -NoProfile -ExecutionPolicy Bypass -File .\diagnose.ps1`.
-
-## 3. Restart backend — NOT Vite only
-
-Find the PowerShell window running the backend and press Ctrl+C, then:
+## Uji backend
 
 ```powershell
 cd "D:\Projects\Command Center\command-center\backend"
+node --test checks/ai.retrieval.spec.mjs checks/ai.retrieval.configs.spec.mjs
+npm run test:ai
 npm run start
 ```
 
-If you cannot find the window, use the PID and command line printed by `diagnose.ps1` to confirm the backend process, then stop **only that confirmed PID** with `Stop-Process -Id <PID>` and start the backend again. Do not kill all Node processes; it would also stop Vite and other tools.
+**Restart backend port 4320** setelah mengubah kode, lalu restart Vite port 5173:
 
-Run diagnostic again: a `401` directly on 4320 and through Vite 5173 is a good sign.
+```powershell
+cd "D:\Projects\Command Center\command-center"
+npm run build
+npm run lint
+npm run dev -- --port 5173 --strictPort
+```
 
-## 4. Browser checks
+Jika Vite sedang berjalan di 5173, gunakan proses tersebut atau hentikan proses lamanya terlebih dahulu; jangan menjalankan dua instance sekaligus.
 
-1. Log in to your account. Settings -> Account & Sync -> **Sync now** -> queued 0. The Notes screen can show browser-local entries that are not yet available in PostgreSQL.
-2. Knowledge Access -> Notes ON -> Save Permissions, then Reload to verify.
-3. Open AI Assistant; type `Apa yang saya catat tentang OSPF?` -> **Cari konteks**.
-4. Select the matching Notes entry -> **Setujui sumber** -> **Send**.
+## Verifikasi browser
 
-A normal 404 must be fixed before any of these can work; syncing Notes will not repair a missing API route.
+1. Buka `http://localhost:5173/#/ai-assistant`, login CCFS.
+2. Knowledge Access: aktifkan **Configuration Library** dan klik **Save permissions**. Untuk uji Knowledge Base, izinkan **Notes**.
+3. Buat satu konfigurasi MikroTik OSPF di Configuration Library, dan simpan satu catatan di Knowledge Base; di `Settings > Account & Sync` pilih **Sync now** hingga antrean kosong.
+4. Di AI Assistant, tulis `Jelaskan konfigurasi OSPF yang saya simpan`.
+5. Smart Context: pilih **Configuration Library**, klik **Cari konteks**. Centang hasil, **baca cuplikan untuk memastikan tidak ada informasi sensitif**, lalu **Setujui sumber** dan klik **Send**.
+6. AI seharusnya dapat menjawab dari cuplikan yang disetujui dan merujuk ke `[Source 1]` jika relevan.
+7. Matikan izin Configuration Library, simpan, lalu ulangi pencarian. Server harus menolak akses ke sumber yang sudah tidak diizinkan.
 
-If the route returns 401 in the anonymous diagnostic but browser still shows 404, use F12 -> Network to inspect the exact failing request URL and HTTP method.
+## Batasan penting
 
-## Safety
-
-No API keys, PostgreSQL records, chat history or .env are changed. No database reset. No new provider integrations. This is a targeted backend diagnostic/registration repair.
+- **Knowledge Base** CCFS menggunakan koleksi `notes` yang sudah didukung Phase 5.4.2. Phase ini menambahkan `configs`, bukan koleksi baru.
+- Pencarian hanya pada `ccfs_records` akun yang **sudah sinkron**, bukan catatan lokal yang belum diunggah.
+- Hasil pencarian tidak dikirim ke AI cloud sampai kamu **memilih dan menyetujuinya** untuk pesan tersebut.
+- Cuplikan konfigurasi dibatasi **800 karakter** dan baris yang menyerupai kredensial disamarkan secara *best effort*. **Ini bukan filter rahasia sempurna**: jangan pilih atau setujui cuplikan berisi password, token, IP internal sensitif, atau data pribadi.
+- Belum ada pembacaan topologi otomatis; itu untuk fase berikutnya.
+- Jika endpoint pencarian memberi `404`, cek bahwa backend baru benar-benar berjalan. Pengujian `curl` tanpa cookie dengan header Origin dan `X-CCFS-Client` semestinya memberi **401**, bukan 404.
