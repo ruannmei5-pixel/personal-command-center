@@ -209,7 +209,7 @@ export default function AppShell({ startup }) {
       case "Quick Tools":
         return <QuickToolsPage settings={prefs} />;
       case "AI Assistant":
-        return <AIAssistantPage />;
+        return <AIAssistantPage tasks={tasks} setTasks={setTasks} dataReady={data.status === "ready"} />;
       case "Settings":
         return (
           <SettingsPage

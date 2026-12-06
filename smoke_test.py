@@ -1,62 +1,55 @@
-import pathlib, tempfile, subprocess, sys, shutil
-BUNDLE=pathlib.Path(__file__).resolve().parent
-AI='''// CCFS_PHASE_5_4_6
-import TaskPlanningPanel from './components/TaskPlanningPanel.jsx';
-import TaskImportReviewPanel from './components/TaskImportReviewPanel.jsx';
-import KnowledgeAccessPanel from './KnowledgeAccessPanel.jsx';
-import ContextPicker from './ContextPicker.jsx';
-import { ContextReviewPanel, ContextSourceReceipt } from './components/ContextReviewPanel.jsx';
-import AiMessageRenderer from './components/AiMessageRenderer.jsx';
-import { ShieldCheck, History, Server } from 'lucide-react';
-export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady = false }) {
-  const [loading, setLoading] = useState(true);
-  const selected = providers.find(p => p.id === provider);
-  return <main className="page-content ccfs-ai-page ccfs-ai-history-page">
-    <section className="panel ccfs-knowledge-unified" aria-label="AI Knowledge Access settings">
-      <KnowledgeAccessPanel />
-    </section>
-    <div className="ccfs-ai-history-layout">
-      <aside className="panel ccfs-ai-sessions" aria-label="Saved conversations">
-      </aside>
-      <section className="panel ccfs-ai-main" aria-label="AI conversation">
-        <AiMessageRenderer content={message.content}/><ContextSourceReceipt sources={contextReceipts[i]}/>
-        <ContextPicker query={input} disabled={busy || loading} approval={contextApproval} onApprove={setContextApproval} />
-        <ContextReviewPanel approval={contextApproval} query={input} onChange={setContextApproval} provider={provider} />
-        <TaskPlanningPanel disabled={busy || loading} currentPrompt={input} hasApprovedContext={Boolean(contextApproval?.items?.length)} onUsePrompt={prompt => { setInput(prompt); setContextApproval(null); }} />
-        <TaskImportReviewPanel />
-      </section>
-      <aside className="panel ccfs-ai-side">
-      </aside>
-    </div>
-  </main>;
-}
-'''
-with tempfile.TemporaryDirectory() as tmp:
- root=pathlib.Path(tmp)
- p=root/'src/features/ai/AIAssistantUnifiedPage.jsx';p.parent.mkdir(parents=True,exist_ok=True);p.write_text(AI)
- a=root/'src/app/AppShell.jsx';a.parent.mkdir(parents=True,exist_ok=True);a.write_text('return <AIAssistantPage tasks={tasks} setTasks={setTasks} dataReady={data.status === "ready"} />; // CCFS_PHASE_5_4_6')
- (root/'package.json').write_text('{}')
- def run(*opts):return subprocess.run([sys.executable,str(BUNDLE/'install.py'),str(root),*opts],capture_output=True,text=True)
- original=p.read_bytes()
- dry=run('--check');assert dry.returncode==0,dry.stderr
- assert p.read_bytes()==original,'Dry run changed project'
- first=run();assert first.returncode==0,first.stderr
- modified=p.read_text();assert 'ccfs-ai-focus-toolbar' in modified and 'TaskInsightsPanel' in modified
- assert 'TaskImportReviewPanel' in modified and 'ContextSourceReceipt' in modified
- assert (root/'src/features/ai/taskInsights.mjs').exists()
- again=run();assert again.returncode==0,again.stderr
- assert 'Already installed' in again.stdout,again.stdout
- assert p.read_text()==modified
- # Fail closed: changed existing source component
- (root/'src/features/ai/taskInsights.mjs').write_text('// custom')
- blocked=run('--check');assert blocked.returncode!=0,blocked.stdout
- assert p.read_text()==modified
- print('PASS: dry run, first install, idempotence, old features retained, conflict refused')
-with tempfile.TemporaryDirectory() as tmp:
- root=pathlib.Path(tmp);p=root/'src/features/ai/AIAssistantUnifiedPage.jsx';p.parent.mkdir(parents=True,exist_ok=True);p.write_text(AI.replace('CCFS_PHASE_5_4_6','NO_PHASE_5_4_6'))
- a=root/'src/app/AppShell.jsx';a.parent.mkdir(parents=True,exist_ok=True);a.write_text('return <AIAssistantPage tasks={tasks} setTasks={setTasks} dataReady={data.status === "ready"} />;')
- (root/'package.json').write_text('{}')
- r=subprocess.run([sys.executable,str(BUNDLE/'install.py'),str(root),'--check'],capture_output=True,text=True)
- assert r.returncode!=0
- assert p.read_text().startswith('// NO_PHASE_5_4_6')
- print('PASS: missing dependency refused without edits')
+"""Phase 5.4.7C installer tests using synthetic, minimal valid component shells."""
+import ast
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE=Path(__file__).resolve().parent
+old=(HERE.parent/'ccfs-ai-focus-repair-547'/'smoke_test.py').read_text(encoding='utf-8')
+for statement in ast.parse(old).body:
+    if isinstance(statement, ast.Assign) and any(isinstance(t,ast.Name) and t.id=='AI' for t in statement.targets):
+        AI=ast.literal_eval(statement.value);break
+
+base_app='''const data = useWorkspaceData();
+const tasks = data.tasks.items;
+const setTasks = data.tasks.setItems;
+switch (route.id) {case "AI Assistant":return <AIAssistantPage />;}'''
+
+def run(root,flag='--check'):
+    return subprocess.run([sys.executable,str(HERE/'install.py'),str(root),flag] if flag else [sys.executable,str(HERE/'install.py'),str(root)],capture_output=True,text=True)
+
+def setup(root,ai,app=base_app):
+    p=root/'src/features/ai/AIAssistantUnifiedPage.jsx';p.parent.mkdir(parents=True)
+    p.write_text(ai,encoding='utf-8')
+    q=root/'src/app/AppShell.jsx';q.parent.mkdir(parents=True);q.write_text(app,encoding='utf-8')
+    (root/'package.json').write_text('{}')
+    return p,q
+
+for label,variant in [('marker present',AI),('marker missing but import functional',AI.replace('CCFS_PHASE_5_4_6','marker not present')),('older unified page',AI.replace('CCFS_PHASE_5_4_6','').replace("import TaskImportReviewPanel from './components/TaskImportReviewPanel.jsx';",'').replace('        <TaskImportReviewPanel />\n','').replace('({ tasks = [], setTasks, dataReady = false })','()'))]:
+    if 'TaskImportReviewPanel' in variant:
+        variant=variant.replace('<TaskImportReviewPanel />','<TaskImportReviewPanel /><button>Tinjau sebagai tugas</button>')
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td);ai,app=setup(root,variant)
+        original=(ai.read_bytes(),app.read_bytes())
+        ck=run(root);assert ck.returncode==0,(label,ck.stderr)
+        assert (ai.read_bytes(),app.read_bytes())==original,'dry-run modified files'
+        ok=run(root,'');assert ok.returncode==0,(label,ok.stderr)
+        assert 'ccfs-ai-focus-toolbar' in ai.read_text(),label
+        assert '<TaskInsightsPanel tasks={tasks}' in ai.read_text(),label
+        assert 'tasks={tasks}' in app.read_text(),label
+        again=run(root,'');assert again.returncode==0 and 'Already installed' in again.stdout,(label,again.stderr)
+        print('PASS',label)
+
+with tempfile.TemporaryDirectory() as td:
+    root=Path(td)
+    ai,app=setup(root,AI.replace('<TaskImportReviewPanel />','<TaskImportReviewPanel />'))
+    bad=run(root)
+    assert bad.returncode!=0 and 'Partial Task Import' in bad.stderr
+    print('PASS partial task import safely blocked')
+with tempfile.TemporaryDirectory() as td:
+    root=Path(td);ai,app=setup(root,AI,base_app.replace('<AIAssistantPage />','<AIAssistantPage tasks={foreign} />'))
+    before=ai.read_bytes(),app.read_bytes()
+    bad=run(root);assert bad.returncode!=0 and (ai.read_bytes(),app.read_bytes())==before
+    print('PASS unknown data source safely blocked')
+print('ALL PASS')

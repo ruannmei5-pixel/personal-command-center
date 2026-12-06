@@ -1,49 +1,57 @@
-# CCFS AI Focus UI + Task Insights Repair
+# CCFS — AI Focus Layout + Task Insights Repair v3
 
-Target: **Phase 5.4.6 installed**. This package corrects the Phase 5.4.7 mounting mismatch without altering Task Import, task data, PostgreSQL, or AI providers.
+This repairs the previous installer error:
 
-## What's fixed
+`INSTALL BLOCKED: Phase 5.4.6 Task Import marker missing`
 
-- **Task Insights** explicitly accessible from a toolbar button. It opens a read-only local progress panel including deadlines, unfinished dependencies, priorities and optional *review-before-send* AI summary.
-- **Knowledge Access** collapsed by default, but permissions remain available.
-- **Chat History** and **AI Provider** hidden by default and can be shown independently, so the chat gets most of the screen.
-- **Smart Context** folds into a compact section. Approved sources are still displayed outside the fold for review.
-- Keeps Task Planning, Task Import, Markdown/Mermaid, Topology Zoom, and provider status functionality.
+**What changed:** The preflight now validates the live `Tasks` collection and the `AI Assistant` route separately, tolerates whitespace/prop order, preserves existing Task Import wiring, and adds missing `tasks`, `setTasks`, or `dataReady` props ONLY when they can be derived safely from `AppShell`. It refuses unknown bindings and incomplete Task Import when that feature is present. A comment marker is NOT treated as proof of installation. A complete ZIP extraction (including `payload/`) is mandatory; isolated `install.py` copies are refused.
 
-## Install safely (PowerShell)
+The installer also adds a focused AI Assistant layout: toggle Chat History and AI Provider, collapse Knowledge Access and Smart Context, show Task Insights on demand. It preserves existing chat, provider, planning, task-import, Mermaid, and topology-zoom components. It changes source files only, no task data or PostgreSQL migrations.
 
-1. Export a user-data backup from CCFS Settings first (installer backs up **code**, not personal data). Stop Vite so old cached chunks don't confuse verification.
-2. Extract ZIP and open PowerShell **inside this folder**:
+## Windows installation
+
+1. Back up your CCFS user data from the app (separately from code backups).
+2. Extract the **entire ZIP** to a folder, for example `%USERPROFILE%\\Downloads\\ccfs-ai-focus-repair-547b`.
+3. Open PowerShell in the **extracted folder**, not in your project folder. Check that both `install.py` and `payload` are present:
 
 ```powershell
-py install.py "D:\Projects\Command Center\command-center" --check
-py install.py "D:\Projects\Command Center\command-center"
+Get-ChildItem .\install.py, .\payload
+py .\install.py "D:\Projects\Command Center\command-center" --check
 ```
 
-Run the second command **only** after `CHECK OK`. The installer only modifies `src/features/ai/AIAssistantUnifiedPage.jsx` and writes new components, styles and one unit-test file. It **requires** the exact task props from Phase 5.4.6 and refuses unknown or conflicting changes. Existing files are never silently overwritten.
+4. Only if `CHECK OK` appears, install:
 
-3. Test from CCFS project root:
+```powershell
+py .\install.py "D:\Projects\Command Center\command-center"
+```
+
+5. Run tests from your CCFS project directory:
 
 ```powershell
 cd "D:\Projects\Command Center\command-center"
 node --test checks/ai.task-insights.spec.mjs
 npm run build
 npm run lint
-npm run dev -- --port 5173 --strictPort
 ```
 
-4. Browser verification:
+6. Restart your existing Vite server, open `http://localhost:5173/#/ai-assistant`, hard-refresh using `Ctrl+Shift+R`. The toolbar above chat has `Chat History`, `AI Provider`, and `Task Insights`; click the last one to see the read-only panel.
 
-- Go to `http://localhost:5173/#/ai-assistant`, hard-refresh using `Ctrl+Shift+R`.
-- Toolbar appears above the chat: `Chat History`, `AI Provider`, `Task Insights`.
-- Open **Task Insights**. Metrics should match Tasks & Projects and use only local tasks.
-- Expand **Knowledge Access**, check `Tasks & Projects` permission, save, then click Task Insights' button for an AI summary. Verify confirmation and that the prompt appears **before** clicking `Send`.
-- Expand **Smart Context** and test search/approval, Task Planning, Task Import, Mermaid and Topology Zoom. Verify old chats are still present and tasks have not changed.
+7. Confirm existing chats remain, Smart Context and Task Import still work, and Tasks & Projects count stays unchanged unless you explicitly import a task.
 
-## Known boundaries
+## Rollback and troubleshooting
 
-- The local project can differ from GitHub. The preflight refuses unsupported JSX instead of guessing.
-- Installer backup is under `.ccfs-backups/ai-focus-547-*`. The app's persisted data must be backed up separately.
-- Read-only Task Insights uses task data already loaded into AppShell. No new read/write routes or database migrations.
-- Existing task titles **may be shown in the review prompt**; only click Send if you intend to send it to your selected provider. No provider call occurs when merely showing insights.
-- We cannot validate your Windows runtime from this environment. The `npm run build` and browser checks are mandatory.
+On success the installer prints a code-backup path in `.ccfs-backups/ai-focus-547-*`. It backs up only overwritten code. If `INSTALL BLOCKED` persists, do not force install and do not copy files manually; inspect the exact error, since your local `AIAssistantUnifiedPage.jsx` may differ from the tested structure.
+
+An additional offline installer test is provided:
+
+```powershell
+py .\smoke_test.py
+```
+
+These are fixture tests, not proof that the real Windows build/browser integration succeeds. `npm run build`, `npm run lint` and browser acceptance are mandatory.
+
+## V3 compatibility notes
+
+The previous V2 required the exact `CCFS_PHASE_5_4_6` comment; it is no longer required. The new preflight checks actual JSX structure. Where Task Import controls exist, the installer verifies their import, panel, and review button are all present. If Task Import is genuinely absent, Task Insights can be added independently without falsely claiming Task Import exists. All previous code is preserved. A failed check makes no changes.
+
+The installer does not validate or reset the user database, and a successful check is not evidence of full production compatibility. Back up app data and run tests/build/lint on your real project.

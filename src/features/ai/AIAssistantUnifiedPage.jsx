@@ -6,6 +6,9 @@ import AiMessageRenderer from './components/AiMessageRenderer.jsx';
 import KnowledgeAccessPanel from './KnowledgeAccessPanel.jsx';
 import ContextPicker from './ContextPicker.jsx';
 import TaskPlanningPanel from './components/TaskPlanningPanel.jsx';
+import TaskInsightsPanel from './components/TaskInsightsPanel.jsx';
+import { Activity } from 'lucide-react';
+import './ai-focus-layout.css';
 import './task-planning.css';
 import { ContextReviewPanel, ContextSourceReceipt } from './components/ContextReviewPanel.jsx';
 import './context-viewer.css';
@@ -35,7 +38,7 @@ async function api(path, options = {}) {
 const makeTitle = content => content.replace(/\s+/g, ' ').trim().slice(0, 65) || 'New conversation';
 const isConfigured = (providers, id) => providers.some(p => p.id === id && p.configured);
 
-export default function AIAssistantUnifiedPage() {
+export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady = false }) {
   const [providers, setProviders] = useState([]);
   const [provider, setProvider] = useState('openrouter');
   const [sessions, setSessions] = useState([]);
@@ -48,6 +51,10 @@ export default function AIAssistantUnifiedPage() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  // CCFS_AI_FOCUS_LAYOUT_V1 — optional panels remain mounted unless the sidebar is hidden.
+  const [showHistory, setShowHistory] = useState(false);
+  const [showProvider, setShowProvider] = useState(false);
+  const [showInsights, setShowInsights] = useState(false);
   const bottom = useRef(null);
   const activeId = current?.id;
 
@@ -170,13 +177,21 @@ export default function AIAssistantUnifiedPage() {
     setProvider(id); setError('');
   }
   const selected = providers.find(p => p.id === provider);
-  return <main className="page-content ccfs-ai-page ccfs-ai-history-page">
+  return <main className="page-content ccfs-ai-page ccfs-ai-history-page ccfs-ai-focus-page">
     <div className="page-title"><span className="eyebrow">PHASE 5.4.1 · HISTORY & KNOWLEDGE ACCESS</span><h1>AI Assistant</h1><p>Riwayat percakapan tersimpan di akun CCFS. Informasi Tasks dan Notes tidak dibagikan otomatis.</p></div>
-    <section className="panel ccfs-knowledge-unified" aria-label="AI Knowledge Access settings">
-      <KnowledgeAccessPanel />
-    </section>
-    <div className="ccfs-ai-history-layout">
-      <aside className="panel ccfs-ai-sessions" aria-label="Saved conversations">
+    <details className="ccfs-ai-knowledge-fold">
+      <summary><ShieldCheck size={16}/> Knowledge Access <span className="ccfs-ai-fold-hint">Izin sumber data · klik untuk membuka pengaturan</span></summary>
+      <section className="panel ccfs-knowledge-unified" aria-label="AI Knowledge Access settings">
+        <KnowledgeAccessPanel />
+      </section>
+    </details>
+    <div className="ccfs-ai-focus-toolbar" role="group" aria-label="Tampilkan atau sembunyikan panel">
+      <button type="button" aria-pressed={showHistory} onClick={() => setShowHistory(v => !v)}><History size={16}/><span className="ccfs-ai-focus-label">Chat History</span></button>
+      <button type="button" aria-pressed={showProvider} onClick={() => setShowProvider(v => !v)}><Server size={16}/><span className="ccfs-ai-focus-label">AI Provider</span></button>
+      <button type="button" aria-pressed={showInsights} onClick={() => setShowInsights(v => !v)}><Activity size={16}/><span className="ccfs-ai-focus-label">Task Insights</span></button>
+    </div>
+    <div className={`ccfs-ai-history-layout ccfs-ai-focus-grid ${showHistory ? 'show-history' : ''} ${showProvider ? 'show-provider' : ''}`}>
+      {showHistory && <aside className="panel ccfs-ai-sessions" aria-label="Saved conversations">
         <div className="ccfs-ai-session-top"><strong><History size={17}/> Chat history</strong><button type="button" className="secondary-button" disabled={busy} onClick={newChat}><Plus size={15}/> New</button></div>
         {loading ? <p className="ccfs-ai-session-empty">Memuat riwayat…</p> : sessions.length === 0 ? <p className="ccfs-ai-session-empty">Belum ada percakapan tersimpan.</p> : <div className="ccfs-ai-session-list">
           {sessions.map(s => <div className={`ccfs-ai-session ${activeId === s.id ? 'is-active' : ''}`} key={s.id}>
@@ -186,7 +201,7 @@ export default function AIAssistantUnifiedPage() {
           </div>)}
         </div>}
         <p className="ccfs-ai-session-empty">Maksimal 50 chat per akun dan 100 pesan per chat. Chat tersinkron lewat backend akun.</p>
-      </aside>
+      </aside>}
       <section className="panel ccfs-ai-main" aria-label="AI conversation">
         <div className="ccfs-ai-toolbar"><div className="ccfs-ai-toolbar-title"><Bot size={21}/><div><strong>{current?.title || 'New conversation'}</strong><small>{current ? 'Saved to your CCFS account' : 'Chat baru · tersimpan setelah pesan pertama'}</small></div></div><button type="button" className="secondary-button" onClick={newChat} disabled={busy}><Plus size={15}/> New chat</button></div>
         <div className="ccfs-ai-messages" aria-live="polite">
@@ -197,12 +212,18 @@ export default function AIAssistantUnifiedPage() {
         </div>
         {error && <div className="ccfs-ai-error" role="alert">{error}</div>}
         {notice && <div className="ccfs-ai-notice" role="status">{notice}</div>}
-        <ContextPicker query={input} disabled={busy || loading} approval={contextApproval} onApprove={setContextApproval} />
+        <details className="ccfs-ai-context-fold">
+          <summary><ShieldCheck size={16}/> Smart Context <span className="ccfs-ai-fold-hint">Cari sumber relevan (opsional) · klik untuk membuka</span></summary>
+          <ContextPicker query={input} disabled={busy || loading} approval={contextApproval} onApprove={setContextApproval} />
+        </details>
+        {showInsights && <div className="ccfs-ai-insights-wrap">
+          <TaskInsightsPanel tasks={tasks} ready={dataReady} disabled={busy || loading} currentPrompt={input} hasApprovedContext={Boolean(contextApproval?.items?.length)} onUsePrompt={prompt => { setInput(prompt); setContextApproval(null); }} />
+        </div>}
         <ContextReviewPanel approval={contextApproval} query={input} onChange={setContextApproval} provider={provider} />
         <TaskPlanningPanel disabled={busy || loading} currentPrompt={input} hasApprovedContext={Boolean(contextApproval?.items?.length)} onUsePrompt={prompt => { setInput(prompt); setContextApproval(null); }} />
         <form className="ccfs-ai-compose" onSubmit={send}><textarea aria-label="AI prompt" rows={2} maxLength={4000} value={input} onChange={e => { setInput(e.target.value); setContextApproval(null); }} disabled={busy || loading} placeholder="Tulis pesan untuk AI di sini…"/><button type="submit" className="primary-button" disabled={busy || loading || !input.trim()}><Send size={16}/> Send</button></form>
       </section>
-      <aside className="panel ccfs-ai-side"><div className="ccfs-ai-side-heading"><Server size={18}/><h2>AI Provider</h2></div><label htmlFor="ccfs-ai-provider-history">Choose provider</label><select id="ccfs-ai-provider-history" value={provider} onChange={e => changeProvider(e.target.value)} disabled={busy || loading}>{providers.length ? providers.map(p => <option key={p.id} value={p.id}>{p.label}{p.configured ? '' : ' · not configured'}</option>) : <option value="openrouter">Not connected</option>}</select><div className="ccfs-ai-provider-status"><span>{provider === 'ollama' ? <Server size={16}/> : <Cloud size={16}/>} {selected?.model || 'No model'}</span><strong>{selected?.configured ? 'Configured' : 'Unavailable'}</strong></div><button type="button" className="secondary-button" disabled={busy || loading} onClick={() => refreshProviders().catch(e => setError(e.message))}><RefreshCw size={15}/> Refresh status</button><div className="ccfs-ai-privacy"><ShieldCheck size={19}/><div><strong>Privacy controls</strong><p>Hanya isi chat yang dikirim ke provider terpilih. Percakapan tersimpan pada backend akun CCFS dan dapat dihapus melalui History.</p><p>Cloud provider memproses pesan yang kamu kirim. Tasks, Notes, dan Knowledge Base belum dikirim sebagai konteks otomatis.</p></div></div></aside>
+      {showProvider && <aside className="panel ccfs-ai-side"><div className="ccfs-ai-side-heading"><Server size={18}/><h2>AI Provider</h2></div><label htmlFor="ccfs-ai-provider-history">Choose provider</label><select id="ccfs-ai-provider-history" value={provider} onChange={e => changeProvider(e.target.value)} disabled={busy || loading}>{providers.length ? providers.map(p => <option key={p.id} value={p.id}>{p.label}{p.configured ? '' : ' · not configured'}</option>) : <option value="openrouter">Not connected</option>}</select><div className="ccfs-ai-provider-status"><span>{provider === 'ollama' ? <Server size={16}/> : <Cloud size={16}/>} {selected?.model || 'No model'}</span><strong>{selected?.configured ? 'Configured' : 'Unavailable'}</strong></div><button type="button" className="secondary-button" disabled={busy || loading} onClick={() => refreshProviders().catch(e => setError(e.message))}><RefreshCw size={15}/> Refresh status</button><div className="ccfs-ai-privacy"><ShieldCheck size={19}/><div><strong>Privacy controls</strong><p>Hanya isi chat yang dikirim ke provider terpilih. Percakapan tersimpan pada backend akun CCFS dan dapat dihapus melalui History.</p><p>Cloud provider memproses pesan yang kamu kirim. Tasks, Notes, dan Knowledge Base belum dikirim sebagai konteks otomatis.</p></div></div></aside>}
     </div>
   </main>;
 }
