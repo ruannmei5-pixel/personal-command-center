@@ -1,0 +1,22 @@
+/* AI Assistant image + Mermaid zoom: isolated from dashboard and chat layout. */
+.ccfs-ai-zoomable-image{display:inline-flex;flex-direction:column;gap:5px;max-width:100%;cursor:zoom-in;vertical-align:top;border-radius:10px;outline-offset:3px}
+.ccfs-ai-zoomable-image img{display:block;max-width:100%;height:auto;max-height:340px;object-fit:contain;border-radius:10px}
+.ccfs-ai-zoom-hint{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.ccfs-ai-zoom-diagram{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--border);border-radius:7px;background:var(--surface-soft);color:var(--text);font:inherit;font-size:11px;cursor:zoom-in}
+.ccfs-ai-zoom-diagram:hover,.ccfs-ai-zoom-diagram:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ccfs-topology-backdrop{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.82);box-sizing:border-box}
+.ccfs-topology-modal{width:min(1500px,100%);height:min(92vh,100%);display:flex;flex-direction:column;min-width:0;background:var(--surface,#161c2a);color:var(--text,#fff);border:1px solid var(--border,#445);border-radius:14px;overflow:hidden;box-shadow:0 18px 70px #0009}
+.ccfs-topology-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.ccfs-topology-toolbar strong{display:inline-flex;align-items:center;gap:8px;font-size:13px}
+.ccfs-topology-actions{display:flex;align-items:center;gap:7px}
+.ccfs-topology-actions button{display:grid;place-items:center;width:34px;height:34px;background:var(--surface-soft);border:1px solid var(--border);border-radius:8px;color:var(--text);cursor:pointer}
+.ccfs-topology-actions button:disabled{opacity:.4;cursor:not-allowed}
+.ccfs-topology-actions button:focus-visible{outline:2px solid var(--accent)}
+.ccfs-topology-actions span{min-width:46px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+.ccfs-topology-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:var(--surface-soft);}
+.ccfs-topology-stage{min-width:100%;min-height:100%;width:max-content;display:grid;place-items:center;padding:24px;box-sizing:border-box}
+.ccfs-topology-stage img,.ccfs-topology-stage .ccfs-topology-svg{width:calc(900px * var(--ccfs-topology-zoom));max-width:none;min-width:0;height:auto}
+.ccfs-topology-stage img{object-fit:contain}
+.ccfs-topology-stage .ccfs-topology-svg svg{display:block;max-width:none!important;width:100%!important;height:auto!important}
+.ccfs-topology-footer{padding:9px 16px;font-size:11px;color:var(--muted);border-top:1px solid var(--border)}
+@media(max-width:600px){.ccfs-topology-backdrop{padding:5px}.ccfs-topology-toolbar{padding:9px}.ccfs-topology-stage{padding:8px}.ccfs-topology-footer{font-size:10px}}
