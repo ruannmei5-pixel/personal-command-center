@@ -7,6 +7,8 @@ import { sameMessages, canRetrySavedUser, classifyRecoveryError } from './aiErro
 import AiRecoveryNotice from './components/AiRecoveryNotice.jsx';
 import './ai-recovery.css';
 import AiHealthMonitor from './components/AiHealthMonitor.jsx';
+import AiUsageAnalytics from './components/AiUsageAnalytics.jsx';
+import { appendUsage } from './usageMetrics.mjs'; // CCFS_PHASE_5_5_3_USAGE_ANALYTICS
 import KnowledgeAccessPanel from './KnowledgeAccessPanel.jsx';
 import ContextPicker from './ContextPicker.jsx';
 import TaskPlanningPanel from './components/TaskPlanningPanel.jsx';
@@ -23,7 +25,7 @@ import './ai-history.css';
 
 const BASE = '/api/sync/ai';
 const intro = 'Halo! Saya CCFS AI Assistant. Riwayat percakapan disimpan di akunmu. Saya belum membaca Tasks, Notes atau konfigurasi CCFS secara otomatis.';
-async function api(path, options = {}) {
+async function apiCore(path, options = {}) {
   let response;
   try {
     response = await fetch(BASE + path, {
@@ -39,6 +41,35 @@ async function api(path, options = {}) {
   }
   return body;
 }
+// Metadata-only usage capture. Do not log user prompts, responses, or credentials.
+// No retries are initiated here; this wrapper preserves Phase 5.5.2 error handling.
+async function api(path, options = {}) {
+  if (path !== '/chat') return apiCore(path, options);
+  const started = performance.now();
+  let usageProvider = 'unknown';
+  try {
+    const parsed = JSON.parse(options.body || '{}');
+    if (['ollama','openai','openrouter','nvidia'].includes(parsed.provider)) usageProvider = parsed.provider;
+  } catch { /* No request data is retained. */ }
+  function finish(ok, status) {
+    try {
+      appendUsage(window.sessionStorage, {
+        time: Date.now(), provider: usageProvider, ok,
+        durationMs: Math.max(0, performance.now() - started), status,
+      });
+      window.dispatchEvent(new Event('ccfs:ai-usage-updated'));
+    } catch { /* Analytics cannot affect AI responses. */ }
+  }
+  try {
+    const result = await apiCore(path, options);
+    finish(true, 200);
+    return result;
+  } catch (error) {
+    finish(false, Number.isInteger(error?.status) ? error.status : null);
+    throw error;
+  }
+}
+
 const makeTitle = content => content.replace(/\s+/g, ' ').trim().slice(0, 65) || 'New conversation';
 const isConfigured = (providers, id) => providers.some(p => p.id === id && p.configured);
 
@@ -340,7 +371,7 @@ export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady
         <TaskPlanningPanel disabled={busy || loading} currentPrompt={input} hasApprovedContext={Boolean(contextApproval?.items?.length)} onUsePrompt={prompt => { setInput(prompt); setContextApproval(null); }} />
         <form className="ccfs-ai-compose" onSubmit={send}><textarea aria-label="AI prompt" rows={2} maxLength={4000} value={input} onChange={e => { setInput(e.target.value); setContextApproval(null); }} disabled={busy || loading} placeholder="Tulis pesan untuk AI di sini…"/><button type="submit" className="primary-button" disabled={busy || loading || !input.trim()}><Send size={16}/> Send</button></form>
       </section>
-      {showProvider && <aside className="panel ccfs-ai-side"><div className="ccfs-ai-side-heading"><Server size={18}/><h2>AI Provider</h2></div><label htmlFor="ccfs-ai-provider-history">Choose provider</label><select id="ccfs-ai-provider-history" value={provider} onChange={e => changeProvider(e.target.value)} disabled={busy || loading}>{providers.length ? providers.map(p => <option key={p.id} value={p.id}>{p.label}{p.configured ? '' : ' · not configured'}</option>) : <option value="openrouter">Not connected</option>}</select><div className="ccfs-ai-provider-status"><span>{provider === 'ollama' ? <Server size={16}/> : <Cloud size={16}/>} {selected?.model || 'No model'}</span><strong>{selected?.configured ? 'Configured' : 'Unavailable'}</strong></div><button type="button" className="secondary-button" disabled={busy || loading} onClick={() => refreshProviders().catch(e => setError(e.message))}><RefreshCw size={15}/> Refresh status</button><AiHealthMonitor /><div className="ccfs-ai-privacy"><ShieldCheck size={19}/><div><strong>Privacy controls</strong><p>Hanya isi chat yang dikirim ke provider terpilih. Percakapan tersimpan pada backend akun CCFS dan dapat dihapus melalui History.</p><p>Cloud provider memproses pesan yang kamu kirim. Tasks, Notes, dan Knowledge Base belum dikirim sebagai konteks otomatis.</p></div></div></aside>}
+      {showProvider && <aside className="panel ccfs-ai-side"><div className="ccfs-ai-side-heading"><Server size={18}/><h2>AI Provider</h2></div><label htmlFor="ccfs-ai-provider-history">Choose provider</label><select id="ccfs-ai-provider-history" value={provider} onChange={e => changeProvider(e.target.value)} disabled={busy || loading}>{providers.length ? providers.map(p => <option key={p.id} value={p.id}>{p.label}{p.configured ? '' : ' · not configured'}</option>) : <option value="openrouter">Not connected</option>}</select><div className="ccfs-ai-provider-status"><span>{provider === 'ollama' ? <Server size={16}/> : <Cloud size={16}/>} {selected?.model || 'No model'}</span><strong>{selected?.configured ? 'Configured' : 'Unavailable'}</strong></div><button type="button" className="secondary-button" disabled={busy || loading} onClick={() => refreshProviders().catch(e => setError(e.message))}><RefreshCw size={15}/> Refresh status</button><AiHealthMonitor /><AiUsageAnalytics /><div className="ccfs-ai-privacy"><ShieldCheck size={19}/><div><strong>Privacy controls</strong><p>Hanya isi chat yang dikirim ke provider terpilih. Percakapan tersimpan pada backend akun CCFS dan dapat dihapus melalui History.</p><p>Cloud provider memproses pesan yang kamu kirim. Tasks, Notes, dan Knowledge Base belum dikirim sebagai konteks otomatis.</p></div></div></aside>}
     </div>
   </main>;
 }

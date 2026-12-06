@@ -1,0 +1,16 @@
+/* Phase 5.5.3: scoped, collapsible usage metrics in the AI Provider sidebar. */
+.ccfs-ai-usage{min-width:0;border:1px solid var(--border);border-radius:11px;overflow:hidden;background:var(--surface)}
+.ccfs-ai-usage>summary{display:flex;align-items:center;gap:8px;padding:12px;cursor:pointer;font-size:12px;list-style:none}
+.ccfs-ai-usage>summary::-webkit-details-marker{display:none}
+.ccfs-ai-usage>summary>small{margin-left:auto;color:var(--muted);font-size:10px}
+.ccfs-ai-usage>summary>svg{color:var(--accent);flex:none}
+.ccfs-ai-usage-content{padding:12px;display:grid;gap:11px;border-top:1px solid var(--border);min-width:0}
+.ccfs-ai-usage-content p{margin:0;color:var(--muted);font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.ccfs-ai-usage-content p strong{color:var(--text)}
+.ccfs-ai-usage-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.ccfs-ai-usage-metrics>div{display:grid;gap:3px;padding:9px;background:var(--surface-soft);border:1px solid var(--border);border-radius:8px;min-width:0}
+.ccfs-ai-usage-metrics strong{font-size:18px;line-height:1.2}
+.ccfs-ai-usage-metrics small{font-size:10px;color:var(--muted)}
+.ccfs-ai-usage-providers{display:grid;gap:7px;font-size:11px}
+.ccfs-ai-usage-providers>div{display:flex;justify-content:space-between;gap:8px;color:var(--muted)}
+.ccfs-ai-usage-content .secondary-button{justify-self:start;font-size:11px}

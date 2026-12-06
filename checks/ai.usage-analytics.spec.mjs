@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeEntry, sanitizeEntries, appendUsage, clearUsage, readUsage, summarizeUsage, USAGE_KEY} from '../src/features/ai/usageMetrics.mjs';
+const memory = () => { const m = new Map(); return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}; };
+const entry = (ok=true,provider='openrouter',ms=125) => ({time:1700000000000,ok,provider,durationMs:ms,status:ok?200:503});
+test('empty stats',()=>assert.deepEqual(summarizeUsage([]).total,0));
+test('success count and percentage',()=>assert.equal(summarizeUsage([entry(),entry(false)]).rate,50));
+test('average only successful attempts',()=>assert.equal(summarizeUsage([entry(true,'ollama',100),entry(false,'nvidia',400),entry(true,'ollama',200)]).averageMs,150));
+test('provider summary',()=>assert.deepEqual(summarizeUsage([entry(),entry(false)]).byProvider,[{provider:'openrouter',total:2,succeeded:1}]));
+test('invalid entries dropped',()=>assert.equal(sanitizeEntries([{},null,entry()]).length,1));
+test('invalid duration dropped',()=>assert.equal(normalizeEntry({...entry(),durationMs:-3}),null));
+test('provider whitelist',()=>assert.equal(normalizeEntry({...entry(),provider:'secret'}).provider,'unknown'));
+test('status whitelist',()=>assert.equal(normalizeEntry({...entry(),status:999}).status,null));
+test('append and read',()=>{const s=memory();appendUsage(s,entry());assert.equal(readUsage(s).length,1)});
+test('capped at 500 entries',()=>{const s=memory();for(let i=0;i<520;i++)appendUsage(s,entry());assert.equal(readUsage(s).length,500)});
+test('clear deletes statistics only',()=>{const s=memory();s.setItem('other','safe');appendUsage(s,entry());clearUsage(s);assert.equal(s.getItem(USAGE_KEY),null);assert.equal(s.getItem('other'),'safe')});
+test('corrupted storage returns empty',()=>{const s=memory();s.setItem(USAGE_KEY,'not-json');assert.deepEqual(readUsage(s),[])});
+test('storage write failures never block chat',()=>{const s={getItem:()=>null,setItem(){throw new Error('full')}};assert.equal(appendUsage(s,entry()).length,1)});

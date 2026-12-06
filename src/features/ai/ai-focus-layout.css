@@ -47,3 +47,91 @@
  .ccfs-ai-context-fold>summary .ccfs-ai-fold-hint{display:none}
  .ccfs-ai-history-page.ccfs-ai-focus-page .page-title{margin-bottom:9px}
 }
+
+
+/* CCFS_USAGE_VISIBILITY_FIX_553: ensure mounted analytics is visible in AI Provider.
+   Scoped override; no changes to chat, metrics, storage, or API requests. */
+.ccfs-ai-focus-page .ccfs-ai-focus-grid .ccfs-ai-side > .ccfs-ai-usage {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: static !important;
+  transform: none !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  order: 1 !important;
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+.ccfs-ai-focus-page .ccfs-ai-focus-grid .ccfs-ai-side > .ccfs-ai-health {
+  order: 0 !important;
+  flex-shrink: 0;
+}
+.ccfs-ai-focus-page .ccfs-ai-focus-grid .ccfs-ai-side > .ccfs-ai-privacy {
+  order: 2 !important;
+  flex-shrink: 0;
+}
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  min-height: 42px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  cursor: pointer;
+  padding: 12px;
+  list-style: none;
+  color: var(--text);
+  background: transparent;
+  font-size: 12px;
+}
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary::-webkit-details-marker { display: none; }
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary > svg { flex: 0 0 auto; color: var(--accent); }
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary > strong { flex: 1; min-width: 105px; }
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary > small { font-size: 10px; color: var(--muted); }
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage[open] > summary { border-bottom: 1px solid var(--border); }
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > .ccfs-ai-usage-content {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  color: var(--text);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage .ccfs-ai-usage-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage .ccfs-ai-usage-metrics > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage .ccfs-ai-usage-metrics strong { font-size: 16px; }
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage .ccfs-ai-usage-metrics small { color: var(--muted); font-size: 10px; }
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage .ccfs-ai-usage-providers > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage :is(p, small, span, strong) { overflow-wrap: anywhere; }
+.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
