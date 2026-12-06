@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sameMessages,canRetrySavedUser,classifyRecoveryError} from '../src/features/ai/aiErrorRecovery.mjs';
+const conv = (messages, provider='openrouter') => ({ messages, provider });
+test('identical messages allowed',()=>assert.equal(sameMessages([{role:'user',content:'a'}],[{role:'user',content:'a'}]),true));
+test('reject differing roles',()=>assert.equal(sameMessages([{role:'user',content:'a'}],[{role:'assistant',content:'a'}]),false));
+test('reject differing content',()=>assert.equal(sameMessages([{role:'user',content:'a'}],[{role:'user',content:'b'}]),false));
+test('reject invalid list',()=>assert.equal(sameMessages(null,[]),false));
+test('last saved user eligible',()=>assert.equal(canRetrySavedUser(conv([{role:'user',content:'hello'}]),'hello','openrouter'),true));
+test('last assistant not eligible',()=>assert.equal(canRetrySavedUser(conv([{role:'user',content:'hello'},{role:'assistant',content:'ok'}]),'hello','openrouter'),false));
+test('provider mismatch blocked',()=>assert.equal(canRetrySavedUser(conv([{role:'user',content:'hello'}]),'hello','nvidia'),false));
+test('content mismatch blocked',()=>assert.equal(canRetrySavedUser(conv([{role:'user',content:'hello'}]),'goodbye','openrouter'),false));
+test('rate limited explained',()=>assert.match(classifyRecoveryError({status:429}),/Batas permintaan/));
+test('timeout is uncertain',()=>assert.match(classifyRecoveryError({code:'provider_timeout'}),/mungkin sudah diproses/));
+test('auth error needs login',()=>assert.match(classifyRecoveryError({status:401}),/Login/));
+test('connection error references monitor',()=>assert.match(classifyRecoveryError({code:'provider_unreachable'}),/Health Monitor/));
+test('context conflict explained',()=>assert.match(classifyRecoveryError({status:409}),/izin berubah/));

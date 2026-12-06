@@ -1,49 +1,73 @@
-# CCFS Phase 5.5.1 — AI Health Monitor (Safe)
+# CCFS Phase 5.5.2 — AI Error Recovery (Manual & Safe)
 
-**Scope:** Add a manually-triggered health/configuration widget INSIDE the existing "AI Provider" panel. No backend changes, no database changes, no task writes, no external provider API calls, and no model token spend.
+Fitur ini memperbaiki alur pemulihan ketika AI gagal menjawab atau jawaban gagal disimpan. **Tidak ada retry otomatis.**
 
-This widget checks only the existing **authenticated** `/api/sync/ai/providers` endpoint:
-- Backend connection OK/HTTP error/login required/timeout
-- Response latency
-- Whether each of the four providers is **configured** on backend
-- Whether provider model identifier is present
+## Persyaratan
 
-**Important limitation:** This does **not** test the upstream availability, credentials validity, or model response of Ollama, OpenAI, OpenRouter, or NVIDIA. A configured provider is **not** verified online. The status is explicit in the UI.
+- Proyek CCFS React/Vite yang telah memiliki `src/features/ai/AIAssistantUnifiedPage.jsx` dan `package.json`.
+- Jalur chat versi Unified Page dengan `send(event)` dan `storeSession()`; installer tidak menimpa custom send flow yang tidak dikenal.
+- Python 3; Node.js dan npm untuk pengujian.
+- Ekstrak **seluruh ZIP**, jangan menyalin `install.py` saja.
 
-## Install (Windows PowerShell)
+## Instalasi Windows (PowerShell)
 
-Extract the full ZIP. Open PowerShell inside `ccfs-phase5-5-1-safe` (where `install.py` and `payload/` are both present):
+Buka PowerShell dalam folder `ccfs-phase5-5-2-safe` hasil ekstrak ZIP:
 
 ```powershell
 py .\install.py "D:\Projects\Command Center\command-center" --check
 ```
 
-Only proceed on `CHECK OK`:
+Lanjut **hanya** jika `CHECK OK - no files modified`:
 
 ```powershell
 py .\install.py "D:\Projects\Command Center\command-center"
+```
+
+Lakukan test:
+
+```powershell
 cd "D:\Projects\Command Center\command-center"
-node --test checks/ai.health-monitor.spec.mjs
+node --test checks/ai.error-recovery.spec.mjs
 npm run build
 npm run lint
 ```
 
-Open **AI Assistant → AI Provider → AI Health Monitor → Periksa sekarang**. Opt-in automatic refresh occurs every 60 seconds only while the provider panel is mounted.
+## Alur pemulihan
 
-## Protections
-- `--check` does not modify files.
-- One *additive* change to `src/features/ai/AIAssistantUnifiedPage.jsx`: import and `<AiHealthMonitor />` before the privacy paragraph in the existing provider panel.
-- Uses unique anchors independent of whether provider closing `</aside>` shares a line with other JSX.
-- Does not touch `AppShell.jsx`, Task Import, Insights, Smart Context, or the backend.
-- Refuses to overwrite any existing new file with different content.
-- Repeat installs are no-ops; partial installs are rejected.
-- Backs up original AI page under `.ccfs-backups/ai-health-551-.../`.
-- Rollback if write fails; the backup survives.
+1. Gagal membuat chat baru: draft dikembalikan ke kolom input.
+2. Status penyimpanan pesan tidak pasti: klik **Periksa status pesan**. Server diperiksa sebelum mengetik atau mengirim ulang. Jika pesan sudah tersimpan, UI menawarkan percobaan ulang yang harus kamu konfirmasi.
+3. Provider gagal setelah pesan pengguna disimpan: klik **Tinjau & coba lagi**. UI meminta konfirmasi dan mengambil ulang riwayat server sebelum membuat permintaan baru. Tidak ada pesan pengguna kedua.
+4. Model sudah menjawab tetapi penyimpanan jawaban gagal: klik **Periksa & simpan jawaban**. Browser memeriksa riwayat server, lalu menyimpan jawaban yang sudah ada **tanpa memanggil AI lagi**.
+5. Jika browser dimuat ulang, chat yang berakhir pada pesan pengguna dapat ditinjau untuk retry manual. Persetujuan Smart Context yang tidak tersimpan harus diperiksa/disetujui ulang.
 
-## Manual restore
-1. Stop Vite dev server.
-2. From the backup folder shown by installer, copy its `src/features/ai/AIAssistantUnifiedPage.jsx` back to the project at the same relative path.
-3. Delete only the four freshly added files listed in `install.py` if they did not previously exist.
-4. Run `npm run build`.
+**Penting:** timeout tidak membuktikan request sebelumnya gagal diproses. Retry manual dapat menambah pemakaian token/biaya. Sistem memberi peringatan sebelum retry. Tidak ada janji exactly-once terhadap layanan AI eksternal.
 
-If `INSTALL BLOCKED`, do not force installation. Share the message and the relevant JSX snippet to diagnose the mismatch.
+## File yang diubah
+
+- `src/features/ai/AIAssistantUnifiedPage.jsx` — hanya fungsi send, error API code, status recovery, dan panel recovery. Tidak merombak struktur Chat History, Knowledge Access, AI Provider, Health Monitor atau Task Insights.
+
+## File yang ditambahkan
+
+- `src/features/ai/aiErrorRecovery.mjs` — fungsi validasi/pengelompokan error yang dapat diuji.
+- `src/features/ai/components/AiRecoveryNotice.jsx` — UI tindakan pemulihan.
+- `src/features/ai/ai-recovery.css` — styling scoped.
+- `checks/ai.error-recovery.spec.mjs` — unit tests.
+
+## Pengaman
+
+- Preflight `--check` read-only; menolak lokasi project salah, payload tidak lengkap, kode send tak dikenal, dan konflik nama file.
+- Instalasi idempotent, kode sumber asli dibackup ke `.ccfs-backups/ai-recovery-552-*`.
+- Installer mengembalikan file asli jika penulisan gagal.
+- Tidak mengubah database, backend, API key, izin, atau data Tasks.
+- Tidak membuat jadwal maupun retry otomatis.
+
+## Pengujian paket
+
+- 13 unit test pure recovery logic lulus.
+- Smoke tests instalasi pada proyek tiruan LF/CRLF lulus (`python smoke_test.py`).
+- Parse JSX baru pada TypeScript compiler lulus.
+- **Belum** dilakukan build aplikasi CCFS pengguna secara penuh; jalankan `npm run build` dan `npm run lint` di laptop.
+
+## Jika muncul INSTALL BLOCKED
+
+**Jangan memaksa** pemasangan. Salin output `--check`, lalu periksa file lokal yang berbeda. Backup hanya memuat file kode, bukan ekspor data pengguna.

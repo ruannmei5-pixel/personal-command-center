@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Send, RefreshCw, ShieldCheck, Server, Cloud, Trash2, Plus, Pencil, History } from 'lucide-react';
 import AiMessageRenderer from './components/AiMessageRenderer.jsx';
+import { sameMessages, canRetrySavedUser, classifyRecoveryError } from './aiErrorRecovery.mjs';
+import AiRecoveryNotice from './components/AiRecoveryNotice.jsx';
+import './ai-recovery.css';
 import AiHealthMonitor from './components/AiHealthMonitor.jsx';
 import KnowledgeAccessPanel from './KnowledgeAccessPanel.jsx';
 import ContextPicker from './ContextPicker.jsx';
@@ -32,7 +35,7 @@ async function api(path, options = {}) {
   try { body = await response.json(); } catch { throw new Error('Server AI tidak mengembalikan JSON valid.'); }
   if (!response.ok) {
     const err = new Error(response.status === 401 ? 'Login melalui tombol Account terlebih dahulu.' : body.error || `HTTP ${response.status}`);
-    err.status = response.status; throw err;
+    err.status = response.status; err.code = body.code; throw err;
   }
   return body;
 }
@@ -51,6 +54,7 @@ export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [recovery, setRecovery] = useState(null); // CCFS_PHASE_5_5_2_ERROR_RECOVERY
   const [loading, setLoading] = useState(true);
   // CCFS_AI_FOCUS_LAYOUT_V1 — optional panels remain mounted unless the sidebar is hidden.
   const [showHistory, setShowHistory] = useState(false);
@@ -93,12 +97,14 @@ export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady
       setMessages(conversation.messages ?? []);
       setProvider(conversation.provider);
       setInput(''); setContextApproval(null); setContextReceipts({});
+      const lastMessage = conversation.messages?.at(-1);
+      setRecovery(lastMessage?.role === 'user' ? { kind: 'retry', conversationId: conversation.id, content: lastMessage.content, provider: conversation.provider, approvedContext: null } : null);
     } catch(e) { setError(e.message); }
     finally { setBusy(false); }
   }
   function newChat() {
     if (busy) return;
-    setCurrent(null); setMessages([]); setInput(''); setContextApproval(null); setContextReceipts({}); setError(''); setNotice('');
+    setCurrent(null); setMessages([]); setInput(''); setContextApproval(null); setContextReceipts({}); setRecovery(null); setError(''); setNotice('');
   }
   async function storeSession(session, nextMessages, nextTitle, nextProvider) {
     const { conversation } = await api(`/conversations/${session.id}`, {
@@ -114,37 +120,146 @@ export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady
     event.preventDefault();
     const content = input.trim();
     if (busy || !content) return;
-    if (!isConfigured(providers, provider)) { setError('Provider ini belum dikonfigurasi. Periksa API key di backend/.env lalu klik Refresh status.'); return; }
-    if (messages.length >= 98) { setError('Percakapan mencapai batas 100 pesan. Buat chat baru untuk melanjutkan.'); return; }
+    if (!isConfigured(providers, provider)) { setError('Provider ini belum dikonfigurasi. Periksa API key pada backend.'); return; }
+    if (messages.length >= 98) { setError('Percakapan mencapai batas 100 pesan. Buat chat baru.'); return; }
+    if (recovery) { setError('Selesaikan pemulihan sebelumnya atau buka ulang percakapan sebelum mengirim pesan baru.'); return; }
     setBusy(true); setError(''); setNotice('');
-    const userMessage = { role: 'user', content };
-    const draft = [...messages, userMessage];
+    const before = messages;
+    const draft = [...messages, { role: 'user', content }];
+    const approvedContext = contextApproval?.query === content && contextApproval.items?.length > 0
+      ? { consent: true, items: contextApproval.items } : undefined;
+    let session = current;
+    let title = '';
+    let stage = 'create';
+    let finished;
     setMessages(draft); setInput('');
     try {
-      let session = current;
       if (!session) {
         const created = await api('/conversations', { method: 'POST', body: JSON.stringify({ provider }) });
         session = created.conversation;
         setCurrent(session);
         setSessions(old => [session, ...old]);
       }
-      // Persist the user message before calling an external provider, so a provider error cannot lose it.
-      const title = session.title === 'New conversation' ? makeTitle(content) : session.title;
+      title = session.title === 'New conversation' ? makeTitle(content) : session.title;
+      stage = 'save_user';
       session = await storeSession(session, draft, title, provider);
+      stage = 'chat';
       const recent = draft.slice(-12);
-      const approvedContext = contextApproval?.query === content && contextApproval.items?.length > 0
-        ? { consent: true, items: contextApproval.items } : undefined;
       const answer = await api('/chat', { method: 'POST', body: JSON.stringify({ provider, messages: recent, ...(approvedContext ? { context: approvedContext } : {}) }) });
-      setContextApproval(null);
-      const finished = [...draft, { role: 'assistant', content: answer.text }];
+      finished = [...draft, { role: 'assistant', content: answer.text }];
       setContextReceipts(prev => ({ ...prev, [finished.length - 1]: answer.contextSources ?? [] }));
       setMessages(finished);
+      setContextApproval(null);
+      stage = 'save_reply';
       await storeSession(session, finished, title, provider);
-    } catch(e) {
-      setError(`${e.message} Jika penyimpanan gagal atau sesi berubah di browser lain, buka ulang percakapan sebelum mengirim kembali.`);
-      // Keep the on-screen draft. Existing user message is saved when server accepted the first PUT.
+      setRecovery(null);
+    } catch (e) {
+      const detail = classifyRecoveryError(e);
+      if (stage === 'create' && !session) {
+        // No conversation exists. Restore user's text rather than pretending it was saved.
+        setMessages(before); setInput(content);
+        setError(`${detail} Pesan dipulihkan ke kolom input.`);
+      } else if (stage === 'chat') {
+        // The user message is already saved. Only a deliberate manual retry may call the model.
+        setRecovery({ kind: 'retry', conversationId: session.id, content, provider, approvedContext: approvedContext ?? null });
+        setError(`${detail} Pesan pengguna tersimpan. Tinjau tombol pemulihan di bawah.`);
+      } else if (stage === 'save_reply' && finished) {
+        // Provider already generated the reply. Never call it again just to save the answer.
+        setRecovery({ kind: 'save', conversationId: session.id, content, provider, title, draft, finished });
+        setError(`${detail} Jawaban sudah terlihat, tetapi penyimpanannya belum dipastikan. Jangan kirim ulang.`);
+      } else {
+        // The save-user step could have succeeded remotely despite a network failure.
+        // Block new sends until the server state is rechecked.
+        setRecovery({ kind: 'verify', conversationId: session.id, provider, content, draft, before });
+        setError(`${detail} Status penyimpanan pesan belum pasti. Periksa ulang sebelum mengirim lagi.`);
+      }
     } finally { setBusy(false); }
   }
+
+  async function verifySavedUser() {
+    if (busy || recovery?.kind !== 'verify') return;
+    const r = recovery;
+    if (!current || current.id !== r.conversationId) {
+      setError('Percakapan berubah. Buka ulang Chat History.'); return;
+    }
+    setBusy(true); setError('');
+    try {
+      const { conversation } = await api(`/conversations/${r.conversationId}`);
+      setCurrent(conversation);
+      if (sameMessages(conversation.messages, r.draft)) {
+        setMessages(conversation.messages);
+        setRecovery({ kind: 'retry', conversationId: r.conversationId, content: r.content, provider: r.provider, approvedContext: null });
+        setNotice('Pesan pengguna sudah tersimpan. Kamu bisa meninjau percobaan ulang. Smart Context harus disetujui ulang jika dibutuhkan.');
+      } else if (sameMessages(conversation.messages, r.before)) {
+        setMessages(conversation.messages); setInput(r.content); setRecovery(null);
+        setNotice('Pesan belum tersimpan. Teks sudah kembali ke kolom input.');
+      } else {
+        setError('Riwayat sudah berubah pada server. Buka ulang chat untuk melihat pesan terbaru.');
+      }
+    } catch (error) { setError(classifyRecoveryError(error)); }
+    finally { setBusy(false); }
+  }
+
+  async function retryFailedAnswer() {
+    if (busy || recovery?.kind !== 'retry') return;
+    const r = recovery;
+    if (!current || current.id !== r.conversationId || provider !== r.provider) {
+      setError('Percakapan atau provider berubah. Buka ulang chat sebelum pemulihan.'); return;
+    }
+    if (!window.confirm('Percobaan sebelumnya MUNGKIN telah diproses atau dikenai biaya. Coba hubungi model AI sekali lagi? Tidak ada pengulangan otomatis.')) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      // Reload before retry: protect against another tab that already saved an assistant reply.
+      const { conversation } = await api(`/conversations/${r.conversationId}`);
+      if (!canRetrySavedUser(conversation, r.content, r.provider)) {
+        setRecovery(null);
+        setError('Riwayat sudah berubah atau AI sudah membalas. Buka ulang chat untuk memeriksanya.'); return;
+      }
+      if (conversation.messages.length > 98) throw new Error('Batas panjang chat telah tercapai.');
+      if (r.approvedContext && !window.confirm(`Ulangi dengan ${r.approvedContext.items.length} sumber Smart Context yang sebelumnya kamu setujui? Server akan memvalidasi ulang izin dan versi sumber.`)) return;
+      const answer = await api('/chat', { method: 'POST', body: JSON.stringify({
+        provider: r.provider, messages: conversation.messages.slice(-12),
+        ...(r.approvedContext ? { context: r.approvedContext } : {}),
+      }) });
+      const finished = [...conversation.messages, { role: 'assistant', content: answer.text }];
+      setMessages(finished);
+      setContextReceipts(prev => ({ ...prev, [finished.length - 1]: answer.contextSources ?? [] }));
+      setContextApproval(null);
+      try {
+        await storeSession(conversation, finished, conversation.title, r.provider);
+        setRecovery(null); setNotice('Jawaban telah diterima dan penyimpanannya dikonfirmasi.');
+      } catch (error) {
+        setRecovery({ kind: 'save', conversationId: conversation.id, provider: r.provider,
+          content: r.content, title: conversation.title, draft: conversation.messages, finished });
+        setError(`${classifyRecoveryError(error)} Jawaban ada di layar, tetapi belum pasti tersimpan.`);
+      }
+    } catch (error) { setError(classifyRecoveryError(error)); }
+    finally { setBusy(false); }
+  }
+
+  async function saveFailedAnswer() {
+    if (busy || recovery?.kind !== 'save') return;
+    const r = recovery;
+    if (!current || current.id !== r.conversationId) {
+      setError('Percakapan berubah. Buka ulang Chat History.'); return;
+    }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const { conversation } = await api(`/conversations/${r.conversationId}`);
+      if (sameMessages(conversation.messages, r.finished)) {
+        setCurrent(conversation); setMessages(conversation.messages); setRecovery(null);
+        setNotice('Jawaban ternyata sudah tersimpan pada server. Tidak dibuat duplikat.'); return;
+      }
+      if (!sameMessages(conversation.messages, r.draft) || conversation.provider !== r.provider) {
+        setError('Riwayat server berubah. Tidak menimpa perubahan dari tab lain. Buka ulang chat.'); return;
+      }
+      await storeSession(conversation, r.finished, r.title, r.provider);
+      setMessages(r.finished); setRecovery(null);
+      setNotice('Jawaban berhasil disimpan. Tidak ada panggilan tambahan ke model AI.');
+    } catch (error) { setError(classifyRecoveryError(error)); }
+    finally { setBusy(false); }
+  }
+
   async function renameSession(session) {
     if (busy) return;
     const proposed = window.prompt('Judul percakapan:', session.title);
@@ -164,7 +279,7 @@ export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady
     try {
       await api(`/conversations/${session.id}`, { method: 'DELETE' });
       setSessions(s => s.filter(x => x.id !== session.id));
-      if (current?.id === session.id) { setCurrent(null); setMessages([]); setInput(''); setContextReceipts({}); }
+      if (current?.id === session.id) { setCurrent(null); setMessages([]); setInput(''); setContextReceipts({}); setRecovery(null); }
       setNotice('Percakapan berhasil dihapus.');
     } catch(e) { setError(e.message); }
     finally { setBusy(false); }
@@ -212,6 +327,7 @@ export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady
           <div ref={bottom}/>
         </div>
         {error && <div className="ccfs-ai-error" role="alert">{error}</div>}
+        <AiRecoveryNotice recovery={recovery} disabled={busy || loading} onRetry={retryFailedAnswer} onSave={saveFailedAnswer} onVerify={verifySavedUser} />
         {notice && <div className="ccfs-ai-notice" role="status">{notice}</div>}
         <details className="ccfs-ai-context-fold">
           <summary><ShieldCheck size={16}/> Smart Context <span className="ccfs-ai-fold-hint">Cari sumber relevan (opsional) · klik untuk membuka</span></summary>
