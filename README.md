@@ -1,57 +1,78 @@
-# CCFS — Phase 3.4 Developer Tools
+# CCFS Phase 3.5 — Network Monitor (real local agent, explicit allowlist)
 
-Adds a native Developer Tools page to Engineering, reusing the existing sidebar route and CCFS theme.
+Installs a dedicated React Network Monitor screen, persistent manual inventory/history, and an **optional, opt-in local ICMP agent**. The UI NEVER invents live results. If the agent is offline, no device is presented as currently online.
 
-## Included
+## Requirements
 
-- JSON formatter and validator
-- Base64 UTF-8 encoder/decoder
-- URL component encoder/decoder
-- JWT header/payload decoder (**no signature verification**)
-- Regex tester (conservative length and pattern limits; not an execution sandbox)
-- Safe, lightweight Markdown editor/preview with `.md` export (temporary content; use Knowledge Base to save notes)
-- SHA-256, SHA-384, SHA-512 generator using Web Crypto
-- Timestamp converter: seconds, milliseconds, ISO date, local time
-- Color picker and HEX/RGB conversion
-- Unit converter for length, mass, temperature, data, bandwidth, and time
-
-All calculations run locally. JWT and text inputs are **not uploaded**. Nothing is automatically persisted. Native browser clipboard permission may be required for Copy. The existing Notes preview is reused; no Markdown HTML is executed.
+- Your existing CCFS React/Vite project through Phase 3.4.
+- Node.js compatible with your project's Vite version (typically Node 22.12+).
+- Windows or Linux with the system `ping` command.
+- Network devices that **you own or are authorized to monitor**.
 
 ## Install on Windows
 
-1. Stop Vite (`Ctrl+C`). Export a CCFS backup first.
-2. Extract this ZIP.
-3. Open PowerShell inside the extracted `ccfs-phase3-4` folder.
-4. Run:
+1. Back up CCFS data (Settings → Export) and commit/save your project before patching.
+2. Extract this ZIP; open PowerShell in the extracted `ccfs-phase3-5` folder.
+3. Run:
 
-```powershell
-py scripts/install.py "D:\Projects\Command Center\command-center"
-```
+   ```powershell
+   py scripts/install.py "D:\Projects\Command Center\command-center"
+   ```
 
-Use your actual path. The installer copies ONLY the new Developer Tools files and adds a lazy import + route case to `src/app/AppShell.jsx`. Original files receive `.pre-phase34.bak` backups (once). Re-running is safe.
+4. In your project root, run:
 
-```powershell
-cd "D:\Projects\Command Center\command-center"
-npm test
-npm run lint
-npm run build
-npm run dev
-```
+   ```powershell
+   npm test
+   npm run lint
+   npm run build
+   ```
 
-Then open `http://localhost:5173/#/developer-tools` or click **Engineering → Developer Tools**.
+5. Edit **`agent/targets.json`** and explicitly list only private/loopback IPv4 addresses of devices you are authorized to monitor, e.g. `"allowedIPv4": ["127.0.0.1", "192.168.1.1"]`. The file begins with `127.0.0.1` only. The agent reads the file before each request; no restart is necessary.
+6. Open two separate PowerShell terminals in the project folder:
 
-## Verification checklist
+   Terminal 1:
+   ```powershell
+   npm run monitor:agent
+   ```
 
-- Developer Tools opens from sidebar and `Ctrl+K` global search.
-- Click JSON Formatter, enter invalid JSON, then correct it.
-- Base64 round-trip Unicode / emoji.
-- JWT displays disclaimer **not verified**.
-- Regex Tester rejects risky nested quantifiers and limits text size.
-- Hash SHA-256 of `abc` = `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`.
-- Unit Converter: 1 km = 1000 m; 32 °F = 0 °C.
-- Markdown editor preview escapes HTML, exports `.md`.
-- Switch dark/light, open Quick Tools and Topology Designer to check regressions.
+   Terminal 2:
+   ```powershell
+   npm run dev
+   ```
 
-## Boundaries
+7. Open `http://localhost:5173/#/network-monitor`. Add an inventory entry with the same IPv4 address you approved in `targets.json`. Press **Refresh agent**, then **Check now** or **Check approved**.
 
-This is not a complete Markdown renderer or JWT verifier. Regex guard is not mathematically guaranteed to eliminate all catastrophic backtracking. Hashing text with SHA-256 is not a password storage solution. This package does not send commands to devices or connect to external servers.
+## Architecture
+
+- Frontend inventory and up to 60 ICMP results per device: `cc-monitors` repository collection (LocalStorage or IndexedDB).
+- IndexedDB version upgraded to 5 to create `monitors` object store without clearing existing stores.
+- Settings backup/export includes monitored device inventory and history for LocalStorage-based backups.
+- Agent: `agent/monitor-agent.mjs`, listens **127.0.0.1:4318** only; Vite dev-server proxies `/api/monitor` to that address.
+- Only explicit IP literals in `agent/targets.json` can be probed. Public or multicast addresses, hostnames, CIDR ranges and network scans are refused. Agent imposes 4-second per-target cooldown, maximum 2 concurrent checks, and process timeouts. The agent uses the OS `ping` executable via `spawn` with `shell:false`.
+- No device credentials, SNMP, SSH, passwords, firewall changes, or arbitrary command execution.
+- Agent performs checks only when the user clicks **Check now**/**Check approved**; no hidden background scanner.
+- History is actual attempted ICMP observations, *not* proof of device uptime. Firewalls can block ICMP. Latest status is considered current for only two minutes, and only while the agent responds.
+- **Production note:** Vite proxy only exists in dev mode. A deployed static site needs a trusted local reverse proxy/agent integration; without it the app correctly shows Agent Offline.
+
+## Troubleshooting
+
+- `Agent Offline`: ensure `npm run monitor:agent` is running; restart `npm run dev` after Vite config changes; ensure port 4318 isn't already occupied.
+- `Not approved`: add the exact IPv4 in `agent/targets.json` and click Refresh agent.
+- `No ICMP reply`: target may be offline or its firewall may block ping; don't assume that it's down.
+- Ping binary missing or output unrecognized: agent responds with an error and does not store a fabricated result.
+- If upgrading with IndexedDB tabs open, close other CCFS tabs and refresh after the version bump.
+- The bundled tests use synthetic fixtures only to validate parsers and storage. The **monitor UI never displays those fixtures**.
+
+## File changes
+
+New: `src/features/engineering/monitor/`, `agent/`. Patched existing: `AppShell.jsx`, `collections.js`, `schemas.js`, `indexedDbAdapter.js`, `backup.js`, `vite.config.js`, `package.json` (and `routes.js` only if needed).
+
+Backup copies of modified source files end in `.pre-phase35.bak`. The installer is idempotent and preserves existing `agent/targets.json` on reinstallation. The installer cannot change the user's active web app or GitHub branch remotely; it patches only the local project path provided.
+
+## Phase 3 acceptance summary
+
+- Inventory: manual entry with strict private IPv4 validation.
+- Availability: measured real ICMP responsiveness only (not fictional online status).
+- Latency / packet loss: parsed from real OS ping output; failures are shown as errors rather than guessed metrics.
+- History: stored in CCFS repository and viewable as a chart/table.
+- No arbitrary network scans or unrestricted command execution.

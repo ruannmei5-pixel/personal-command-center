@@ -1,3 +1,5 @@
+import { normalizeMonitorDevice } from "../../features/engineering/monitor/monitorModel.js";
+export const normMonitorDevice = normalizeMonitorDevice;
 import { normalizeConfig } from "../../features/engineering/config-library/configModel.js";
 // Backward-compatible validators. Optional Phase 2 fields are normalized for export/import.
 import { normalizeTopology } from "../../features/engineering/topology/topologyModel.js";

@@ -1,0 +1,161 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, AlertCircle, CheckCircle2, Clock3, Database, MinusCircle, Plus, RefreshCw, Router, ShieldCheck, Trash2, Wifi, WifiOff, Pencil } from 'lucide-react';
+import { useDataLayer } from '../../../hooks/useDataLayer.js';
+import { useCollection } from '../../../hooks/useCollection.js';
+import { DEVICE_TYPES, addObservation, createMonitorDevice, deviceStatus, normalizeMonitorDevice, overviewStats } from './monitorModel.js';
+import './network-monitor.css';
+
+const EMPTY = [];
+const AGENT_PATH = '/api/monitor';
+const DEFAULT_FORM = { name: '', address: '', type: 'Router', note: '' };
+const formatDate = (date) => { try { return new Date(date).toLocaleString('id-ID'); } catch { return '—'; } };
+const latency = (sample) => sample?.latencyMs !== null && sample?.latencyMs !== undefined ? `${sample.latencyMs.toFixed(2)} ms` : sample?.underOneMs ? '<1 ms' : '—';
+const elapsed = (at) => at ? formatDate(at) : 'Belum pernah dicek';
+
+async function requestAgent(path, options={}) {
+  const response = await fetch(`${AGENT_PATH}${path}`, {
+    ...options, headers: { 'X-CCFS-Agent': '1', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+    cache: 'no-store', signal: AbortSignal.timeout(9500),
+  });
+  let body;
+  try { body = await response.json(); } catch { throw new Error('Agent tidak memberikan respons JSON. Periksa konfigurasi proxy Vite.'); }
+  if (!response.ok) throw new Error(body?.error || `Agent HTTP ${response.status}`);
+  return body;
+}
+
+function HealthBanner({ agent, refresh, loading }) {
+  return <section className={`panel nm-agent ${agent.connected ? 'connected' : 'disconnected'}`}>
+    <div className="nm-agent-icon">{agent.connected ? <Wifi size={23}/> : <WifiOff size={23}/>}</div>
+    <div className="nm-agent-text"><strong>{agent.connected ? 'Local Monitoring Agent · Connected' : 'Local Monitoring Agent · Offline'}</strong>
+      <p>{agent.connected ? 'Pengukuran ICMP berasal dari agent lokal di laptop, hanya untuk alamat yang telah disetujui.' : 'Tidak ada status live. Jalankan npm run monitor:agent, lalu periksa agent/targets.json.'}</p>
+    </div>
+    <button type="button" className="secondary-button" onClick={refresh} disabled={loading}><RefreshCw size={15}/>{loading?'Checking…':'Refresh agent'}</button>
+  </section>;
+}
+function StatusBadge({ state, label }) {
+  return <span className={`nm-status nm-status-${state}`} title={label}>
+    {state==='up'?<CheckCircle2 size={14}/>:state==='down'?<AlertCircle size={14}/>:<MinusCircle size={14}/>}
+    {state==='up'?'Responding':state==='down'?'No ICMP reply':state==='stale'?'Historical':'Not monitored'}
+  </span>;
+}
+function LatencyChart({ history }) {
+  const data = history.filter(r => typeof r.latencyMs === 'number').slice(-25);
+  if (!data.length) return <div className="nm-chart-empty">Grafik latency akan muncul setelah agent mengukur RTT.</div>;
+  const max=Math.max(1,...data.map(r=>r.latencyMs));
+  const points=data.map((p,i)=>`${20+(i*Math.max(1,540)/(Math.max(1,data.length-1)))},${122-(p.latencyMs/max)*95}`).join(' ');
+  return <svg className="nm-chart" viewBox="0 0 590 155" role="img" aria-label={`Latency chart, ${data.length} measured results in milliseconds`}>
+    <line x1="15" y1="124" x2="572" y2="124" stroke="currentColor" opacity=".25"/>
+    <line x1="15" y1="30" x2="572" y2="30" stroke="currentColor" opacity=".1"/>
+    <polyline points={points} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
+    {data.map((r,i)=><circle key={`${r.at}:${i}`} cx={20+i*540/Math.max(1,data.length-1)} cy={122-(r.latencyMs/max)*95} r="3.5" fill="var(--accent)"/>)}
+    <text x="20" y="17" fill="currentColor" fontSize="12">Max {max.toFixed(2)} ms · measured RTT only</text>
+  </svg>;
+}
+
+export default function NetworkMonitorPage() {
+  const { layer } = useDataLayer();
+  const repo = useCollection(layer.repositories.monitors, EMPTY);
+  const [agent, setAgent] = useState({connected:false,allowedIPv4:[]});
+  const [healthLoading,setHealthLoading] = useState(false);
+  const [checking,setChecking] = useState(null); // device id | 'all' | null
+  const busy = useRef(false);
+  const [selectedId,setSelectedId] = useState('');
+  const [editingId,setEditingId] = useState(null);
+  const [form,setForm] = useState(DEFAULT_FORM);
+  const [formError,setFormError] = useState('');
+  const [notice,setNotice] = useState('');
+  const [filter,setFilter] = useState('');
+  const [now,setNow] = useState(() => Date.now());
+  const refreshAgent = useCallback(async()=>{
+    setHealthLoading(true);
+    try { const response = await requestAgent('/health');
+      if (response.mode !== 'real' || response.source !== 'local-agent' || !Array.isArray(response.allowedIPv4)) throw new Error('Agent response invalid');
+      setAgent({ connected:true, allowedIPv4:response.allowedIPv4 });
+    } catch { setAgent({ connected:false, allowedIPv4:[] }); }
+    finally { setHealthLoading(false); setNow(Date.now()); }
+  },[]);
+  useEffect(()=>{ refreshAgent(); const timer=setInterval(()=>{refreshAgent()},20000);return()=>clearInterval(timer); },[refreshAgent]);
+  const stats=useMemo(()=>overviewStats(repo.items,agent,now),[repo.items,agent,now]);
+  const visible=useMemo(()=>repo.items.filter(d=>`${d.name} ${d.address} ${d.type} ${d.note}`.toLowerCase().includes(filter.toLowerCase())),[repo.items,filter]);
+  const selected=repo.items.find(d=>d.id===selectedId) ?? visible[0] ?? null;
+
+  function startForm(item=null){setFormError('');setNotice('');setEditingId(item?item.id:'new');setForm(item?{name:item.name,address:item.address,type:item.type,note:item.note}:DEFAULT_FORM);}
+  function saveDevice(event){event.preventDefault();setFormError('');try{
+    const dupe=repo.items.some(x=>x.address===form.address.trim()&&x.id!==editingId);
+    if(dupe)throw new Error('Alamat IP sudah terdaftar pada perangkat lain.');
+    const existing=repo.items.find(x=>x.id===editingId);
+    const next=existing?normalizeMonitorDevice({...existing,...form,history:existing.address===form.address.trim()?existing.history:[]}):createMonitorDevice(form);
+    if(!next)throw new Error('Alamat IPv4 tidak valid, atau bukan alamat privat/loopback.');
+    repo.setItems(prev=>existing?prev.map(x=>x.id===existing.id?next:x):[...prev,next]);setEditingId(null);setSelectedId(next.id);
+    setNotice('Inventaris diperbarui di repository. Tambahkan IP yang sama ke agent/targets.json sebelum mengecek.');
+  }catch(error){setFormError(error.message);}}
+  function deleteDevice(item){if(!window.confirm(`Hapus ${item.name} dan riwayat pengukurannya?`))return;repo.setItems(old=>old.filter(x=>x.id!==item.id));if(selectedId===item.id)setSelectedId('');setNotice('Perangkat dihapus dari inventaris lokal.');}
+  async function runCheck(devices,all=false) {
+    if(busy.current || !agent.connected)return;
+    busy.current=true;setChecking(all?'all':devices[0]?.id);setNotice('');
+    const errors=[];
+    try {
+      for(const device of devices){
+        if(!agent.allowedIPv4.includes(device.address)){errors.push(`${device.name}: not approved in agent/targets.json`);continue;}
+        try {const result=await requestAgent('/probe',{method:'POST',body:JSON.stringify({address:device.address})});
+          // Ignore any response with an unexpected address or invalid measurement.
+          repo.setItems(old=>old.map(d=>d.id===device.id && d.address===device.address?addObservation(d,result):d));
+        } catch(error){errors.push(`${device.name}: ${error.message}`);}
+      }
+      setNotice(errors.length?errors.join(' · '):'Pengukuran ICMP selesai. Riwayat tersimpan melalui repository.');setNow(Date.now());
+    } finally {busy.current=false;setChecking(null);}
+  }
+  if(repo.status==='loading')return <main className="page-content nm-page"><div className="panel nm-empty">Memuat inventaris jaringan…</div></main>;
+  if(repo.status==='error')return <main className="page-content nm-page"><div className="panel nm-empty" role="alert"><AlertCircle/> Repository gagal dibaca: {repo.error?.message}<button className="secondary-button" onClick={repo.retry}>Retry</button></div></main>;
+  return <main className="page-content nm-page">
+    <header className="page-title nm-heading"><div><span className="eyebrow">ENGINEERING · PHASE 3.5</span><h1><Activity size={28}/> Network Monitor</h1><p>Device inventory, actual ICMP observations, latency, packet loss, and saved history. No fabricated live status.</p></div>
+      <button className="primary-button" type="button" onClick={()=>startForm()}><Plus size={17}/> Add device</button>
+    </header>
+    <HealthBanner agent={agent} refresh={refreshAgent} loading={healthLoading}/>
+    <div className="nm-stats">
+      <div className="panel"><span>Inventory</span><strong>{stats.total}</strong><small>Registered devices</small></div>
+      <div className="panel"><span>Responding</span><strong>{stats.up}</strong><small>Recent real ICMP replies</small></div>
+      <div className="panel"><span>No ICMP reply</span><strong>{stats.down}</strong><small>Last check within 2 minutes</small></div>
+      <div className="panel"><span>Not currently monitored</span><strong>{stats.notMonitored}</strong><small>Offline, unapproved, stale, or untested</small></div>
+    </div>
+    {repo.saveError&&<p className="nm-message nm-error" role="alert">Penyimpanan gagal: {repo.saveError.message}. Jangan hapus data sebelum ekspor backup.</p>}
+    {notice&&<p className="nm-message" role="status">{notice}</p>}
+    <div className="nm-layout">
+      <section className="panel nm-inventory">
+        <div className="nm-panel-head"><div><h2>Device Inventory</h2><p>Hanya perangkat yang ditambahkan manual, tanpa pemindaian IP otomatis.</p></div>
+          <button className="secondary-button" type="button" disabled={!agent.connected||checking!==null||!repo.items.some(d=>agent.allowedIPv4.includes(d.address))}
+            onClick={()=>runCheck(repo.items.filter(d=>agent.allowedIPv4.includes(d.address)),true)}><RefreshCw size={15}/>{checking==='all'?'Checking…':'Check approved'}</button></div>
+        <label className="nm-search">Search devices<input type="search" placeholder="Name, private IPv4, type…" value={filter} onChange={e=>setFilter(e.target.value)}/></label>
+        {!visible.length?<div className="nm-empty"><Router size={28}/><strong>{filter?'Tidak ada hasil pencarian':'Inventaris masih kosong'}</strong><p>Tambahkan perangkat milikmu untuk memulai. Agent tidak akan mengukur alamat yang belum disetujui.</p></div>:
+          <div className="nm-list">{visible.map(d=>{const s=deviceStatus(d,agent,now),last=d.history.at(-1);
+            return <button key={d.id} className={`nm-device ${selected?.id===d.id?'active':''}`} type="button" onClick={()=>setSelectedId(d.id)} aria-pressed={selected?.id===d.id}>
+              <div className="nm-device-main"><strong>{d.name}</strong><small>{d.type} · {d.address}</small></div>
+              <div className="nm-device-metrics"><StatusBadge state={s.state} label={s.label}/><small>{s.state==='up'||s.state==='down'?`${latency(last)} · ${last?.packetLossPct}% loss`:'No current reading'}</small></div>
+            </button>})}</div>}
+      </section>
+      <section className="panel nm-detail">
+        {editingId!==null?<form className="nm-form" onSubmit={saveDevice}>
+          <div className="nm-panel-head"><h2>{editingId==='new'?'Add monitored device':'Edit device'}</h2><button type="button" className="secondary-button" onClick={()=>setEditingId(null)}>Cancel</button></div>
+          <label>Device name<input required maxLength={70} placeholder="e.g. MikroTik Gateway" value={form.name} onChange={e=>setForm(p=>({...p,name:e.target.value}))}/></label>
+          <label>Private IPv4<input required placeholder="e.g. 192.168.1.1" value={form.address} onChange={e=>setForm(p=>({...p,address:e.target.value}))}/></label>
+          <label>Device type<select value={form.type} onChange={e=>setForm(p=>({...p,type:e.target.value}))}>{DEVICE_TYPES.map(t=><option key={t}>{t}</option>)}</select></label>
+          <label>Notes<textarea rows={3} maxLength={240} value={form.note} onChange={e=>setForm(p=>({...p,note:e.target.value}))}/></label>
+          {formError&&<p className="nm-error" role="alert">{formError}</p>}
+          <button className="primary-button" type="submit"><Database size={16}/> Save inventory</button>
+          <p className="nm-hint">Hanya alamat IPv4 privat/loopback yang diterima. Setelah disimpan, setujui alamat di <code>agent/targets.json</code>.</p>
+        </form>:selected?<>
+          <div className="nm-panel-head"><div><h2>{selected.name}</h2><p>{selected.type} · {selected.address}</p></div><StatusBadge {...deviceStatus(selected,agent,now)}/></div>
+          {selected.note&&<p className="nm-hint">{selected.note}</p>}
+          <div className="nm-actions"><button className="primary-button" type="button" disabled={!agent.connected||!agent.allowedIPv4.includes(selected.address)||checking!==null} onClick={()=>runCheck([selected])}><RefreshCw size={15}/>{checking===selected.id?'Checking…':'Check now'}</button>
+            <button className="secondary-button" onClick={()=>startForm(selected)}><Pencil size={15}/> Edit</button><button className="secondary-button nm-delete" onClick={()=>deleteDevice(selected)}><Trash2 size={15}/> Delete</button></div>
+          <div className="nm-observation-summary"><div><span>Last measured</span><strong>{elapsed(selected.history.at(-1)?.at)}</strong></div><div><span>RTT</span><strong>{latency(selected.history.at(-1))}</strong></div><div><span>Packet loss</span><strong>{selected.history.length?`${selected.history.at(-1).packetLossPct}%`:'—'}</strong></div></div>
+          <h3>Latency history</h3><LatencyChart history={selected.history}/>
+          <h3>Observation history</h3>
+          {!selected.history.length?<div className="nm-chart-empty">Belum ada pengukuran. Klik Check now setelah agent aktif dan IP disetujui.</div>:
+            <div className="nm-history">{[...selected.history].reverse().slice(0,20).map((h,i)=><div key={`${h.at}:${i}`} className="nm-history-row"><span><Clock3 size={13}/> {formatDate(h.at)}</span><StatusBadge state={h.status} label="Historical measured ICMP observation"/><span>{latency(h)} · {h.packetLossPct}% loss</span></div>)}</div>}
+        </>:<div className="nm-empty"><ShieldCheck size={28}/><strong>Pilih perangkat</strong><p>Pilih item dari daftar untuk melihat riwayat pengukurannya.</p></div>}
+      </section>
+    </div>
+    <footer className="nm-footnote"><ShieldCheck size={16}/> Status hanya dianggap terkini selama 2 menit setelah pengukuran, saat agent aktif. ICMP mungkin diblokir firewall meskipun perangkat menyala. Tidak ada scanning, ping dari browser, atau simulasi data.</footer>
+  </main>;
+}

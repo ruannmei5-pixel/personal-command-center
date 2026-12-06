@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "monitor:agent": "node agent/monitor-agent.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.86.0",

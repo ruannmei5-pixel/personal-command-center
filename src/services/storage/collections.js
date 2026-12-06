@@ -1,9 +1,10 @@
-import { normEvent, normNote, normTask, normActivity, normWidget, normTopology, normConfig } from "./schemas.js";
+import { normEvent, normNote, normTask, normActivity, normWidget, normTopology, normConfig , normMonitorDevice } from "./schemas.js";
 
 // The user-data collections handled by the repository layer.
 // `legacyKey` is where the LocalStorage backend keeps each collection. It is the same key the app has
 // always used, so existing data and JSON backups keep working untouched.
 export const COLLECTIONS = {
+  monitors: { name: "monitors", legacyKey: "cc-monitors", normalize: normMonitorDevice },
   configs: { name: "configs", legacyKey: "cc-configs", normalize: normConfig },
   topologies: { name: "topologies", legacyKey: "cc-topologies", normalize: normTopology },
   widgets: { name: "widgets", legacyKey: "cc-widgets", normalize: normWidget },

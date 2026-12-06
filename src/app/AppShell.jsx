@@ -29,6 +29,7 @@ import { useDataLayer } from "../hooks/useDataLayer.js";
 import { storageService } from "../services/storage/storageService.js";
 
 // Larger pages are loaded on demand.
+const NetworkMonitorPage = lazy(() => import("../features/engineering/monitor/NetworkMonitorPage.jsx"));
 const CalendarPage = lazy(() => import("../features/calendar/CalendarPage.jsx"));
 const DeveloperToolsPage = lazy(() => import("../features/engineering/devtools/DeveloperToolsPage.jsx"));
 const QuickToolsPage = lazy(() => import("../QuickTools.jsx"));
@@ -189,6 +190,8 @@ export default function AppShell({ startup }) {
         return <ConfigurationLibraryPage />;
       case "Developer Tools":
         return <DeveloperToolsPage />;
+      case "Network Monitor":
+        return <NetworkMonitorPage />;
       case "Quick Tools":
         return <QuickToolsPage settings={prefs} />;
       case "Settings":

@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [react()],
 
   server: {
+    proxy: { "/api/monitor": { target: "http://127.0.0.1:4318", changeOrigin: false } },
     port: 5173,
     watch: {
       usePolling: true,
