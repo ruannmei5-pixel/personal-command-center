@@ -1,0 +1,32 @@
+.ccfs-productivity-dashboard{border:1px solid var(--border);border-radius:11px;background:var(--surface-soft);min-width:0;overflow:hidden;font-size:12px}
+.ccfs-productivity-dashboard>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;color:var(--text)}
+.ccfs-productivity-dashboard>summary::-webkit-details-marker{display:none}
+.ccfs-productivity-dashboard>summary>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+.ccfs-productivity-dashboard>summary strong{font-size:12px}
+.ccfs-productivity-dashboard>summary small{color:var(--muted);font-size:10px}
+.ccfs-productivity-dashboard>summary svg{color:var(--accent);flex:none}
+.ccfs-productivity-dashboard[open] .ccfs-pd-chevron{transform:rotate(180deg)}
+.ccfs-pd-content{display:grid;gap:16px;padding:14px;border-top:1px solid var(--border)}
+.ccfs-pd-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ccfs-pd-overview>div{border:1px solid var(--border);border-radius:9px;padding:12px;display:grid;gap:5px;min-width:0}
+.ccfs-pd-overview strong{font-size:20px;color:var(--text)}
+.ccfs-pd-overview span{font-size:10px;color:var(--muted)}
+.ccfs-pd-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.ccfs-pd-content section{min-width:0}
+.ccfs-pd-content h4{margin:0 0 10px;font-size:12px;font-weight:700;color:var(--text)}
+.ccfs-pd-bar-row{display:grid;gap:5px;margin-bottom:11px}
+.ccfs-pd-bar-label{display:flex;justify-content:space-between;gap:10px;font-size:11px;min-width:0}
+.ccfs-pd-bar-label span{overflow-wrap:anywhere;color:var(--text)}
+.ccfs-pd-bar-label strong{white-space:nowrap;font-size:11px}
+.ccfs-pd-track{height:9px;background:var(--border);border-radius:99px;overflow:hidden}
+.ccfs-pd-fill{background:var(--accent);height:100%;border-radius:99px;transition:width .2s ease}
+.ccfs-pd-fill.working,.ccfs-pd-fill.soon{background:#e3a94c}
+.ccfs-pd-fill.late{background:#db7777}
+.ccfs-pd-fill.todo,.ccfs-pd-fill.later{background:#8b99b0}
+.ccfs-pd-fill.no-date{background:#9b8bc5}
+.ccfs-pd-projects{display:grid;gap:12px}
+.ccfs-pd-project{display:grid;gap:5px}
+.ccfs-pd-project small{color:var(--muted)}
+.ccfs-pd-content ul{margin:0;padding-left:18px;display:grid;gap:5px}
+.ccfs-pd-content .ccfs-pd-note{color:var(--muted);font-size:10px;line-height:1.65}
+@media(max-width:680px){.ccfs-pd-columns{grid-template-columns:1fr}.ccfs-pd-overview{grid-template-columns:1fr 1fr 1fr}.ccfs-pd-overview strong{font-size:16px}}
