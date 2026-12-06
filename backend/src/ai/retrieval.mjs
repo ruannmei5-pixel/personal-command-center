@@ -1,5 +1,17 @@
 import { createHash } from 'node:crypto';
 
+// CCFS_PHASE_5_4_3: Defense in depth. This is best-effort masking, NOT a guarantee.
+// Users must review a snippet before approving cloud disclosure.
+function safeConfigPreview(value, max = 800) {
+  const source = String(value ?? '').slice(0, 24000);
+  const pem = source.replace(/-----BEGIN [^-\r\n]*PRIVATE KEY-----[\s\S]*?-----END [^-\r\n]*PRIVATE KEY-----/gi, '[REDACTED PRIVATE KEY]');
+  const lines = pem.split(/\r?\n/).map(line => {
+    if (/(?:password|passwd|passphrase|secret|api[_ -]?key|access[_ -]?token|bearer\s|authorization|private[_ -]?key|client[_ -]?secret|snmp[_ -]?community|\bcommunity\s+\S+)/i.test(line)) return '[REDACTED: credential-like line]';
+    return line;
+  });
+  return lines.join('\n').trim().slice(0, max);
+}
+
 const norm = value => String(value || '').toLocaleLowerCase('id-ID');
 const excerpt = (value, limit) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, limit);
 export function projectRecord(collection, recordId, payload) {
@@ -9,6 +21,11 @@ export function projectRecord(collection, recordId, payload) {
   }
   if (collection === 'notes') {
     return { collection, recordId, title: excerpt(payload.title || 'Untitled note', 140), snippet: excerpt(payload.content || '', 900) };
+  }
+  // CCFS_PHASE_5_4_3: Configuration Library preview, never raw full configuration.
+  if (collection === 'configs') {
+    return { collection, recordId, title: excerpt(payload.title || 'Untitled configuration', 140),
+      snippet: safeConfigPreview(payload.code || '', 800) };
   }
   return null;
 }

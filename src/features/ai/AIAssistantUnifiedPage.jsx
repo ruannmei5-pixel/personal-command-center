@@ -1,8 +1,11 @@
+// CCFS_PHASE_5_4_4 — source review and attachment receipts
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Send, RefreshCw, ShieldCheck, Server, Cloud, Trash2, Plus, Pencil, History } from 'lucide-react';
 import AiMessageRenderer from './components/AiMessageRenderer.jsx';
 import KnowledgeAccessPanel from './KnowledgeAccessPanel.jsx';
 import ContextPicker from './ContextPicker.jsx';
+import { ContextReviewPanel, ContextSourceReceipt } from './components/ContextReviewPanel.jsx';
+import './context-viewer.css';
 import './ai-knowledge-unified.css';
 import './ai-assistant.css';
 import './ai-renderer.css';
@@ -37,6 +40,7 @@ export default function AIAssistantUnifiedPage() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [contextApproval, setContextApproval] = useState(null);
+  const [contextReceipts, setContextReceipts] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,13 +81,13 @@ export default function AIAssistantUnifiedPage() {
       setCurrent(conversation);
       setMessages(conversation.messages ?? []);
       setProvider(conversation.provider);
-      setInput(''); setContextApproval(null);
+      setInput(''); setContextApproval(null); setContextReceipts({});
     } catch(e) { setError(e.message); }
     finally { setBusy(false); }
   }
   function newChat() {
     if (busy) return;
-    setCurrent(null); setMessages([]); setInput(''); setContextApproval(null); setError(''); setNotice('');
+    setCurrent(null); setMessages([]); setInput(''); setContextApproval(null); setContextReceipts({}); setError(''); setNotice('');
   }
   async function storeSession(session, nextMessages, nextTitle, nextProvider) {
     const { conversation } = await api(`/conversations/${session.id}`, {
@@ -122,6 +126,7 @@ export default function AIAssistantUnifiedPage() {
       const answer = await api('/chat', { method: 'POST', body: JSON.stringify({ provider, messages: recent, ...(approvedContext ? { context: approvedContext } : {}) }) });
       setContextApproval(null);
       const finished = [...draft, { role: 'assistant', content: answer.text }];
+      setContextReceipts(prev => ({ ...prev, [finished.length - 1]: answer.contextSources ?? [] }));
       setMessages(finished);
       await storeSession(session, finished, title, provider);
     } catch(e) {
@@ -148,7 +153,7 @@ export default function AIAssistantUnifiedPage() {
     try {
       await api(`/conversations/${session.id}`, { method: 'DELETE' });
       setSessions(s => s.filter(x => x.id !== session.id));
-      if (current?.id === session.id) { setCurrent(null); setMessages([]); setInput(''); }
+      if (current?.id === session.id) { setCurrent(null); setMessages([]); setInput(''); setContextReceipts({}); }
       setNotice('Percakapan berhasil dihapus.');
     } catch(e) { setError(e.message); }
     finally { setBusy(false); }
@@ -183,13 +188,14 @@ export default function AIAssistantUnifiedPage() {
         <div className="ccfs-ai-toolbar"><div className="ccfs-ai-toolbar-title"><Bot size={21}/><div><strong>{current?.title || 'New conversation'}</strong><small>{current ? 'Saved to your CCFS account' : 'Chat baru · tersimpan setelah pesan pertama'}</small></div></div><button type="button" className="secondary-button" onClick={newChat} disabled={busy}><Plus size={15}/> New chat</button></div>
         <div className="ccfs-ai-messages" aria-live="polite">
           {!messages.length && <div className="ccfs-ai-message assistant"><div className="ccfs-ai-avatar"><Bot size={16}/></div><div className="ccfs-ai-bubble"><div className="ccfs-ai-role">CCFS Assistant</div><p>{intro}</p></div></div>}
-          {messages.map((message, i) => <div className={`ccfs-ai-message ${message.role}`} key={i}><div className="ccfs-ai-avatar">{message.role === 'assistant' ? <Bot size={16}/> : 'You'}</div><div className="ccfs-ai-bubble"><div className="ccfs-ai-role">{message.role === 'assistant' ? 'CCFS Assistant' : 'You'}</div>{message.role === 'assistant' ? <AiMessageRenderer content={message.content}/> : <p>{message.content}</p>}</div></div>)}
+          {messages.map((message, i) => <div className={`ccfs-ai-message ${message.role}`} key={i}><div className="ccfs-ai-avatar">{message.role === 'assistant' ? <Bot size={16}/> : 'You'}</div><div className="ccfs-ai-bubble"><div className="ccfs-ai-role">{message.role === 'assistant' ? 'CCFS Assistant' : 'You'}</div>{message.role === 'assistant' ? <><AiMessageRenderer content={message.content}/><ContextSourceReceipt sources={contextReceipts[i]}/></> : <p>{message.content}</p>}</div></div>)}
           {busy && <div className="ccfs-ai-wait" role="status">Memproses…</div>}
           <div ref={bottom}/>
         </div>
         {error && <div className="ccfs-ai-error" role="alert">{error}</div>}
         {notice && <div className="ccfs-ai-notice" role="status">{notice}</div>}
         <ContextPicker query={input} disabled={busy || loading} approval={contextApproval} onApprove={setContextApproval} />
+        <ContextReviewPanel approval={contextApproval} query={input} onChange={setContextApproval} provider={provider} />
         <form className="ccfs-ai-compose" onSubmit={send}><textarea aria-label="AI prompt" rows={2} maxLength={4000} value={input} onChange={e => { setInput(e.target.value); setContextApproval(null); }} disabled={busy || loading} placeholder="Tulis pesan untuk AI di sini…"/><button type="submit" className="primary-button" disabled={busy || loading || !input.trim()}><Send size={16}/> Send</button></form>
       </section>
       <aside className="panel ccfs-ai-side"><div className="ccfs-ai-side-heading"><Server size={18}/><h2>AI Provider</h2></div><label htmlFor="ccfs-ai-provider-history">Choose provider</label><select id="ccfs-ai-provider-history" value={provider} onChange={e => changeProvider(e.target.value)} disabled={busy || loading}>{providers.length ? providers.map(p => <option key={p.id} value={p.id}>{p.label}{p.configured ? '' : ' · not configured'}</option>) : <option value="openrouter">Not connected</option>}</select><div className="ccfs-ai-provider-status"><span>{provider === 'ollama' ? <Server size={16}/> : <Cloud size={16}/>} {selected?.model || 'No model'}</span><strong>{selected?.configured ? 'Configured' : 'Unavailable'}</strong></div><button type="button" className="secondary-button" disabled={busy || loading} onClick={() => refreshProviders().catch(e => setError(e.message))}><RefreshCw size={15}/> Refresh status</button><div className="ccfs-ai-privacy"><ShieldCheck size={19}/><div><strong>Privacy controls</strong><p>Hanya isi chat yang dikirim ke provider terpilih. Percakapan tersimpan pada backend akun CCFS dan dapat dihapus melalui History.</p><p>Cloud provider memproses pesan yang kamu kirim. Tasks, Notes, dan Knowledge Base belum dikirim sebagai konteks otomatis.</p></div></div></aside>

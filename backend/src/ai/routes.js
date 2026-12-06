@@ -1,6 +1,8 @@
+// CCFS_PHASE_5_4_3: Permit approved config excerpts through existing server-side validation.
+// CCFS_PHASE_5_4_4 — source review and attachment receipts
 import { z } from 'zod';
 import { approveContext, contextMessage } from './retrieval.mjs';
-const contextSchema = z.object({consent:z.literal(true),items:z.array(z.object({collection:z.enum(['tasks','notes']),recordId:z.string().min(1).max(120),digest:z.string().regex(/^[a-f0-9]{64}$/)}).strict()).min(1).max(3)}).strict();
+const contextSchema = z.object({consent:z.literal(true),items:z.array(z.object({collection:z.enum(['tasks','notes','configs']),recordId:z.string().min(1).max(120),digest:z.string().regex(/^[a-f0-9]{64}$/)}).strict()).min(1).max(3)}).strict();
 import { AiProviderError, callProvider, publicProviders } from './providers.mjs';
 
 const messageSchema = z.object({ role: z.enum(['user', 'assistant']), content: z.string().trim().min(1).max(4000) }).strict();
@@ -24,11 +26,14 @@ export function registerAiRoutes(app, auth, asyncRoute, db) {
     if (!validated.success) return res.status(400).json({ error: 'Invalid chat request. Supply 1–12 short messages ending with a user message.', code: 'invalid_chat_request' });
     try {
       let messages = validated.data.messages;
+      let approvedSources = [];
       if (validated.data.context) {
-        const sources = await approveContext(db, req.user.id, validated.data.context);
-        messages = [...messages.slice(0,-1), {role:'user',content:contextMessage(sources)},messages.at(-1)];
+        approvedSources = await approveContext(db, req.user.id, validated.data.context);
+        messages = [...messages.slice(0,-1), {role:'user',content:contextMessage(approvedSources)},messages.at(-1)];
       }
-      return res.json(await callProvider({provider:validated.data.provider,messages}));
+      const reply = await callProvider({provider:validated.data.provider,messages});
+      // Server-verified attachment receipt, not a claim that the model used every source.
+      return res.json({...reply, contextSentToProvider: approvedSources.length > 0, contextSources: approvedSources.map((source, i) => ({ index: i + 1, collection: source.collection, recordId: source.recordId, title: source.title }))});
     }
     catch (error) {
       if (error instanceof AiProviderError) return res.status(error.status).json({ error: error.message, code: error.code });

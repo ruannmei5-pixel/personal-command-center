@@ -1,25 +1,40 @@
-# CCFS Knowledge Access — Persistent HTTP 409 Fix
+# CCFS Phase 5.4.3 Repair — compatible with installed Phase 5.4.4
 
-**Bug**: The previous SQL query used `INSERT ... SELECT ... WHERE $3=0 ON CONFLICT DO UPDATE`. On all saves after the first, `$3>0`, so there are no INSERT candidates and `ON CONFLICT` never executes, resulting in HTTP 409 even if the revision is current.
+**Why:** `Select-String ... -Pattern "configs"` returned no results in ContextPicker.jsx, retrieval.mjs, retrievalRoutes.js, and routes.js. That confirms the installed app still uses Tasks/Notes-only retrieval even though Phase 5.4.4 installed a context viewer.
 
-**Fix**: Optimistic-concurrency `UPDATE ... WHERE revision=$3` first. Only if revision is zero and nothing was updated, attempt `INSERT ... ON CONFLICT DO NOTHING`. Real concurrent stale writes still receive 409.
+The repair updates the missing Configuration Library retrieval while **preserving Phase 5.4.4 ContextReviewPanel/approval.preview and source receipts**. It does not alter migrations, databases, credentials, or chat history.
 
-## Install on Windows
+## Install (Windows PowerShell)
 
-Extract this ZIP, open PowerShell in the extracted folder, then:
+Unzip, open PowerShell in extracted `ccfs-phase5-4-3-repair` directory, then:
 
 ```powershell
 py install.py "D:\Projects\Command Center\command-center" --check
 py install.py "D:\Projects\Command Center\command-center"
 ```
 
-Next, **stop the old backend process listening on port 4320** (check its command line before stopping), and start from `backend`:
+`--check` verifies anchors and writes nothing. The installer backs up existing edited files to `.ccfs-backups/phase5-4-3-...`. If it prints an error, stop and share the complete error rather than changing files manually.
+
+## Restart and verify
+
+Stop existing Node backend and Vite terminals with Ctrl+C; then:
 
 ```powershell
-node --check .\src\ai\permissionRoutes.js
+cd "D:\Projects\Command Center\command-center\backend"
+node --test checks/ai.retrieval.spec.mjs checks/ai.retrieval.configs.spec.mjs
 npm run start
 ```
 
-In CCFS, click **Reload**, turn **Configuration Library** ON, **Save permissions**, refresh, then repeat toggling to verify revision 2 and onward.
+New PowerShell:
 
-No DB reset, migration, secret changes or frontend changes are required.
+```powershell
+cd "D:\Projects\Command Center\command-center"
+npm run build
+npm run dev -- --port 5173 --strictPort
+```
+
+Check `Select-String -Path .\src\features\ai\ContextPicker.jsx -Pattern "configs"` and each of the three backend retrieval files. All should return matching lines.
+
+In AI Assistant, choose Notes and Configuration Library in Knowledge Access (Save permissions), click the **Izin** button in Smart Context to refresh grants, search a term from a synced configuration, review it, approve and Send. Ensure the Context Viewer still lists the approved preview. Query operates only on records **already synced to the account**.
+
+**Privacy:** Configuration snippets are limited to 800 characters and credential-like lines masked best-effort. This is not guaranteed to find all secrets. Review excerpts carefully before sharing with cloud providers.
