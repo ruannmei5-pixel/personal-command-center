@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { AiProviderError, callProvider, publicProviders } from '../src/ai/providers.mjs';
+const messages = [{role:'user',content:'Halo'}];
+test('Public provider status never exposes cloud key', () => {
+  const status = publicProviders({
+    OPENAI_API_KEY: 'openai-secret',
+    OPENROUTER_API_KEY: 'openrouter-secret',
+    NVIDIA_API_KEY: 'nvidia-secret',
+    CCFS_AI_OLLAMA_ENABLED: '0'
+  });
+
+  // Ensure the four providers are registered
+  assert.deepEqual(
+    status.map(provider => provider.id),
+    ['ollama', 'openai', 'openrouter', 'nvidia']
+  );
+
+  // Cloud providers must be configured
+  for (const id of ['openai', 'openrouter', 'nvidia']) {
+    const provider = status.find(p => p.id === id);
+    assert.equal(provider.configured, true);
+  }
+
+  // Ollama must remain disabled
+  assert.equal(
+    status.find(p => p.id === 'ollama').configured,
+    false
+  );
+
+  // API keys must never appear in public responses
+  const response = JSON.stringify(status);
+
+  for (const secret of [
+    'openai-secret',
+    'openrouter-secret',
+    'nvidia-secret'
+  ]) {
+    assert.equal(response.includes(secret), false);
+  }
+});

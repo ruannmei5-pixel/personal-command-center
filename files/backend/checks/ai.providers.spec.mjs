@@ -3,11 +3,44 @@ import assert from 'node:assert/strict';
 import { AiProviderError, callProvider, publicProviders } from '../src/ai/providers.mjs';
 const messages = [{role:'user',content:'Halo'}];
 test('Public provider status never exposes cloud key', () => {
-  const status = publicProviders({OPENAI_API_KEY:'super-secret',CCFS_AI_OLLAMA_ENABLED:'1'});
-  assert.equal(status.length,2);
-  assert.equal(status[1].configured,true);
-  assert.equal(JSON.stringify(status).includes('super-secret'),false);
+  const status = publicProviders({
+    OPENAI_API_KEY: 'openai-secret',
+    OPENROUTER_API_KEY: 'openrouter-secret',
+    NVIDIA_API_KEY: 'nvidia-secret',
+    CCFS_AI_NVIDIA_MODEL: 'test-nvidia-modelnvidia/nemotron-3-ultra-550b-a55b',
+    CCFS_AI_OLLAMA_ENABLED: '0'
+  });
+
+  // Verify all four providers
+  assert.deepEqual(
+    status.map(provider => provider.id),
+    ['ollama', 'openai', 'openrouter', 'nvidia']
+  );
+
+  // Cloud providers must be configured
+  for (const id of ['openai', 'openrouter', 'nvidia']) {
+    const provider = status.find(p => p.id === id);
+    assert.equal(provider.configured, true, `${id} should be configured`);
+  }
+
+  // Ollama must remain disabled
+  assert.equal(
+    status.find(p => p.id === 'ollama').configured,
+    false
+  );
+
+  // Never expose API keys to frontend
+  const response = JSON.stringify(status);
+
+  for (const secret of [
+    'openai-secret',
+    'openrouter-secret',
+    'nvidia-secret'
+  ]) {
+    assert.equal(response.includes(secret), false);
+  }
 });
+
 test('Unconfigured provider returns actionable status', async () => {
   await assert.rejects(callProvider({provider:'openai',messages,env:{}}),e=>e instanceof AiProviderError && e.code==='not_configured');
 });
