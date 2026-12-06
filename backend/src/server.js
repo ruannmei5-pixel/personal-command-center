@@ -8,7 +8,7 @@ import {validateRecordPayload} from './validate.js';
 const scrypt=promisify(rawScrypt), cfg=requiredConfig(), db=createDb(cfg.db), app=express();
 app.disable('x-powered-by');app.use(express.json({limit:'1mb',strict:true}));
 app.use((_req,res,next)=>{res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');next()});
-const emailSchema=z.email().max(254), passwordSchema=z.string().min(12).max(200);
+const emailSchema=z.email().max(254), passwordSchema=z.string().min(8).max(200);
 const creds=z.object({email:emailSchema,password:passwordSchema}).strict();
 const opSchema=z.object({opId:z.uuid(),action:z.enum(['put','delete']),collection:z.enum(COLLECTIONS),recordId:z.string().min(1).max(120),baseVersion:z.number().int().min(0),payload:z.record(z.string(),z.unknown()).nullable().optional()}).strict();
 const batchSchema=z.object({operations:z.array(opSchema).min(1).max(MAX_BATCH)}).strict();
@@ -29,7 +29,7 @@ function csrfGuard(req,res,next){if(['GET','HEAD','OPTIONS'].includes(req.method
 app.use('/api/sync',csrfGuard);
 app.get('/api/sync/health',(_req,res)=>res.json({ok:true,service:'ccfs-sync',version:1}));
 app.post('/api/sync/register',limitAuth,asyncRoute(async(req,res)=>{
- const parsed=creds.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid email/password; password must be >=12 characters'});
+ const parsed=creds.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid email/password; password must be >=8 characters'});
  const email=parsed.data.email.toLowerCase(),salt=randomBytes(16).toString('hex'),passwordHash=await hashPass(parsed.data.password,salt);
  try{await db.pool.query('INSERT INTO ccfs_users(email,password_salt,password_hash) VALUES($1,$2,$3)',[email,salt,passwordHash]);}
  catch(e){if(e.code==='23505')return res.status(409).json({error:'Account already exists'});throw e}
