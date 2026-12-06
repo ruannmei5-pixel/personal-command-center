@@ -17,7 +17,7 @@ const initKey = (c) => `initialized:${c}`;
 export function createIndexedDbAdapter({
   indexedDB = globalThis.indexedDB,
   name = "command-center",
-  version = 2,
+  version = 3,
   collections = COLLECTION_NAMES,
 } = {}) {
   let dbPromise = null;

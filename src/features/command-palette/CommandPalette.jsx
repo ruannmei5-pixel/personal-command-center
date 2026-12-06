@@ -21,6 +21,11 @@ export default function CommandPalette({ navigate, setTasks, setNotes, defaultPr
   ].filter((item) => item.ready !== false).slice(0, 20), [entries, query, trimmed, dataReady]);
 
   useEffect(() => {
+    const openFromSidebar = () => { setActive(0); setOpen(true); };
+    window.addEventListener("ccfs:open-command-palette", openFromSidebar);
+    return () => window.removeEventListener("ccfs:open-command-palette", openFromSidebar);
+  }, []);
+  useEffect(() => {
     function handleGlobalKey(event) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();

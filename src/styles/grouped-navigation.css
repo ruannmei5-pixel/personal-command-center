@@ -1,0 +1,10 @@
+/* Phase 3 sidebar groups; uses CCFS theme variables */
+.ccfs-grouped-sidebar { height: 100vh; min-height: 0; overflow-y: auto; }
+.ccfs-grouped-nav { display: block; flex: 1; min-height: 0; }
+.ccfs-nav-group { margin-bottom: 21px; }
+.ccfs-nav-group .nav-label { margin: 11px 0 9px; }
+.ccfs-nav-group .nav-item { margin-bottom: 3px; }
+.ccfs-grouped-sidebar .brand { margin-bottom: 22px; }
+.ccfs-grouped-sidebar .brand span { font-size: 8px; letter-spacing: .6px; }
+.ccfs-grouped-sidebar .profile { margin-top: 10px; }
+@media (max-width:650px){ .ccfs-grouped-sidebar{ overflow-y:auto; } }

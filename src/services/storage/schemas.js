@@ -1,4 +1,7 @@
 // Backward-compatible validators. Optional Phase 2 fields are normalized for export/import.
+import { normalizeTopology } from "../../features/engineering/topology/topologyModel.js";
+export const normTopology = normalizeTopology;
+
 export const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 export const isStr = (v) => typeof v === "string";
 export const isDateKey = (v) => isStr(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;

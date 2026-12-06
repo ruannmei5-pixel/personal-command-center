@@ -1,22 +1,31 @@
-# CCFS Quick Tools — Fullscreen Focus Mode
+# CCFS — Grouped Sidebar & Engineering Routing
 
-## Install (Windows PowerShell)
+Menambahkan grup WORKSPACE / ENGINEERING / INTELLIGENCE / SYSTEM sesuai desain yang diminta. **Tasks, Notes, Activity** tetap menggunakan ID lama, hanya label yang berubah.
 
-1. Backup CCFS first.
-2. Extract the ZIP.
-3. Open PowerShell in the extracted folder.
-4. Run:
+Installer juga mengintegrasikan modul Phase 3.1 dan 3.2 jika belum terpasang. Source diambil dari bundle fase yang sudah dibuat, dan file fitur lama tidak ditimpa jika sudah terintegrasi. Modul mendatang ditampilkan sebagai Coming Soon.
+
+## Windows
+
+Ekstrak ZIP, buka terminal dalam folder hasil ekstraksi dan jalankan:
 
 ```powershell
 py scripts/install.py "D:\Projects\Command Center\command-center"
 cd "D:\Projects\Command Center\command-center"
-npm run build
 npm test
+npm run build
 npm run dev
 ```
 
-No packages required. The installer patches only the `QuickToolsPage` section in `src/QuickTools.jsx` and adds `src/styles/quicktools-focus.css`. It preserves all eight original calculators/tools and backs up the file to `QuickTools.jsx.pre-fullscreen.bak`. The existing app sidebar remains present on the directory page, but is hidden by the full-viewport overlay while a tool is open.
+Buka `http://localhost:5173/#/network-topology` dan `http://localhost:5173/#/network-toolkit`.
 
-Click a tool card to open it; click **Close tool** or press **Escape** to return to the list. The installed experience uses a full-viewport overlay, not the browser Fullscreen API.
+**Penting:** Backup source dan data terlebih dahulu. Installer membuat file `.pre-nav-restructure.bak` untuk file yang diganti; installer Phase 3 membuat backup sendiri untuk integrasi repository.
 
-If your local `src/QuickTools.jsx` structure differs from the public GitHub version, the installer intentionally fails instead of overwriting your changes. Do not copy `QuickToolsPage.replacement.jsx` as an entire standalone `QuickTools.jsx`: it is the replacement for the tail of your existing file, not the implementations for every calculator.
+Jika struktur proyek kamu sudah dimodifikasi secara signifikan, installer akan berhenti jika anchor yang dibutuhkan tidak ditemukan. Jangan menghapus data lokal/IndexedDB untuk memperbaikinya.
+
+## Menu baru
+- WORKSPACE: Overview, Tasks & Projects, Knowledge Base, Calendar, Analytics
+- ENGINEERING: Network Toolkit, Topology Designer, Configuration Library, Developer Tools, Network Monitor
+- INTELLIGENCE: AI Assistant, Automation Center, Command Palette
+- SYSTEM: Quick Tools, Activity Center, Integrations, Settings
+
+Command Palette membuka modal DevTools CFS. Halaman Analytics, Configuration Library, Developer Tools, Network Monitor, Automation Center, Integrations belum diimplementasikan dan tampil sebagai Coming Soon.

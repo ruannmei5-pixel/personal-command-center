@@ -1,25 +1,27 @@
 import {
-  Activity as ActivityIcon,
-  LayoutDashboard,
-  CheckSquare,
-  NotebookPen,
-  CalendarDays,
-  Bot,
-  Wrench,
-  Settings,
+  LayoutDashboard, ListTodo, BookOpenText, CalendarDays, ChartNoAxesCombined,
+  Network, Workflow, FileCode2, Braces, Activity, Bot, Zap, Command,
+  Wrench, History, PlugZap, Settings,
 } from "lucide-react";
 import { ROUTES } from "./routes.js";
 
 const ICONS = {
-  Overview: LayoutDashboard,
-  Tasks: CheckSquare,
-  Notes: NotebookPen,
-  Calendar: CalendarDays,
-  Activity: ActivityIcon,
+  "Overview": LayoutDashboard,
+  "Tasks": ListTodo,
+  "Notes": BookOpenText,
+  "Calendar": CalendarDays,
+  "Analytics": ChartNoAxesCombined,
+  "Network Toolkit": Network,
+  "Network Topology": Workflow,
+  "Configuration Library": FileCode2,
+  "Developer Tools": Braces,
+  "Network Monitor": Activity,
   "AI Assistant": Bot,
+  "Automation Center": Zap,
+  "Command Palette": Command,
   "Quick Tools": Wrench,
-  Settings,
+  "Activity": History,
+  "Integrations": PlugZap,
+  "Settings": Settings,
 };
-
-// Route table + icons, as the sidebar needs it.
-export const NAV_ITEMS = ROUTES.map((route) => ({ ...route, icon: ICONS[route.id] }));
+export const NAV_ITEMS = ROUTES.map(route => ({ ...route, icon: ICONS[route.id] || Workflow }));

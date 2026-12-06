@@ -1,3 +1,6 @@
+import "../styles/grouped-navigation.css";
+import TopologyPage from "../features/engineering/topology/TopologyPage.jsx";
+import NetworkToolkitPage from "../features/engineering/NetworkToolkitPage.jsx";
 import { Suspense, lazy, useEffect, useState } from "react";
 
 import Sidebar from "../components/layout/Sidebar.jsx";
@@ -176,6 +179,10 @@ export default function AppShell({ startup }) {
         return <ActivityPage activity={data.activity.items} setActivity={data.activity.setItems} navigate={navigate} />;
       case "Calendar":
         return <CalendarPage events={events} setEvents={setEvents} tasks={tasks} weekStart={prefs.weekStart} />;
+      case "Network Toolkit":
+        return <NetworkToolkitPage />;
+      case "Network Topology":
+        return <TopologyPage />;
       case "Quick Tools":
         return <QuickToolsPage settings={prefs} />;
       case "Settings":
