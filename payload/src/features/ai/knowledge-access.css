@@ -1,0 +1,8 @@
+.ccfs-knowledge-panel{margin-top:8px;border-top:1px solid var(--border);padding-top:18px;display:grid;gap:12px;min-width:0}
+.ccfs-knowledge-heading{display:flex;align-items:center;gap:8px;color:var(--text);font-size:13px}.ccfs-knowledge-heading svg{color:var(--accent)}
+.ccfs-knowledge-desc,.ccfs-knowledge-status{color:var(--muted);font-size:11px;line-height:1.65;margin:0}
+.ccfs-knowledge-choice{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-soft);cursor:pointer}
+.ccfs-knowledge-choice span{min-width:0}.ccfs-knowledge-choice strong{display:block;font-size:11px;color:var(--text)}.ccfs-knowledge-choice small{display:block;font-size:10px;color:var(--muted);margin-top:3px;line-height:1.4}
+.ccfs-knowledge-choice input{width:17px;height:17px;accent-color:var(--accent);flex-shrink:0;cursor:pointer}
+.ccfs-knowledge-actions{display:flex;flex-wrap:wrap;gap:8px}.ccfs-knowledge-actions button{font-size:11px;min-height:35px}
+.ccfs-knowledge-error{color:#f18b91;font-size:11px;overflow-wrap:anywhere}.ccfs-knowledge-success{color:var(--text);font-size:11px}
