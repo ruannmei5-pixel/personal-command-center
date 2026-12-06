@@ -1,0 +1,49 @@
+/* CCFS AI focus layout v1. All changes scoped to active unified AI page. */
+.ccfs-ai-history-page.ccfs-ai-focus-page .page-title{margin-bottom:14px}
+.ccfs-ai-history-page.ccfs-ai-focus-page .page-title p{max-width:720px}
+.ccfs-ai-focus-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.ccfs-ai-focus-toolbar button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:12px;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.ccfs-ai-focus-toolbar button:hover{border-color:var(--accent)}
+.ccfs-ai-focus-toolbar button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.ccfs-ai-focus-toolbar button:focus-visible,.ccfs-ai-context-fold>summary:focus-visible,.ccfs-ai-knowledge-fold>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ccfs-ai-focus-toolbar .ccfs-ai-focus-label{font-weight:650}
+.ccfs-ai-knowledge-fold{margin:0 0 12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;min-width:0;overflow:hidden}
+.ccfs-ai-knowledge-fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 15px;color:var(--text);font-size:12px;font-weight:700}
+.ccfs-ai-knowledge-fold>summary::-webkit-details-marker,.ccfs-ai-context-fold>summary::-webkit-details-marker{display:none}
+.ccfs-ai-knowledge-fold>summary .ccfs-ai-fold-hint{font-weight:400;color:var(--muted);margin-left:auto;font-size:11px}
+.ccfs-ai-knowledge-fold[open]>summary{border-bottom:1px solid var(--border);background:var(--surface-soft)}
+.ccfs-ai-history-page.ccfs-ai-focus-page .ccfs-knowledge-unified{border:0;border-radius:0;margin:0;padding:15px!important;background:transparent;box-shadow:none}
+.ccfs-ai-history-page .ccfs-ai-focus-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;min-width:0}
+.ccfs-ai-history-page .ccfs-ai-focus-grid.show-history{grid-template-columns:minmax(185px,225px) minmax(0,1fr)}
+.ccfs-ai-history-page .ccfs-ai-focus-grid.show-provider{grid-template-columns:minmax(0,1fr) minmax(205px,250px)}
+.ccfs-ai-history-page .ccfs-ai-focus-grid.show-history.show-provider{grid-template-columns:minmax(185px,225px) minmax(0,1fr) minmax(205px,250px)}
+.ccfs-ai-history-page .ccfs-ai-focus-grid .ccfs-ai-side{grid-column:auto;order:initial}
+.ccfs-ai-history-page .ccfs-ai-focus-grid .ccfs-ai-main{grid-column:auto;order:initial}
+.ccfs-ai-history-page .ccfs-ai-focus-grid .ccfs-ai-sessions{min-height:0}
+.ccfs-ai-history-page .ccfs-ai-focus-grid .ccfs-ai-messages{height:clamp(370px,55vh,680px);min-height:300px}
+.ccfs-ai-focus-grid .ccfs-ai-sessions,.ccfs-ai-focus-grid .ccfs-ai-side{max-height:75vh;overflow:auto}
+.ccfs-ai-context-fold{border-top:1px solid var(--border);background:var(--surface);min-width:0}
+.ccfs-ai-context-fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:12px 18px;font-size:12px;color:var(--text);font-weight:650}
+.ccfs-ai-context-fold>summary .ccfs-ai-fold-hint{font-size:10px;color:var(--muted);font-weight:400;margin-left:auto}
+.ccfs-ai-context-fold[open]>summary{background:var(--surface-soft)}
+.ccfs-ai-context-fold .ccfs-context-picker{border-top:0}
+.ccfs-ai-insights-wrap{border-top:1px solid var(--border);background:var(--surface);min-width:0}
+.ccfs-ai-insights-wrap .ccfs-task-insights{border-top:0}
+.ccfs-ai-focus-grid .ccfs-ai-compose{background:var(--surface);}
+.ccfs-ai-focus-grid .ccfs-ai-side .ccfs-ai-privacy{font-size:11px}
+@media(max-width:1240px){
+ .ccfs-ai-history-page .ccfs-ai-focus-grid.show-history.show-provider{grid-template-columns:minmax(165px,210px) minmax(0,1fr)}
+ .ccfs-ai-history-page .ccfs-ai-focus-grid.show-history.show-provider .ccfs-ai-side{grid-column:1/-1}
+}
+@media(max-width:850px){
+ .ccfs-ai-history-page .ccfs-ai-focus-grid,.ccfs-ai-history-page .ccfs-ai-focus-grid.show-history,.ccfs-ai-history-page .ccfs-ai-focus-grid.show-provider,.ccfs-ai-history-page .ccfs-ai-focus-grid.show-history.show-provider{grid-template-columns:minmax(0,1fr)}
+ .ccfs-ai-history-page .ccfs-ai-focus-grid .ccfs-ai-side{grid-column:auto!important;order:initial}
+ .ccfs-ai-history-page .ccfs-ai-focus-grid .ccfs-ai-messages{height:48vh;min-height:300px}
+ .ccfs-ai-focus-grid .ccfs-ai-sessions,.ccfs-ai-focus-grid .ccfs-ai-side{max-height:none}
+ .ccfs-ai-focus-toolbar button{flex:1 1 auto;justify-content:center}
+ .ccfs-ai-knowledge-fold>summary .ccfs-ai-fold-hint{display:none}
+}
+@media(max-width:500px){
+ .ccfs-ai-context-fold>summary .ccfs-ai-fold-hint{display:none}
+ .ccfs-ai-history-page.ccfs-ai-focus-page .page-title{margin-bottom:9px}
+}
