@@ -1,66 +1,46 @@
-// Shape validators for the three user collections.
-// They are shared by backup/restore and by the storage migrations, so that
-// "what counts as a valid task / note / event" is defined in exactly one place.
-
+// Backward-compatible validators. Optional Phase 2 fields are normalized for export/import.
 export const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 export const isStr = (v) => typeof v === "string";
-export const isDateKey = (v) => isStr(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
-
-// Each normalizer returns a clean item, or null when the item is unusable.
+export const isDateKey = (v) => isStr(v) && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
+const stringList = (v) => Array.isArray(v) ? [...new Set(v.filter(isStr).map((s) => s.trim()).filter(Boolean))] : [];
+const checklist = (v) => Array.isArray(v) ? v.filter((x) => isObj(x) && isStr(x.id) && isStr(x.title)).map((x) => ({ id: x.id, title: x.title, done: x.done === true })) : [];
+const history = (v) => Array.isArray(v) ? v.filter((x) => isObj(x) && isStr(x.action) && isStr(x.at) && !Number.isNaN(Date.parse(x.at))).map((x) => ({ id: isStr(x.id) ? x.id : "", action: x.action, at: x.at })).slice(-100) : [];
 export function normTask(t) {
   if (!isObj(t) || !isStr(t.id) || !isStr(t.title) || typeof t.done !== "boolean") return null;
   if (!["Low", "Medium", "High"].includes(t.priority)) return null;
   const deadline = t.deadline === undefined || t.deadline === "" ? "" : isDateKey(t.deadline) ? t.deadline : null;
   if (deadline === null) return null;
-  return { id: t.id, title: t.title, done: t.done, priority: t.priority, deadline };
+  const status = ["Todo", "In Progress", "Done"].includes(t.status) ? t.status : t.done ? "Done" : "Todo";
+  return { id: t.id, title: t.title, done: t.done, priority: t.priority, deadline, status,
+    description: isStr(t.description) ? t.description : "", project: isStr(t.project) ? t.project : "", section: isStr(t.section) ? t.section : "",
+    labels: stringList(t.labels), dependsOn: stringList(t.dependsOn).filter((id) => id !== t.id), subtasks: checklist(t.subtasks), checklist: checklist(t.checklist),
+    repeat: ["none", "daily", "weekly", "monthly"].includes(t.repeat) ? t.repeat : "none", history: history(t.history),
+    createdAt: isStr(t.createdAt) && !Number.isNaN(Date.parse(t.createdAt)) ? t.createdAt : "",
+    updatedAt: isStr(t.updatedAt) && !Number.isNaN(Date.parse(t.updatedAt)) ? t.updatedAt : "" };
 }
-
 export function normNote(n) {
   if (!isObj(n) || !isStr(n.id) || !isStr(n.title) || !isStr(n.content)) return null;
   if (!isStr(n.updatedAt) || Number.isNaN(Date.parse(n.updatedAt))) return null;
   return { id: n.id, title: n.title, content: n.content, pinned: n.pinned === true, updatedAt: n.updatedAt };
 }
-
 export function normEvent(e) {
   if (!isObj(e) || !isStr(e.id) || !isStr(e.title) || !isDateKey(e.date) || !isStr(e.type)) return null;
   const time = e.time === undefined || e.time === "" ? "" : /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) ? e.time : null;
   if (time === null) return null;
   return { id: e.id, title: e.title, date: e.date, time, type: e.type };
 }
-
-// Normalizing import: returns cleaned items, dropping unusable ones and repeated ids.
 export function cleanList(raw, normalize) {
   if (!Array.isArray(raw)) return { value: null, dropped: 0 };
-  const seen = new Set();
-  const value = [];
-  let dropped = 0;
-  for (const item of raw) {
-    const n = normalize(item);
-    if (!n || seen.has(n.id)) dropped++;
-    else {
-      seen.add(n.id);
-      value.push(n);
-    }
-  }
+  const seen = new Set(); const value = []; let dropped = 0;
+  for (const item of raw) { const n = normalize(item); if (!n || seen.has(n.id)) dropped++; else { seen.add(n.id); value.push(n); } }
   return { value, dropped };
 }
-
-// Non-destructive check used by storage migrations. Unlike cleanList it keeps the ORIGINAL
-// item objects (so unknown extra fields are never stripped) and reports what it rejected.
 export function partitionByValidity(raw, normalize) {
-  const valid = [];
-  const invalid = [];
-  const duplicates = [];
-  const seen = new Set();
+  const valid = [], invalid = [], duplicates = [], seen = new Set();
   for (const item of Array.isArray(raw) ? raw : []) {
-    if (normalize(item) === null) {
-      invalid.push(item);
-    } else if (seen.has(item.id)) {
-      duplicates.push(item);
-    } else {
-      seen.add(item.id);
-      valid.push(item);
-    }
+    if (normalize(item) === null) invalid.push(item);
+    else if (seen.has(item.id)) duplicates.push(item);
+    else { seen.add(item.id); valid.push(item); }
   }
   return { valid, invalid, duplicates };
 }
