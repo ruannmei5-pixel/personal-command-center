@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { projectRecord, rankRecords, digestRecord, approveContext, contextMessage } from '../src/ai/retrieval.mjs';
+const a=projectRecord('notes','n1',{id:'n1',title:'OSPF area',content:'Routing OSPF backbone dan stub area'});
+const b=projectRecord('tasks','t1',{id:'t1',title:'Belajar VLAN',priority:'High',done:false,description:'Uji lab switch'});
+test('ranking returns relevant results only',()=>{const r=rankRecords('OSPF area',[a,b]); assert.equal(r.length,1);assert.equal(r[0].recordId,'n1');});
+test('projection caps excerpt and validates identity',()=>{assert.equal(projectRecord('notes','x',{id:'y'}),null); assert.ok(projectRecord('notes','n',{id:'n',content:'x'.repeat(9000)}).snippet.length<=900);});
+test('preview digest is stable for identical source but changes on edits',()=>{assert.equal(digestRecord(a),digestRecord({...a}));assert.notEqual(digestRecord(a),digestRecord({...a,title:'Edited'}));});
+test('server refuses permission not enabled',async()=>{const db={withUser:async(_id,fn)=>fn({query:async()=>({rows:[{permissions:{notes:false,tasks:false}}]})})};await assert.rejects(approveContext(db,'u',{items:[{collection:'notes',recordId:'n1',digest:digestRecord(a)}]}),e=>e.status===403);});
+test('server refuses stale preview digest',async()=>{const db={withUser:async(_id,fn)=>fn({query:async(sql)=>({rows:sql.includes('SELECT permissions')?[{permissions:{notes:true,tasks:false}}]:[{collection:'notes',record_id:'n1',payload:{id:'n1',title:'changed',content:'new'}}]})})};await assert.rejects(approveContext(db,'u',{items:[{collection:'notes',recordId:'n1',digest:digestRecord(a)}]}),e=>e.status===409);});
+test('source text is labelled untrusted and citeable',()=>{const s=contextMessage([a]);assert.match(s,/untrusted source data/);assert.match(s,/\[Source 1\]/);});

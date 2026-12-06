@@ -33,12 +33,12 @@ export default function KnowledgeAccessPanel(){
   useEffect(()=>{reload()},[reload]);
   async function save(){
     setSaving(true);setError('');setNotice('');
-    try { const result = await request('PUT',{permissions,revision});setRevision(result.revision);setPermissions(result.permissions);setDirty(false);setNotice('Pengaturan izin berhasil disimpan. Retrieval belum aktif pada fase ini.'); }
+    try { const result = await request('PUT',{permissions,revision});setRevision(result.revision);setPermissions(result.permissions);setDirty(false);setNotice('Pengaturan izin berhasil disimpan. Pencarian Tasks/Notes tersedia atas permintaan dan tetap memerlukan persetujuan sebelum dikirim.'); }
     catch(e){setError(e.message)}finally{setSaving(false)}
   }
   return <div className="ccfs-knowledge-panel">
     <div className="ccfs-knowledge-heading"><ShieldCheck size={18}/><strong>Knowledge Access</strong></div>
-    <p className="ccfs-knowledge-desc">Pilih sumber data yang boleh dipertimbangkan saat retrieval tersedia di fase berikutnya. Saat ini chat tidak membaca sumber ini, meskipun izinnya ON.</p>
+    <p className="ccfs-knowledge-desc">Pilih sumber data yang boleh dipertimbangkan saat retrieval tersedia di fase berikutnya. Smart Retrieval dapat mencari Tasks/Notes yang diizinkan. Cuplikan hanya dikirim ke cloud setelah kamu memilih dan menyetujuinya untuk pesan tertentu.</p>
     {SOURCES.map(([id,name,detail])=><label className="ccfs-knowledge-choice" key={id}>
       <span><strong>{name}</strong><small>{detail}</small></span>
       <input type="checkbox" checked={Boolean(permissions[id])} disabled={loading||saving||Boolean(error && !dirty)}
@@ -48,6 +48,6 @@ export default function KnowledgeAccessPanel(){
     <button type="button" className="secondary-button" onClick={reload} disabled={loading||saving} aria-label="Reload permissions"><RefreshCw size={15}/> Reload</button></div>
     {error&&<p role="alert" className="ccfs-knowledge-error">{error}</p>}
     {notice&&<p role="status" className="ccfs-knowledge-success">{notice}</p>}
-    <p className="ccfs-knowledge-status">Retrieval status: <strong>OFF (Phase 5.4.1)</strong></p>
+    <p className="ccfs-knowledge-status">Retrieval status: <strong>ON-DEMAND (Phase 5.4.2) · Tasks &amp; Notes</strong></p>
   </div>;
 }

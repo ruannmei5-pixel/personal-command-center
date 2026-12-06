@@ -1,5 +1,6 @@
 import { registerAiHistoryRoutes } from './ai/historyRoutes.js';
 import { registerAiRoutes } from './ai/routes.js';
+import { registerAiRetrievalRoutes } from './ai/retrievalRoutes.js';
 import { registerAiPermissionRoutes } from './ai/permissionRoutes.js';
 import express from 'express';
 import {randomBytes,createHash,scrypt as rawScrypt,timingSafeEqual,randomUUID} from 'node:crypto';
@@ -131,7 +132,8 @@ app.post('/api/sync/backup/restore',auth,asyncRoute(async(req,res)=>{
  }
  res.json({created,unchanged,conflicted,note:'Existing differing records were retained and require explicit conflict resolution'});
 }));
-registerAiRoutes(app, auth, asyncRoute);
+registerAiRoutes(app, auth, asyncRoute, db);
+registerAiRetrievalRoutes(app, auth, asyncRoute, db);
 registerAiPermissionRoutes(app, auth, asyncRoute, db);
 registerAiHistoryRoutes(app, auth, asyncRoute, db);
 app.use((err,_req,res,_next)=>{if(err?.type==='entity.too.large')return res.status(413).json({error:'Body too large'});

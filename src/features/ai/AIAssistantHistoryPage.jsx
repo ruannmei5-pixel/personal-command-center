@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Send, RefreshCw, ShieldCheck, Server, Cloud, Trash2, Plus, Pencil, History } from 'lucide-react';
 import AiMessageRenderer from './components/AiMessageRenderer.jsx';
+import ContextPicker from './ContextPicker.jsx';
 import './ai-assistant.css';
 import './ai-renderer.css';
 import './ai-history.css';
@@ -33,6 +34,7 @@ export default function AIAssistantHistoryPage() {
   const [current, setCurrent] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
+  const [contextApproval,setContextApproval] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -73,13 +75,13 @@ export default function AIAssistantHistoryPage() {
       setCurrent(conversation);
       setMessages(conversation.messages ?? []);
       setProvider(conversation.provider);
-      setInput('');
+      setInput(''); setContextApproval(null);
     } catch(e) { setError(e.message); }
     finally { setBusy(false); }
   }
   function newChat() {
     if (busy) return;
-    setCurrent(null); setMessages([]); setInput(''); setError(''); setNotice('');
+    setCurrent(null); setMessages([]); setInput(''); setContextApproval(null); setError(''); setNotice('');
   }
   async function storeSession(session, nextMessages, nextTitle, nextProvider) {
     const { conversation } = await api(`/conversations/${session.id}`, {
@@ -113,7 +115,9 @@ export default function AIAssistantHistoryPage() {
       const title = session.title === 'New conversation' ? makeTitle(content) : session.title;
       session = await storeSession(session, draft, title, provider);
       const recent = draft.slice(-12);
-      const answer = await api('/chat', { method: 'POST', body: JSON.stringify({ provider, messages: recent }) });
+      const chosenContext = contextApproval?.query === content ? { consent:true, items:contextApproval.items } : undefined;
+      const answer = await api('/chat', { method: 'POST', body: JSON.stringify({ provider, messages: recent, ...(chosenContext ? { context: chosenContext } : {}) }) });
+      setContextApproval(null);
       const finished = [...draft, { role: 'assistant', content: answer.text }];
       setMessages(finished);
       await storeSession(session, finished, title, provider);
@@ -179,7 +183,8 @@ export default function AIAssistantHistoryPage() {
         </div>
         {error && <div className="ccfs-ai-error" role="alert">{error}</div>}
         {notice && <div className="ccfs-ai-notice" role="status">{notice}</div>}
-        <form className="ccfs-ai-compose" onSubmit={send}><textarea aria-label="AI prompt" rows={2} maxLength={4000} value={input} onChange={e => setInput(e.target.value)} disabled={busy || loading} placeholder="Tulis pesan untuk AI di sini…"/><button type="submit" className="primary-button" disabled={busy || loading || !input.trim()}><Send size={16}/> Send</button></form>
+        <ContextPicker query={input} disabled={busy||loading} approval={contextApproval} onApprove={setContextApproval}/>
+        <form className="ccfs-ai-compose" onSubmit={send}><textarea aria-label="AI prompt" rows={2} maxLength={4000} value={input} onChange={e => {setInput(e.target.value);setContextApproval(null)}} disabled={busy || loading} placeholder="Tulis pesan untuk AI di sini…"/><button type="submit" className="primary-button" disabled={busy || loading || !input.trim()}><Send size={16}/> Send</button></form>
       </section>
       <aside className="panel ccfs-ai-side"><div className="ccfs-ai-side-heading"><Server size={18}/><h2>AI Provider</h2></div><label htmlFor="ccfs-ai-provider-history">Choose provider</label><select id="ccfs-ai-provider-history" value={provider} onChange={e => changeProvider(e.target.value)} disabled={busy || loading}>{providers.length ? providers.map(p => <option key={p.id} value={p.id}>{p.label}{p.configured ? '' : ' · not configured'}</option>) : <option value="openrouter">Not connected</option>}</select><div className="ccfs-ai-provider-status"><span>{provider === 'ollama' ? <Server size={16}/> : <Cloud size={16}/>} {selected?.model || 'No model'}</span><strong>{selected?.configured ? 'Configured' : 'Unavailable'}</strong></div><button type="button" className="secondary-button" disabled={busy || loading} onClick={() => refreshProviders().catch(e => setError(e.message))}><RefreshCw size={15}/> Refresh status</button><div className="ccfs-ai-privacy"><ShieldCheck size={19}/><div><strong>Privacy controls</strong><p>Hanya isi chat yang dikirim ke provider terpilih. Percakapan tersimpan pada backend akun CCFS dan dapat dihapus melalui History.</p><p>Cloud provider memproses pesan yang kamu kirim. Tasks, Notes, dan Knowledge Base belum dikirim sebagai konteks otomatis.</p></div></div></aside>
     </div>

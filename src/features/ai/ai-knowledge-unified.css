@@ -1,0 +1,20 @@
+/* Phase 5.4.1: visible permission controls above the history/chat grid */
+.ccfs-ai-history-page .ccfs-knowledge-unified {
+  width:100%; box-sizing:border-box; padding:18px 22px;
+  margin:0 0 18px; min-width:0;
+}
+.ccfs-knowledge-unified .ccfs-knowledge-panel {margin:0; padding:0; border-top:0;}
+.ccfs-knowledge-unified .ccfs-knowledge-choice {min-width:0;}
+@media(min-width:980px) {
+  .ccfs-knowledge-unified .ccfs-knowledge-panel {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px 14px;
+  }
+  .ccfs-knowledge-unified .ccfs-knowledge-heading,
+  .ccfs-knowledge-unified .ccfs-knowledge-desc,
+  .ccfs-knowledge-unified .ccfs-knowledge-actions,
+  .ccfs-knowledge-unified .ccfs-knowledge-error,
+  .ccfs-knowledge-unified .ccfs-knowledge-success,
+  .ccfs-knowledge-unified .ccfs-knowledge-status {grid-column:1/-1;}
+}
+@media(max-width:650px) {.ccfs-ai-history-page .ccfs-knowledge-unified{padding:14px;}}

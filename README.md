@@ -1,15 +1,28 @@
-# CCFS AI Knowledge Access — visibility fix
+# CCFS Phase 5.4.2 — Unified Smart Context UI Fix
 
-For CCFS Phase 5.4.1. Moves the **existing** `KnowledgeAccessPanel` out of the right AI-provider sidebar into a separate full-width panel above the chat layout. The permission API and database are unchanged.
+**Problem:** The Phase 5.4.2 installer updated `AIAssistantHistoryPage.jsx`, but AppShell serves `AIAssistantUnifiedPage.jsx`. The context controls were never rendered.
 
-1. Extract the archive and open PowerShell in this directory.
-2. `py install.py "D:\Projects\Command Center\command-center" --check`
-3. `py install.py "D:\Projects\Command Center\command-center"`
-4. In the CCFS project root: `npm run build` then `npm run dev` (restart the existing server instead of starting duplicate Vite processes).
-5. Open `http://localhost:5173/#/ai-assistant` and hard reload (`Ctrl+Shift+R`).
+This patch modifies **only** `src/features/ai/AIAssistantUnifiedPage.jsx`. It checks that the existing retrieval backend and `ContextPicker.jsx` exist. No DB migration, key changes, or reinstall of Phase 5.4.2 is needed.
 
-Expected: **Knowledge Access** with four switches and Save permissions appears right below the AI Assistant title and before the Chat History/chat/provider columns.
+## Install (PowerShell, from this extracted folder)
 
-If the UI still does not show up, open browser DevTools > Console for errors and confirm you are visiting the Vite server for the modified directory. Running `npm run build` should reveal JSX errors if present.
+```powershell
+py install.py "D:\Projects\Command Center\command-center" --check
+py install.py "D:\Projects\Command Center\command-center"
+```
 
-To undo, restore the two modified files from the printed `.ccfs-backups/knowledge-visibility-*` directory.
+Then from CCFS root run `npm run build`, restart the **single** Vite dev process, and refresh `http://localhost:5173/#/ai-assistant`.
+
+## Test
+
+1. In Knowledge Access enable **Notes**, then **Save permissions**.
+2. Ensure the note is synchronized in Settings > Account & Sync.
+3. Type an OSPF question but don't send.
+4. Just above the text box you should see **Smart Context · Tasks & Notes**, source checkboxes, and **Cari konteks**.
+5. Search; review snippets; select a source; click **Setujui sumber**; then **Send**.
+
+Notes: Search/preview are backend-local. The selected excerpts are sent to the active cloud AI only upon the user's approval and sending that message. If sources don't appear, inspect the `/api/sync/ai/context/search` response. Provider may still fail or ignore context.
+
+## Rollback
+
+A backup is placed under `.ccfs-backups/phase5-4-2-ui-<date>/src/features/ai/AIAssistantUnifiedPage.jsx`. Restore it with Vite stopped if needed.
