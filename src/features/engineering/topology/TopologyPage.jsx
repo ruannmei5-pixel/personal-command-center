@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Cable, Download, FolderOpen, Plus, Save, Trash2, Upload, Monitor } from 'lucide-react';
+import { Cable, Download, FolderOpen, Plus, Save, Trash2, Upload, Monitor, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react';
 import { useDataLayer } from '../../../hooks/useDataLayer.js';
 import { useCollection } from '../../../hooks/useCollection.js';
 import { DEVICE_TYPES, DEVICE_LABELS, BOARD, TEMPLATES, addNode, connectNodesWithPorts, createFromTemplate, deleteNode, deleteLink, exportDocument, normalizeTopology, getFreePorts, updateNode, updateLink } from './topologyModel.js';
@@ -60,6 +60,14 @@ export default function TopologyPage(){
   const [template,setTemplate]=useState('lan'),[type,setType]=useState('router'),[modelId,setModelId]=useState(DEFAULT_MODELS.router);
   const [mode,setMode]=useState('select'),[first,setFirst]=useState(null),[second,setSecond]=useState(null),[sourcePort,setSourcePort]=useState(''),[targetPort,setTargetPort]=useState(''),[selected,setSelected]=useState(null),[terminalId,setTerminalId]=useState(null);
   const svgRef=useRef(null),fileRef=useRef(null),dragRef=useRef(null);
+  const [viewport,setViewport]=useState({x:0,y:0,w:BOARD.width,h:BOARD.height});
+  const [isPanning,setIsPanning]=useState(false);
+  const panRef=useRef(null);
+  const fitView=()=>setViewport({x:0,y:0,w:BOARD.width,h:BOARD.height});
+  function zoomView(factor){setViewport(v=>{const w=Math.max(240,Math.min(BOARD.width,v.w*factor));const h=w*BOARD.height/BOARD.width;return {x:v.x+(v.w-w)/2,y:v.y+(v.h-h)/2,w,h};});}
+  function panDown(e){if(e.button!==0||!e.shiftKey||mode==='connect')return;e.preventDefault();panRef.current={clientX:e.clientX,clientY:e.clientY,originX:viewport.x,originY:viewport.y};setIsPanning(true);e.currentTarget.setPointerCapture(e.pointerId);}
+  function panMove(e){if(!panRef.current)return;const rect=svgRef.current?.getBoundingClientRect();if(!rect)return;const p=panRef.current;setViewport(v=>({...v,x:p.originX-(e.clientX-p.clientX)*v.w/rect.width,y:p.originY-(e.clientY-p.clientY)*v.h/rect.height}));}
+  function panUp(){panRef.current=null;setIsPanning(false);}
   useEffect(()=>{const onKey=e=>{if(e.key==='Escape'){setMode('select');setFirst(null);setSecond(null);setTerminalId(null);}};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey);},[]);
   const activeNode=selected?.kind==='node'?doc?.nodes.find(n=>n.id===selected.id):null;
   const activeLink=selected?.kind==='link'?doc?.links.find(l=>l.id===selected.id):null;
@@ -105,8 +113,8 @@ export default function TopologyPage(){
     if(!normalizeTopology(next))throw Error('Invalid configuration.');
     setDoc(next);setDirty(true);
   }
-  function point(e){const rect=svgRef.current.getBoundingClientRect();return{x:(e.clientX-rect.left)*BOARD.width/rect.width,y:(e.clientY-rect.top)*BOARD.height/rect.height};}
-  function down(e,id){if(mode==='connect'||e.button!==0)return;const n=doc?.nodes.find(n=>n.id===id);if(!n)return;
+  function point(e){const svg=svgRef.current;const matrix=svg?.getScreenCTM();if(!matrix) return {x:0,y:0};const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());return {x:p.x,y:p.y};}
+  function down(e,id){if(mode==='connect'||e.button!==0||e.shiftKey)return;const n=doc?.nodes.find(n=>n.id===id);if(!n)return;
     const p=point(e);dragRef.current={id,dx:p.x-n.x,dy:p.y-n.y};setSelected({kind:'node',id});e.currentTarget.setPointerCapture(e.pointerId);}
   function move(e){const drag=dragRef.current;if(!drag)return;const p=point(e);
     change(d=>updateNode(d,drag.id,{x:Math.min(BOARD.width-80,Math.max(80,p.x-drag.dx)),y:Math.min(BOARD.height-105,Math.max(75,p.y-drag.dy))}));}
@@ -121,7 +129,7 @@ export default function TopologyPage(){
     try{const v=normalizeTopology(JSON.parse(await f.text()));if(!v)throw Error('Invalid topology or IP addresses');if(dirty&&!window.confirm('Discard unsaved changes?'))return;
       setDoc({...v,id:crypto.randomUUID(),name:`${v.name} (imported)`});setDirty(true);setSelected(null);setNotice('Imported as a new diagram. Press Save.');}
     catch(err){setNotice('Import failed: '+err.message)}}
-  function svgText(){if(!svgRef.current)return '';const copy=svgRef.current.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');copy.setAttribute('width',BOARD.width);copy.setAttribute('height',BOARD.height);copy.querySelectorAll('.tp-link-label').forEach(el=>{el.setAttribute('fill','#dbeafe');el.setAttribute('font-size','11');el.setAttribute('text-anchor','middle');});return new XMLSerializer().serializeToString(copy);}
+  function svgText(){if(!svgRef.current)return '';const copy=svgRef.current.cloneNode(true);copy.setAttribute('viewBox',`0 0 ${BOARD.width} ${BOARD.height}`);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');copy.setAttribute('width',BOARD.width);copy.setAttribute('height',BOARD.height);copy.querySelectorAll('.tp-link-label').forEach(el=>{el.setAttribute('fill','#dbeafe');el.setAttribute('font-size','11');el.setAttribute('text-anchor','middle');});return new XMLSerializer().serializeToString(copy);}
   function exportSvg(){download(new Blob([svgText()],{type:'image/svg+xml'}),safeName(doc.name)+'.svg');}
   async function exportPng(){let url;try{url=URL.createObjectURL(new Blob([svgText()],{type:'image/svg+xml'}));const img=new Image();img.src=url;await img.decode();
     const canvas=document.createElement('canvas');canvas.width=BOARD.width*2;canvas.height=BOARD.height*2;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
@@ -171,7 +179,7 @@ export default function TopologyPage(){
             </div>}
             <p>{mode==='connect'?'Tip: click the connector icon on each device or click anywhere on its card. Press Esc to cancel.':'Click Connect devices or use the small cable connector icon on any node to start wiring. Double-click a device for its virtual terminal.'}</p>
           </div>
-          <div className={`tp-canvas-scroll ${mode==='connect'?'tp-canvas-wiring':''}`}><svg ref={svgRef} viewBox={`0 0 ${BOARD.width} ${BOARD.height}`} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={()=>{if(mode!=='connect')setSelected(null);}}
+          <div className="tp-view-tools" role="group" aria-label="Topology canvas controls"><button type="button" className="secondary-button" onClick={()=>zoomView(.8)} disabled={viewport.w<=241} aria-label="Zoom in" title="Zoom in"><ZoomIn size={16}/></button><span className="tp-zoom-indicator">{Math.round(BOARD.width/viewport.w*100)}%</span><button type="button" className="secondary-button" onClick={()=>zoomView(1.25)} disabled={viewport.w>=BOARD.width} aria-label="Zoom out" title="Zoom out"><ZoomOut size={16}/></button><button type="button" className="secondary-button" onClick={fitView} aria-label="Fit topology to screen"><Maximize2 size={16}/> Fit to screen</button><span className="tp-muted">Shift + drag background to pan</span></div>          <div className={`tp-canvas-scroll ${mode==='connect'?'tp-canvas-wiring':''} ${isPanning?'tp-panning':''}`}><svg ref={svgRef} viewBox={`${viewport.x} ${viewport.y} ${viewport.w} ${viewport.h}`} onPointerDown={panDown} onPointerMove={e=>{panMove(e);move(e);}} onPointerUp={e=>{panUp();up(e);}} onPointerCancel={e=>{panUp();up(e);}} onClick={()=>{if(mode!=='connect')setSelected(null);}}
             role="img" aria-label="Interactive network topology canvas"><Diagram doc={doc} selected={selected} choose={choose} onDown={down} onUp={up} onCableClick={cableClick} onOpenTerminal={setTerminalId} first={first} second={second} mode={mode}/></svg></div>
           <p className="tp-muted">Cable connections are logical diagram links. VLAN, routing, link speed and IP configuration are labels, not a protocol emulator.</p>
         </section>

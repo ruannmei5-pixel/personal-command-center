@@ -1,0 +1,35 @@
+/* Maintenance 3.6.4: additive, theme-aware UI polish. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+html { scroll-padding-top: 1rem; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button:disabled { cursor: not-allowed; }
+.page-content, .dashboard { width: 100%; min-width: 0; }
+.page-content .panel, .page-content input, .page-content textarea, .page-content pre { min-width: 0; }
+.page-content pre, .page-content code { overflow-wrap: anywhere; }
+.ccfs-grouped-sidebar .ccfs-grouped-nav { scrollbar-color: var(--border) transparent; }
+.ccfs-grouped-sidebar .ccfs-nav-group .nav-item { transition: background .14s ease, color .14s ease; }
+.ccfs-grouped-sidebar .ccfs-profile { border-top: 1px solid var(--border); box-shadow: 0 -5px 16px rgba(0,0,0,.035); }
+.tp-view-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.tp-view-tools .secondary-button { min-width: 40px; min-height: 38px; padding: 8px 12px; }
+.tp-view-tools .tp-zoom-indicator { min-width: 55px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); text-align: center; }
+.tp-canvas-scroll { min-width: 0; }
+.tp-canvas-scroll svg { min-width: 0; width: 100%; aspect-ratio: 1200 / 760; height: auto; }
+.tp-canvas-scroll.tp-panning svg { cursor: grabbing; }
+.tp-canvas-scroll .tp-node:focus-visible rect, .tp-canvas-scroll .tp-edge:focus-visible line:first-of-type { stroke: #fff; stroke-width: 5; }
+.tp-properties { overflow-wrap: anywhere; }
+.nm-chart, .nm-observation-summary, .eng-results { min-width: 0; }
+@media (max-width: 1100px) { .tp-workspace { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 850px) { .page-content, .dashboard { padding: 24px 20px; } .page-title h1 { font-size: clamp(23px, 5vw, 30px); } }
+@media (max-width: 650px) {
+  .page-content, .dashboard { padding: 20px 14px; }
+  .tp-devices label, .tp-commandbar label { flex: 1 1 100%; }
+  .tp-toolbar button, .tp-view-tools button { min-height: 40px; }
+  .tp-editor { padding: 12px; }
+  .tp-canvas-scroll svg { min-width: 0; }
+  .nm-history-row { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ccfs-grouped-sidebar .ccfs-nav-group .nav-item { transition: none; }
+}

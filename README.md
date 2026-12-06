@@ -1,37 +1,53 @@
-# CCFS Maintenance 3.6.3 — Network Monitor Reliability
+# CCFS Maintenance 3.6.5 — Final Regression Audit
 
-## Purpose
-Preserve existing inventory/history while improving Network Monitor diagnostics and exports.
+A **non-destructive audit kit**, not a code upgrade. It does not modify app source, repository data, agent/targets.json or browser storage. The `npm run build` command produces Vite's normal `dist/` output and the script writes `ccfs-regression-report.json` in your project folder.
 
-- Agent failure/timeout is **not** a fabricated `down` observation.
-- Unknown ping output cannot be interpreted as device offline.
-- Browser refreshes agent status when the tab becomes visible.
-- Errors are visible; old observations remain historical, not live.
-- Last 10 real observations: response count, average RTT, average packet loss.
-- Export saved observation history to CSV, with spreadsheet-formula protection.
-- Does not introduce scheduled scanning, new targets, or agent auto-start.
+## On Windows
 
-## Install (PowerShell)
+Extract the ZIP, open PowerShell in the extracted folder, then run:
 
 ```powershell
-py install.py "D:\Projects\Command Center\command-center"
-cd "D:\Projects\Command Center\command-center"
-npm test
-npm run lint
-npm run build
-npm run dev
+py scripts/audit.py "D:\Projects\Command Center\command-center"
 ```
 
-Restart your separate `npm run monitor:agent` terminal to apply agent fixes.
+To also check whether the local monitoring agent is running (health only, **no ping**):
 
-The installer checks the expected source markers before changing files, backs up changed source files (`.pre-maint363.bak`) and can be run again. No user data, target allowlist or repository records are deleted.
+```powershell
+py scripts/audit.py "D:\Projects\Command Center\command-center" --agent
+```
 
-## Manual checks
+This executes: `npm test`, `npm run lint`, `npm run build`, checks all 17 navigation routes and 5 Engineering integrations, required files, and agent loopback binding.
 
-1. With agent running, check approved device and verify RTT/history.
-2. Export CSV and verify its saved timestamp and measurement values.
-3. Stop agent; after Refresh agent, status should show Agent Offline and old results should remain.
-4. Restart agent; refresh, and check device again.
-5. Confirm `Check now` remains manual, with no auto ping or network scanning.
+## Manual browser acceptance checklist
 
-Requires Node.js supported by the existing Vite project. Tests cover pure logic, but the full desktop browser and Windows ping execution need local validation.
+Use test records, not important data. Confirm:
+
+- [ ] Overview loads in dark/light theme without overlapping profile/sidebar.
+- [ ] Tasks: create, edit, complete, refresh; verify persistence.
+- [ ] Knowledge Base: create Markdown note; edit; refresh.
+- [ ] Calendar: recurring event + reminder + project stays after reload.
+- [ ] Activity Center logs a new task/note/calendar change.
+- [ ] Widget Manager: disable a widget, reorder, refresh and restore defaults.
+- [ ] Ctrl+K opens Command Palette; Navigate to page; Escape closes.
+- [ ] Quick Tools Focus Mode opens a tool; Close returns to list.
+- [ ] Network Toolkit: IPv4 /31, /32 and VLSM two-host LAN /30 vs PTP /31.
+- [ ] Topology: create cable, zoom, pan, save, refresh, reopen; export JSON and PNG/SVG.
+- [ ] Topology virtual terminal makes **diagram-only** changes; no real ping claim.
+- [ ] Configuration Library: search; create private entry, refresh, copy code.
+- [ ] Developer Tools: valid/invalid JSON, Base64 Unicode, SHA-256 test.
+- [ ] Network Monitor: agent offline => not live; agent connected => check approved AP and see measured history.
+- [ ] Network Monitor export CSV works; no fake measurements.
+- [ ] Settings: confirm current storage backend; backup/restore **only when supported**. Avoid replace with main data.
+- [ ] Resize browser to narrow/mobile viewport and check navigation, tables, dialogs.
+- [ ] Browser DevTools Console contains no uncaught errors.
+
+## Definition of done
+
+- All automated checks PASS (agent health can be SKIP if agent is intentionally stopped).
+- All relevant manual acceptance items pass.
+- Verify repository backend and backup before trying risky import/restore operations.
+- Report any FAILs with `ccfs-regression-report.json` and relevant screenshots.
+
+## Caution
+
+The current GitHub branch might differ from your local files after installing patch ZIPs. This audit runs against **your local project** so its results are more relevant. The check does not assert that placeholder routes (Analytics / Automation / Integrations / AI Assistant) are fully implemented.
