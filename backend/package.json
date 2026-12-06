@@ -1,0 +1,22 @@
+{
+  "name": "ccfs-sync-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "dev": "node --env-file=.env --watch src/server.js",
+    "migrate": "node --env-file=.env src/migrate.js",
+    "test": "node --test checks/logic.spec.mjs",
+    "test:db": "node --env-file=.env --test checks/db.integration.spec.mjs",
+    "test:api": "node --env-file=.env --test checks/api.spec.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.3",
+    "zod": "^4.1.0"
+  }
+}
