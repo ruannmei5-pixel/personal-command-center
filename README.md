@@ -1,47 +1,49 @@
-# CCFS Phase 5.4.9 — Weekly Review & Productivity Reports
+# CCFS Phase 5.5.1 — AI Health Monitor (Safe)
 
-Paket ini hanya mengintegrasikan komponen tambahan di Task Insights 5.4.8.
-Tidak ada perubahan pada AppShell, AIAssistantUnifiedPage, backend, konfigurasi provider, PostgreSQL, atau data Tasks.
+**Scope:** Add a manually-triggered health/configuration widget INSIDE the existing "AI Provider" panel. No backend changes, no database changes, no task writes, no external provider API calls, and no model token spend.
 
-## Instalasi — Windows PowerShell
+This widget checks only the existing **authenticated** `/api/sync/ai/providers` endpoint:
+- Backend connection OK/HTTP error/login required/timeout
+- Response latency
+- Whether each of the four providers is **configured** on backend
+- Whether provider model identifier is present
 
-1. Ekstrak SELURUH ZIP (termasuk folder `payload`).
-2. Buka PowerShell dari folder hasil ekstrak `ccfs-phase5-4-9-weekly-safe`.
-3. Periksa terlebih dulu:
+**Important limitation:** This does **not** test the upstream availability, credentials validity, or model response of Ollama, OpenAI, OpenRouter, or NVIDIA. A configured provider is **not** verified online. The status is explicit in the UI.
 
-   py .\install.py "D:\Projects\Command Center\command-center" --check
+## Install (Windows PowerShell)
 
-4. HANYA jika `CHECK OK`, pasang:
+Extract the full ZIP. Open PowerShell inside `ccfs-phase5-5-1-safe` (where `install.py` and `payload/` are both present):
 
-   py .\install.py "D:\Projects\Command Center\command-center"
+```powershell
+py .\install.py "D:\Projects\Command Center\command-center" --check
+```
 
-5. Jalankan pengujian dari folder proyek CCFS:
+Only proceed on `CHECK OK`:
 
-   node --test checks/ai.weekly-review.spec.mjs
-   npm run build
-   npm run lint
+```powershell
+py .\install.py "D:\Projects\Command Center\command-center"
+cd "D:\Projects\Command Center\command-center"
+node --test checks/ai.health-monitor.spec.mjs
+npm run build
+npm run lint
+```
 
-6. Buka AI Assistant > Task Insights > Weekly Review & Reports.
+Open **AI Assistant → AI Provider → AI Health Monitor → Periksa sekarang**. Opt-in automatic refresh occurs every 60 seconds only while the provider panel is mounted.
 
-## Fitur
+## Protections
+- `--check` does not modify files.
+- One *additive* change to `src/features/ai/AIAssistantUnifiedPage.jsx`: import and `<AiHealthMonitor />` before the privacy paragraph in the existing provider panel.
+- Uses unique anchors independent of whether provider closing `</aside>` shares a line with other JSX.
+- Does not touch `AppShell.jsx`, Task Import, Insights, Smart Context, or the backend.
+- Refuses to overwrite any existing new file with different content.
+- Repeat installs are no-ops; partial installs are rejected.
+- Backs up original AI page under `.ccfs-backups/ai-health-551-.../`.
+- Rollback if write fails; the backup survives.
 
-- Pilih minggu berjalan atau 1–4 minggu ke belakang (Senin–Minggu).
-- Lihat snapshot status tugas, deadline, dependensi, dan project.
-- Statistik aktivitas hanya memakai entri `history.action` Created / Completed bertanggal valid.
-- Export Markdown lewat browser, tanpa upload data.
-- Tombol opsional menyiapkan prompt review AI, **setelah** memeriksa `Knowledge Access > Tasks & Projects` dan meminta konfirmasi. Prompt tidak dikirim hingga pengguna menekan Send.
-- Tidak ada penulisan data Tasks, tidak ada database migration, tidak ada pengiriman otomatis.
+## Manual restore
+1. Stop Vite dev server.
+2. From the backup folder shown by installer, copy its `src/features/ai/AIAssistantUnifiedPage.jsx` back to the project at the same relative path.
+3. Delete only the four freshly added files listed in `install.py` if they did not previously exist.
+4. Run `npm run build`.
 
-## Penting: batasan interpretasi
-
-Saat memilih minggu lalu, total selesai/aktif, project, dan tenggat tetap merupakan **snapshot saat laporan dibuat**, BUKAN kondisi pada minggu lalu. Aktivitas Created dan Completed berasal dari history yang masih tersedia, yang bisa tidak lengkap (misalnya hasil impor, riwayat terpotong atau data dihapus). Karena itu perhitungan tindakan bukan audit lengkap.
-
-## Kompatibilitas dan pemulihan
-
-Installer memasang hanya `src/features/ai/components/TaskInsightsPanel.jsx` dan 4 file baru.
-Pemeriksaan sengaja mengharuskan import dan mount `ProductivityDashboard` dari 5.4.8 identik dengan bentuk installer 5.4.8. Jika kode lokal berbeda, installer menolak perubahan. **Jangan hapus pemeriksaan atau memaksa pasang.**
-
-Backup file lama otomatis berada di `.ccfs-backups/phase-549-<timestamp>/src/features/ai/components/TaskInsightsPanel.jsx`.
-Jika aplikasi perlu dikembalikan, hentikan server Vite, salin file backup tersebut ke lokasi aslinya, lalu hapus keempat file tambahan hanya jika benar-benar ditambahkan oleh paket ini (pastikan tidak dipakai fase lain). Data Tasks tidak perlu dipulihkan karena tidak disentuh.
-
-Installer dan unit test paket telah diuji pada fixture representatif dari tahap 5.4.8, **bukan** build lengkap pada proyek Windows pribadi. Selalu cek `--check`, lalu `npm run build`, `npm run lint`, dan fungsi-fungsi lama sebelum menandai selesai.
+If `INSTALL BLOCKED`, do not force installation. Share the message and the relevant JSX snippet to diagnose the mismatch.
