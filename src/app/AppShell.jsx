@@ -36,7 +36,7 @@ const CalendarPage = lazy(() => import("../features/calendar/CalendarPage.jsx"))
 const DeveloperToolsPage = lazy(() => import("../features/engineering/devtools/DeveloperToolsPage.jsx"));
 const QuickToolsPage = lazy(() => import("../QuickTools.jsx"));
 const SettingsPage = lazy(() => import("../Settings.jsx"));
-const AIAssistantPage = lazy(() => import("../features/ai/AIAssistantPage.jsx"));
+const AIAssistantPage = lazy(() => import("../features/ai/AIAssistantHistoryPage.jsx"));
 
 // Messages about the storage layer (startup migration, fallbacks, unsaved changes).
 function StorageBanners({ startup, backendFallback, data, persistentStorage }) {

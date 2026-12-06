@@ -1,0 +1,22 @@
+.ccfs-ai-history-layout{display:grid;grid-template-columns:minmax(205px,240px) minmax(0,1fr) minmax(235px,270px);gap:14px;align-items:start}
+.ccfs-ai-history-layout>.panel{min-width:0}
+.ccfs-ai-sessions{padding:14px 11px;display:flex;flex-direction:column;gap:12px;min-height:350px}
+.ccfs-ai-session-top,.ccfs-ai-session-top strong{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ccfs-ai-session-top strong{font-size:13px}
+.ccfs-ai-session-top svg{color:var(--accent)}
+.ccfs-ai-session-top .secondary-button{padding:9px;min-width:0;font-size:11px}
+.ccfs-ai-session-list{display:flex;flex-direction:column;gap:5px;max-height:min(60vh,550px);overflow-y:auto}
+.ccfs-ai-session{display:flex;align-items:center;gap:2px;border:1px solid transparent;border-radius:10px;min-width:0}
+.ccfs-ai-session.is-active{background:var(--accent-soft);border-color:var(--border)}
+.ccfs-ai-session-open{background:none;border:0;color:var(--text);text-align:left;min-width:0;flex:1;cursor:pointer;padding:10px 5px 10px 9px}
+.ccfs-ai-session-open strong,.ccfs-ai-session-open small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.ccfs-ai-session-open strong{font-size:12px;font-weight:600}
+.ccfs-ai-session-open small{font-size:10px;color:var(--muted);margin-top:4px}
+.ccfs-ai-session-action{background:none;border:0;padding:5px;color:var(--muted);cursor:pointer;flex-shrink:0}
+.ccfs-ai-session-action:hover{color:var(--accent)}
+.ccfs-ai-session-empty{font-size:11px;color:var(--muted);line-height:1.6;margin:0}
+.ccfs-ai-history-layout .ccfs-ai-messages{height:min(56vh,570px)}
+.ccfs-ai-history-layout .ccfs-ai-main{min-width:0}
+.ccfs-ai-notice{font-size:12px;color:var(--accent);padding:7px 20px}
+@media(max-width:1200px){.ccfs-ai-history-layout{grid-template-columns:minmax(190px,240px) minmax(0,1fr)}.ccfs-ai-history-layout .ccfs-ai-side{grid-column:1/-1;order:3}}
+@media(max-width:800px){.ccfs-ai-history-layout{grid-template-columns:1fr}.ccfs-ai-history-layout .ccfs-ai-side{grid-column:auto}.ccfs-ai-sessions{min-height:0}.ccfs-ai-session-list{max-height:210px}}

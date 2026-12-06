@@ -1,47 +1,51 @@
-# CCFS Phase 5.2 — Markdown, Table & Network Diagram Rendering
+# CCFS Phase 5.3 — Saved Conversations
 
-This package adds **presentation only** to the existing Phase 5.1 AI Assistant. It keeps OpenRouter/NVIDIA/Ollama/OpenAI provider selection and backend authorization unchanged.
+Adds account-scoped PostgreSQL-backed AI history, with 50 conversations/account, 100 messages/conversation, rename/delete, list/reopen, per-session provider selection, revision conflict detection and Markdown/Mermaid continuity.
 
-## Includes
+## Prerequisites
+- Phase 5.2 installed (`src/features/ai/components/AiMessageRenderer.jsx` exists), Phase 5.1 backend and OpenRouter/NVIDIA adapters already installed.
+- CCFS account login, PostgreSQL and backend operational.
+- **Back up PostgreSQL before migration.** Installer backs up changed source files only; it does not back up the database.
 
-- `src/features/ai/components/AiMessageRenderer.jsx` — safe Markdown renderer with GFM tables and `mermaid` fenced block diagrams.
-- `src/features/ai/ai-renderer.css` — scoped styles.
-- `install.py` — non-destructive, idempotent installer that modifies only the AI chat display and backend system formatting instructions. Existing files are backed up **outside the Git repository**.
-
-## Install (Windows PowerShell)
-
-Extract this ZIP and run from the extracted `ccfs-phase5-2-renderer` folder:
+## Installation
 
 ```powershell
 py install.py "D:\Projects\Command Center\command-center" --check
 py install.py "D:\Projects\Command Center\command-center"
-cd "D:\Projects\Command Center\command-center"
-npm install react-markdown remark-gfm mermaid
-npm run build
-npm run lint
-npm test
 ```
 
-Restart backend in a separate terminal, because system prompt changed:
+### Database migration
+
+Stop backend server first. Then:
 
 ```powershell
 cd "D:\Projects\Command Center\command-center\backend"
-npm run test:ai
+npm run migrate
 npm run start
 ```
 
-Now refresh CCFS AI Assistant and ask:
+Use your existing `MIGRATION_DATABASE_URL` (migration/admin role) in `.env`, not your restricted runtime role. New migration `002_ai_conversations.sql` attempts GRANT to `ccfs_runtime` if it exists. If your runtime PostgreSQL username differs, grant `SELECT, INSERT, UPDATE, DELETE` on `ccfs_ai_conversations` to it with your migration/admin role. **Do not promote the runtime role to superuser and do not disable RLS.**
 
-- `Jelaskan router dengan istilah penting dicetak tebal.`
-- `Buat tabel perbedaan router dan switch.`
-- `Gambarkan topologi sederhana 1 router, 1 switch, 2 PC dalam diagram Mermaid.`
+In another terminal:
 
-## Security, limitations
+```powershell
+cd "D:\Projects\Command Center\command-center"
+npm run build
+npm run lint
+npm test
+npm run dev
+```
 
-- Model-generated raw HTML is not rendered (`skipHtml`).
-- Mermaid is rendered with `securityLevel: 'strict'` and labels cannot include HTML; no remote images are fetched by this feature.
-- A diagram is generated only if the AI emits a fenced `mermaid` code block. Mermaid is a diagram rendered as SVG by your browser, not a generated photograph.
-- User prompts are still displayed as plain text; only assistant answers are rendered as Markdown.
-- Does not implement persistent chat sessions. That is a later phase.
-- If a diagram has syntax errors it falls back to showing the original code.
-- Do not commit secrets from `backend/.env`.
+Visit `http://localhost:5173/#/ai-assistant` after signing in to CCFS Account. Refresh and test saved chat, rename, delete and a second browser signed in as the same account.
+
+## Privacy and behavior
+- Chat messages are stored in PostgreSQL under the signed-in user's account. Sessions deleted from the UI are permanently deleted from this table. There are no provider API keys in the frontend.
+- Only the latest 12 messages are sent to the selected AI provider per new message. The complete saved conversation remains on the CCFS backend.
+- Context access to CCFS Tasks, Notes, Knowledge Base, Network References and Config Library is **not implemented** in Phase 5.3.
+- Separate browser edits use `revision` checks; outdated writes are rejected with HTTP 409, never silently overwritten.
+- A failed AI call can leave the user's last prompt saved without an assistant reply. Reopening shows the pending user prompt; user can continue in a new turn.
+- No automatic migration of ephemeral chat from older Phase 5.1 tabs; existing temporary chat is not captured by this installer.
+- Up to 50 conversations per account, with up to 100 messages each and 4000 characters per message.
+
+## Rollback
+Stop frontend and backend. Restore backed-up `AppShell.jsx` and `backend/src/server.js` from backup folder, and remove newly added Phase 5.3 source files. **Do not drop the new PostgreSQL table unless your data retention decision explicitly calls for deleting chat history.**
