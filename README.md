@@ -1,26 +1,36 @@
-# CCFS Account Popup / Login Modal — UI Patch
+# CCFS Settings Polish — Phase 4 UI
 
-Membuat tombol Account di header membuka modal autentikasi (login/registrasi), tanpa meninggalkan halaman aktif. Setelah login, modal menampilkan akun, tombol Sync Center, dan logout. Tab Settings > Account & Sync tetap dipakai untuk status sinkronisasi, konflik, dan backup.
+Changes **only** the presentation of Settings and Account & Sync. Existing login modal, auth, IndexedDB journal, backend and user data are not modified.
 
-## Install — PowerShell
+## Installation (Windows PowerShell)
 
-1. Extract ZIP.
-2. Buka PowerShell di folder `ccfs-auth-modal-hotfix`.
-3. `py install.py "D:\Projects\Command Center\command-center" --check`
-4. Bila preflight sukses: `py install.py "D:\Projects\Command Center\command-center"`
-5. Dari root CCFS: `npm test`, `npm run lint`, `npm run build`, `npm run dev`.
+From the extracted `ccfs-settings-polish` folder:
 
-Backend API perlu berjalan terpisah di port 4320 untuk registrasi dan login. Password akun minimal 6 karakter hanya jika backend `passwordSchema` sudah disetel `.min(6)`. Rahasia `CCFS_PASSWORD_PEPPER` tetap >=32 karakter. Jangan push `.env`, backup, atau password ke GitHub.
+```powershell
+py install.py "D:\Projects\Command Center\command-center" --check
+py install.py "D:\Projects\Command Center\command-center"
+```
 
-## Expected changes
+Then from the CCFS repository root:
 
-- `src/app/AppShell.jsx` — mount modal global dan aksi header
-- `src/components/layout/Header.jsx` — use passed onAccountClick prop
-- `src/features/sync/SyncCenterPage.jsx` — logged-out login CTA, auto-refresh on auth change
-- `src/features/sync/sync-center.css` — CTA styling
-- `src/features/auth/AccountModal.jsx` — dialog, login, register, account session, logout
-- `src/features/auth/account-modal.css` — responsive UI
+```powershell
+npm run build
+npm test
+npm run lint
+npm run dev
+```
 
-Installer mem-backup kode lama ke direktori `ccfs-account-modal-backup-YYYYMMDD-HHMMSS` dalam root project. Tambahkan `ccfs-*-backup-*/` ke `.gitignore`.
+A timestamped source-code backup is created in the repository. Keep `ccfs-settings-ui-backup-*/` out of Git commits.
 
-Keamanan: modal menggunakan API autentikasi backend yang sudah ada; tidak menyimpan password di browser storage. Tidak ada Google OAuth atau HoYoverse SSO; desainnya hanya pengalaman UI yang serupa. Sinkronisasi data tetap harus diuji dengan Sync now dan pengujian konflik/restore.
+## What changes
+- Compact headings and evenly spaced Settings tabs
+- Account status card beside account actions on wide displays
+- Responsive single-column layout on smaller windows
+- Consistent card spacing, buttons and contrast
+
+## What does not change
+- Login/authentication logic
+- Database, synchronization queue, conflict resolution
+- Account backup or local-only mode
+
+If the preflight fails, don't force install; your local Settings.jsx differs from the expected Phase 4 structure.

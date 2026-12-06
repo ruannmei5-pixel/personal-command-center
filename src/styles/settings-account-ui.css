@@ -8,3 +8,38 @@
 .ccfs-account-header{display:inline-flex;align-items:center;gap:8px;background:var(--accent-soft);border:1px solid var(--border);color:var(--accent);border-radius:10px;padding:9px 13px;font:inherit;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer;}
 .ccfs-account-header:hover{border-color:var(--accent);}
 @media(max-width:650px){.ccfs-settings-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px}.ccfs-settings-tab{padding:11px 7px;font-size:11px}.ccfs-account-header{padding:10px}.ccfs-account-header span{display:none}}
+
+/* CCFS Settings — Full width layout */
+
+.page-content.settings-page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 32px 24px;
+  box-sizing: border-box;
+}
+
+/* Tab memenuhi lebar konten */
+.settings-page .ccfs-settings-tabs {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Kartu Settings memenuhi lebar konten */
+.settings-page .settings-section {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Account & Sync mengikuti lebar Settings */
+.settings-page .sc-page {
+  width: 100%;
+  max-width: none;
+}
+
+/* Tampilan responsif */
+@media (max-width: 650px) {
+  .page-content.settings-page {
+    padding: 20px 14px;
+  }
+}

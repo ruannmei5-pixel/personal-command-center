@@ -1,0 +1,121 @@
+/* CCFS Settings UI polish | Phase 4 | visual-only, scoped to the Settings page */
+.settings-page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-top: clamp(20px, 3.5vw, 36px);
+  padding-bottom: 32px;
+}
+.settings-page > .page-title {
+  margin-bottom: 20px;
+}
+.settings-page > .page-title h1 {
+  font-size: clamp(26px, 3vw, 32px);
+  letter-spacing: -0.75px;
+  line-height: 1.2;
+}
+.settings-page > .page-title p { font-size: 12px; line-height: 1.6; }
+.settings-page .ccfs-settings-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px;
+  margin: 0 0 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.settings-page .ccfs-settings-tab {
+  width: 100%;
+  padding: 12px 10px;
+  gap: 9px;
+  text-align: center;
+  border-radius: 9px;
+  min-height: 46px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.settings-page .ccfs-settings-tab.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.settings-page .settings-section { margin-bottom: 14px; }
+.settings-page .settings-section.panel { border-radius: 14px; }
+.settings-page .settings-section .panel-heading { margin-bottom: 12px; }
+.settings-page .settings-section .setting-row { min-height: 66px; }
+.settings-page .setting-input,
+.settings-page .segmented,
+.settings-page .settings-actions button { max-width: 100%; }
+
+/* Sync content is a tab, not a second full-sized page. */
+.settings-page .sc-page {
+  width: 100%;
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.settings-page .sc-page > .page-title {
+  grid-column: 1 / -1;
+  margin: 0 0 2px;
+}
+.settings-page .sc-page > .page-title .eyebrow { display: none; }
+.settings-page .sc-page > .page-title h1 {
+  font-size: clamp(20px, 2.4vw, 24px);
+  letter-spacing: -0.45px;
+  margin-top: 0;
+}
+.settings-page .sc-page > .page-title p { margin-top: 7px; max-width: 760px; }
+.settings-page .sc-page > .sc-panel {
+  min-width: 0;
+  margin: 0;
+  padding: 22px;
+  border-radius: 14px;
+  height: 100%;
+}
+/* Keep the storage status visible at a glance alongside account actions. */
+.settings-page .sc-page > .sc-panel:first-of-type { grid-column: 1; }
+.settings-page .sc-page > section.sc-panel:first-of-type { grid-column: 2; }
+.settings-page .sc-page > section.sc-panel:nth-of-type(n+2) { grid-column: 1 / -1; height: auto; }
+.settings-page .sc-page > .sc-panel h2 { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.settings-page .sc-page > .sc-panel > p { font-size: 12px; line-height: 1.6; }
+.settings-page .sc-page > .sc-panel:first-of-type .sc-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.settings-page .sc-page .sc-metrics > div { padding: 12px; min-height: 81px; }
+.settings-page .sc-page .sc-metrics strong { font-size: 12px; line-height: 1.4; }
+.settings-page .sc-page .sc-metrics small { font-size: 10px; }
+.settings-page .sc-page .sc-actions { margin-top: 14px; gap: 8px; }
+.settings-page .sc-page .sc-actions button { min-height: 37px; padding: 9px 12px; }
+.settings-page .sc-page .sc-auth-cta { justify-content: center; }
+.settings-page .sc-page .sc-auth-cta .sc-auth-icon { width: 42px; height: 42px; }
+.settings-page .sc-page .sc-issues { grid-column: 1 / -1; }
+.settings-page .sc-page .sc-notice,
+.settings-page .sc-page .sc-error { grid-column: 1 / -1; }
+.settings-page .sc-page .sc-compare { min-width: 0; }
+.settings-page .sc-page .sc-compare pre { border-radius: 9px; }
+.settings-page > .footer { margin-top: 24px; }
+
+@media (max-width: 1000px) {
+  .settings-page .sc-page { grid-template-columns: minmax(0, 1fr); }
+  .settings-page .sc-page > .sc-panel:first-of-type,
+  .settings-page .sc-page > section.sc-panel:first-of-type,
+  .settings-page .sc-page > section.sc-panel:nth-of-type(n+2) { grid-column: 1; }
+  .settings-page .sc-page > .sc-panel { height: auto; }
+}
+@media (max-width: 650px) {
+  .settings-page { padding: 20px 16px 28px; }
+  .settings-page .ccfs-settings-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settings-page .ccfs-settings-tab { min-height: 45px; padding: 10px 5px; font-size: 11px; white-space: normal; }
+  .settings-page .sc-page > .sc-panel { padding: 16px; }
+  .settings-page .sc-page > .sc-panel:first-of-type .sc-metrics { grid-template-columns: 1fr; }
+  .settings-page .sc-page .sc-metrics > div { min-height: auto; }
+  .settings-page .setting-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .settings-page .setting-control { justify-content: flex-start; }
+}

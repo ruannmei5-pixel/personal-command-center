@@ -1,3 +1,4 @@
+import "./styles/settings-polish.css";
 import { useEffect, useState } from "react";
 import SyncCenterPage from "./features/sync/SyncCenterPage.jsx";
 
