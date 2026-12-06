@@ -11,6 +11,7 @@ export const ROUTES = [
   { id: "Tasks", path: "/tasks", group: "workspace", needsData: true },
   { id: "Notes", path: "/notes", group: "workspace", needsData: true },
   { id: "Calendar", path: "/calendar", group: "workspace", needsData: true },
+  { id: "Activity", path: "/activity", group: "workspace", needsData: true },
   { id: "AI Assistant", path: "/ai-assistant", group: "workspace", needsData: false, badge: "AI" },
   { id: "Quick Tools", path: "/quick-tools", group: "workspace", needsData: false },
   { id: "Settings", path: "/settings", group: "preferences", needsData: true },

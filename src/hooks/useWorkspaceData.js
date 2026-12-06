@@ -11,8 +11,9 @@ export function useWorkspaceData() {
   const tasks = useCollection(layer.repositories.tasks, initialTasks);
   const notes = useCollection(layer.repositories.notes, NO_ITEMS);
   const events = useCollection(layer.repositories.events, NO_ITEMS);
+  const activity = useCollection(layer.repositories.activity, NO_ITEMS);
 
-  const all = [tasks, notes, events];
+  const all = [tasks, notes, events, activity];
   const status = all.some((c) => c.status === "error") ? "error" : all.some((c) => c.status === "loading") ? "loading" : "ready";
   const error = all.find((c) => c.error)?.error ?? null;
   const saveError = all.find((c) => c.saveError)?.saveError ?? null;
@@ -21,11 +22,13 @@ export function useWorkspaceData() {
   const { retry: retryTasks } = tasks;
   const { retry: retryNotes } = notes;
   const { retry: retryEvents } = events;
+  const { retry: retryActivity } = activity;
   const retry = useCallback(() => {
     retryTasks();
     retryNotes();
     retryEvents();
-  }, [retryTasks, retryNotes, retryEvents]);
+    retryActivity();
+  }, [retryTasks, retryNotes, retryEvents, retryActivity]);
 
-  return { tasks, notes, events, status, error, saveError, persisted, retry };
+  return { tasks, notes, events, activity, status, error, saveError, persisted, retry };
 }

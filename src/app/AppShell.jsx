@@ -11,6 +11,8 @@ import DashboardPage from "../features/dashboard/DashboardPage.jsx";
 import TasksPage from "../features/tasks/TasksPage.jsx";
 import NotesPage from "../features/notes/NotesPage.jsx";
 import ComingSoon from "../features/placeholder/ComingSoon.jsx";
+import ActivityTracker from "../features/activity-center/ActivityTracker.jsx";
+import ActivityPage from "../features/activity-center/ActivityPage.jsx";
 
 import { NAV_ITEMS } from "./navigation.js";
 import { routeForShortcut } from "./routes.js";
@@ -169,6 +171,8 @@ export default function AppShell({ startup }) {
         return <TasksPage tasks={tasks} setTasks={setTasks} defaultPriority={prefs.defaultPriority} />;
       case "Notes":
         return <NotesPage notes={notes} setNotes={setNotes} />;
+      case "Activity":
+        return <ActivityPage activity={data.activity.items} setActivity={data.activity.setItems} navigate={navigate} />;
       case "Calendar":
         return <CalendarPage events={events} setEvents={setEvents} tasks={tasks} weekStart={prefs.weekStart} />;
       case "Quick Tools":
@@ -211,6 +215,7 @@ export default function AppShell({ startup }) {
 
   return (
     <div className="app-shell">
+      <ActivityTracker data={data} />
       {menuOpen && <button className="mobile-overlay" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
 
       <Sidebar

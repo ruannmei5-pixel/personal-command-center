@@ -1,4 +1,4 @@
-import { normEvent, normNote, normTask } from "./schemas.js";
+import { normEvent, normNote, normTask, normActivity } from "./schemas.js";
 
 // The user-data collections handled by the repository layer.
 // `legacyKey` is where the LocalStorage backend keeps each collection. It is the same key the app has
@@ -7,6 +7,7 @@ export const COLLECTIONS = {
   tasks: { name: "tasks", legacyKey: "cc-tasks", normalize: normTask },
   notes: { name: "notes", legacyKey: "cc-notes", normalize: normNote },
   events: { name: "events", legacyKey: "cc-events", normalize: normEvent },
+  activity: { name: "activity", legacyKey: "cc-activity", normalize: normActivity },
 };
 
 export const COLLECTION_NAMES = Object.keys(COLLECTIONS);

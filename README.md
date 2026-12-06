@@ -1,40 +1,28 @@
-# CCFS Phase 2.4 — Command Palette
+# CCFS Phase 2.5 — Activity Center
 
-Ctrl+K / Cmd+K to open. Search pages and tools, navigate to pages, create tasks/notes with repository-backed state setters, and run allowlisted safe commands (toggle theme, open Calendar). Quick Tools are listed and open the Quick Tools page; this version does not auto-launch a particular tool. Unavailable tools are excluded from results. No arbitrary code execution.
+Additive integration for CCFS React/Vite. The installer modifies only integration points in:
+`AppShell.jsx`, `routes.js`, `navigation.js`, `useWorkspaceData.js`, `collections.js`, `schemas.js`, `indexedDbAdapter.js`, and `backup.js`. It adds `src/features/activity-center/*`.
 
-## Install
+## Install (Windows PowerShell)
+1. Export your CCFS backup and commit your local changes before upgrading.
+2. Extract ZIP, then run from extracted folder:
+   `py scripts/install.py "D:\Projects\Command Center\command-center"`
+3. From your existing CCFS project: `npm test`, `npm run lint`, `npm run build`, `npm run dev`.
+4. Open **Activity** in the sidebar; create/edit/complete a task, edit a note, or add an event. Refresh and confirm the timeline remains.
 
-1. Back up your project and export data first.
-2. Extract this ZIP.
-3. Open PowerShell in the extracted folder and run:
+## Behavior
+- Activity events are inferred from snapshot changes after repository hydration, not button clicks. This avoids double logging the initial load.
+- Tracks created, updated, deleted; task completed/reopened. Records ID references, title, project, and timestamp but **not** note content.
+- Keeps the latest 500 actions to control local storage usage.
+- Timeline filters by domain/action/search. Clicking a title opens its relevant *page*, not a selected item.
+- Clear history with confirmation. Existing history predating installation is not reconstructed.
+- Data stored in `activity` repository (`cc-activity` on local backend). IndexedDB schema upgraded from v1 to v2 to add object store. Existing task/note/event stores are preserved.
+- Activity is included in CCFS JSON backups with its own validator.
+- Quick Tools and Settings are not modified.
+- The Vite DevTools palette shown in your screenshot belongs to the dev tooling, not CCFS. Disable or rebind Vite DevTools' conflicting shortcut in development if it intercepts Ctrl+K.
 
-```powershell
-py scripts/install.py "C:\\path\\to\\command-center"
-```
-
-4. In CCFS project root:
-
-```powershell
-npm test
-npm run lint
-npm run build
-npm run dev
-```
-
-Only `src/app/AppShell.jsx` is patched. Its prior version is saved as `AppShell.jsx.pre-phase24.bak`. New files are added to `src/features/command-palette/`. Existing Tasks, Notes, Calendar, Quick Tools, and Settings code and schemas are left unchanged. Installer refuses unknown AppShell structure without modifications.
-
-## Usage
-
-- `Ctrl + K`: open or close palette
-- Type `calendar`, `calculator`, `notes`, etc. to find pages/tools
-- Type `Routing lab` and pick `Create task` or `Create note`
-- Arrow keys to select; Enter to run; Esc to close
-- `Toggle light / dark theme` executes only the registered theme action
-
-## Limitations
-
-- Unfinished tools are excluded from search results; only available tools appear.
-- Selecting a ready tool navigates to Quick Tools; it does not auto-open the internal tool card.
-- Quick-created notes are persisted but not automatically opened in the Notes editor.
-- Data persistence is asynchronous through existing CCFS repositories; errors are shown through existing storage banners.
-- This release adds five unit tests; browser integration and build must be verified in the full local project.
+## Known limitations
+- Activity writes are asynchronous through useCollection; an abrupt tab closure before persistence may lose recent entries.
+- The tracker detects changes in the current app session only; no cross-tab synchronization.
+- Group edits/imports may generate many entries; the history is capped to 500.
+- The repository app version may differ from the code you've installed locally; the installer stops safely if expected integration points do not match.

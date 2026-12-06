@@ -1,4 +1,5 @@
 import {
+  Activity as ActivityIcon,
   LayoutDashboard,
   CheckSquare,
   NotebookPen,
@@ -14,6 +15,7 @@ const ICONS = {
   Tasks: CheckSquare,
   Notes: NotebookPen,
   Calendar: CalendarDays,
+  Activity: ActivityIcon,
   "AI Assistant": Bot,
   "Quick Tools": Wrench,
   Settings,

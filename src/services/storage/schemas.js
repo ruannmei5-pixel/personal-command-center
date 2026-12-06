@@ -52,3 +52,11 @@ export function partitionByValidity(raw, normalize) {
   }
   return { valid, invalid, duplicates };
 }
+
+// Activity history is normalized for backup/restore without storing original record content.
+export function normActivity(x) {
+  if (!isObj(x) || !isStr(x.id) || !isStr(x.referenceId) || !isStr(x.title)) return null;
+  if (!["tasks", "notes", "events"].includes(x.domain) || !["created", "updated", "deleted", "completed", "reopened"].includes(x.action)) return null;
+  if (!isStr(x.at) || Number.isNaN(Date.parse(x.at))) return null;
+  return { id: x.id, domain: x.domain, action: x.action, referenceId: x.referenceId, title: x.title, at: x.at, project: isStr(x.project) ? x.project : "" };
+}

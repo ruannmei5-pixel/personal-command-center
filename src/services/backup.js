@@ -1,6 +1,6 @@
 import { STORAGE_KEYS, storageService } from "./storage/storageService.js";
 import { SCHEMA_VERSION } from "./storage/migrations/schemaMigrations.js";
-import { cleanList, isObj, isStr, normEvent, normNote, normTask } from "./storage/schemas.js";
+import { cleanList, isObj, isStr, normEvent, normNote, normTask, normActivity } from "./storage/schemas.js";
 import { sanitizeAppearance, sanitizeProfile, sanitizeNotifications, sanitizeDashboard } from "./preferences";
 
 export const BACKUP_APP = "command-center";
@@ -14,6 +14,7 @@ export const BACKUP_ITEMS = [
   { key: STORAGE_KEYS.tasks, label: "Tasks", kind: "list", clean: (r) => cleanList(r, normTask) },
   { key: STORAGE_KEYS.notes, label: "Notes", kind: "list", clean: (r) => cleanList(r, normNote) },
   { key: STORAGE_KEYS.events, label: "Calendar events", kind: "list", clean: (r) => cleanList(r, normEvent) },
+  { key: "cc-activity", label: "Activity history", kind: "list", clean: (r) => cleanList(r, normActivity) },
   { key: STORAGE_KEYS.theme, label: "Theme", kind: "value",
     clean: (r) => (["light", "dark", "system"].includes(r) ? { value: r, dropped: 0 } : { value: null, dropped: 0 }) },
   { key: STORAGE_KEYS.settings, label: "Appearance", kind: "object", clean: (r) => cleanObject(r, sanitizeAppearance) },
