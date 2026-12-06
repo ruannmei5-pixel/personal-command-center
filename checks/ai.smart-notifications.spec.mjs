@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validDateKey, localDateKey, daysBetween, taskAlerts, notificationFingerprint } from '../src/features/tasks/smartNotificationRules.mjs';
+const task=(id,deadline,extra={})=>({id,title:`Tugas ${id}`,priority:'High',deadline,done:false,...extra});
+test('date validation strict',()=>{assert.equal(validDateKey('2026-02-30'),false);assert.equal(validDateKey('2026-12-06'),true);assert.equal(validDateKey(''),false);});
+test('date difference',()=>{assert.equal(daysBetween('2026-12-06','2026-12-09'),3);assert.equal(daysBetween('2026-12-06','2026-12-05'),-1);});
+test('local date normalized',()=>assert.equal(localDateKey(new Date(2026,11,6)), '2026-12-06'));
+test('no due date excluded',()=>assert.deepEqual(taskAlerts([task('x','')],'2026-12-06'),[]));
+test('done tasks excluded',()=>assert.deepEqual(taskAlerts([task('x','2026-12-06',{done:true})],'2026-12-06'),[]));
+test('due today included',()=>assert.equal(taskAlerts([task('x','2026-12-06')],'2026-12-06',0)[0].kind,'today'));
+test('overdue always included',()=>assert.equal(taskAlerts([task('x','2026-12-01')],'2026-12-06',0)[0].kind,'overdue'));
+test('outside horizon excluded',()=>assert.deepEqual(taskAlerts([task('x','2026-12-11')],'2026-12-06',3),[]));
+test('sort overdue first',()=>assert.deepEqual(taskAlerts([task('a','2026-12-07'),task('b','2026-12-05')],'2026-12-06',3).map(x=>x.id),['b','a']));
+test('does not mutate tasks',()=>{const arr=[task('a','2026-12-06')];let before=JSON.stringify(arr);taskAlerts(arr,'2026-12-06');assert.equal(JSON.stringify(arr),before)});
+test('safe invalid inputs',()=>assert.deepEqual(taskAlerts(null,'bad'),[]));
+test('limit alerts',()=>assert.equal(taskAlerts(Array.from({length:45},(_,i)=>task(String(i),'2026-12-06')),'2026-12-06').length,30));
+test('fingerprint changes on new deadline',()=>{const a={id:'1',deadline:'2026-12-06',kind:'today'};assert.notEqual(notificationFingerprint(a),notificationFingerprint({...a,deadline:'2026-12-07'}));});

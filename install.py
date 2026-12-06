@@ -1,149 +1,112 @@
 #!/usr/bin/env python3
-"""CCFS Usage Analytics visibility-only CSS hotfix. No JS, data, backend changes."""
+"""Safe, idempotent CCFS Phase 5.5.4 installer. Standard library only."""
 import argparse
+import datetime
+import os
 from pathlib import Path
-from datetime import datetime
 import shutil
 import sys
+import tempfile
 
-MARK = 'CCFS_USAGE_VISIBILITY_FIX_553'
-CSS = '''
-/* CCFS_USAGE_VISIBILITY_FIX_553: ensure mounted analytics is visible in AI Provider.
-   Scoped override; no changes to chat, metrics, storage, or API requests. */
-.ccfs-ai-focus-page .ccfs-ai-focus-grid .ccfs-ai-side > .ccfs-ai-usage {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  position: static !important;
-  transform: none !important;
-  height: auto !important;
-  max-height: none !important;
-  min-height: 0;
-  flex: 0 0 auto;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  order: 1 !important;
-  overflow: visible;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-soft);
-}
-.ccfs-ai-focus-page .ccfs-ai-focus-grid .ccfs-ai-side > .ccfs-ai-health {
-  order: 0 !important;
-  flex-shrink: 0;
-}
-.ccfs-ai-focus-page .ccfs-ai-focus-grid .ccfs-ai-side > .ccfs-ai-privacy {
-  order: 2 !important;
-  flex-shrink: 0;
-}
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary {
-  display: flex !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  min-height: 42px;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  cursor: pointer;
-  padding: 12px;
-  list-style: none;
-  color: var(--text);
-  background: transparent;
-  font-size: 12px;
-}
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary::-webkit-details-marker { display: none; }
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary > svg { flex: 0 0 auto; color: var(--accent); }
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary > strong { flex: 1; min-width: 105px; }
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary > small { font-size: 10px; color: var(--muted); }
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage[open] > summary { border-bottom: 1px solid var(--border); }
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > .ccfs-ai-usage-content {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  padding: 12px;
-  color: var(--text);
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage .ccfs-ai-usage-metrics {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage .ccfs-ai-usage-metrics > div {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-}
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage .ccfs-ai-usage-metrics strong { font-size: 16px; }
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage .ccfs-ai-usage-metrics small { color: var(--muted); font-size: 10px; }
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage .ccfs-ai-usage-providers > div {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
-}
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage :is(p, small, span, strong) { overflow-wrap: anywhere; }
-.ccfs-ai-focus-page .ccfs-ai-side > .ccfs-ai-usage > summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-'''
+HERE = Path(__file__).resolve().parent
+MARK = 'CCFS_PHASE_5_5_4_SMART_NOTIFICATIONS'
+TARGET = 'src/features/tasks/TasksPage.jsx'
+NEW = ['src/features/tasks/SmartNotifications.jsx', 'src/features/tasks/smartNotificationRules.mjs', 'src/features/tasks/smart-notifications.css', 'checks/ai.smart-notifications.spec.mjs']
 
-def fail(msg):
-    print('INSTALL BLOCKED: ' + msg)
-    sys.exit(2)
 
-def run():
-    arg = argparse.ArgumentParser(description='CCFS AI Usage Analytics CSS visibility hotfix')
-    arg.add_argument('project', type=Path)
-    arg.add_argument('--check', action='store_true', help='Preflight only, never changes files')
-    opt = arg.parse_args()
-    root = opt.project.resolve()
-    css = root/'src/features/ai/ai-focus-layout.css'
-    page = root/'src/features/ai/AIAssistantUnifiedPage.jsx'
-    usage = root/'src/features/ai/components/AiUsageAnalytics.jsx'
-    metrics_css = root/'src/features/ai/ai-usage-analytics.css'
-    if not root.is_dir(): fail('Folder proyek tidak ditemukan.')
-    for f in (css, page, usage, metrics_css):
-        if not f.is_file(): fail('File wajib tidak ditemukan: '+str(f.relative_to(root)))
+def fail(message):
+    raise ValueError(message)
+
+
+def patch(source):
+    # Detect local newline format and preserve untouched content.
+    sep = '\r\n' if '\r\n' in source else '\n'
+    if MARK in source:
+        if source.count(MARK) != 1 or source.count('<SmartNotifications tasks={tasks} />') != 1:
+            fail('Existing Phase 5.5.4 markers inconsistent; refusing to modify.')
+        return source, False
+    if 'SmartNotifications' in source:
+        fail('An unrecognized SmartNotifications integration exists; refusing to overwrite.')
+    anchors = [
+        'import "./tasks-phase2.css";',
+        'export default function TasksPage({ tasks, setTasks, defaultPriority = "Medium" }) {',
+        '<div className="task-summary">',
+        '{feedback && <p className="phase2-feedback" role="status">{feedback}</p>}',
+    ]
+    for anchor in anchors:
+        if source.count(anchor) != 1:
+            fail(f'Cannot find exactly one compatible TasksPage anchor: {anchor[:70]}')
+    if source.index(anchors[2]) > source.index(anchors[3]):
+        fail('Unexpected TasksPage structure.')
+    source=source.replace(anchors[0], anchors[0]+sep+f'// {MARK}'+sep+"import SmartNotifications from './SmartNotifications.jsx';",1)
+    source=source.replace(anchors[3], '<SmartNotifications tasks={tasks} />'+sep+'    '+anchors[3],1)
+    return source, True
+
+
+def atomic_write(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd,name=tempfile.mkstemp(dir=str(path.parent),prefix='.ccfs-554-',suffix='.tmp')
     try:
-        p = page.read_text(encoding='utf-8-sig')
-        u = usage.read_text(encoding='utf-8-sig')
-        c = css.read_bytes()
-        cstr = c.decode('utf-8-sig')
-    except (OSError, UnicodeError) as ex: fail('Gagal membaca file: '+str(ex))
-    for text, name in [('ccfs-ai-focus-page','focus layout'), ('AiUsageAnalytics','Analytics import'), ('<AiUsageAnalytics />','Analytics mounted'), ('<AiHealthMonitor />','Health Monitor mounted'), ('ccfs-ai-privacy','Privacy Controls mounted')]:
-        if text not in p: fail('Pemeriksaan integrasi gagal: '+name)
-    if 'className="ccfs-ai-usage"' not in u or 'className="ccfs-ai-usage-content"' not in u: fail('Struktur komponen Analytics tidak dikenal.')
-    if '.ccfs-ai-focus-grid' not in cstr: fail('File CSS focus layout tidak sesuai proyek.')
-    if MARK in cstr:
-        if CSS.strip() in cstr.replace('\r\n','\n'):
-            print('CHECK OK - already installed, no changes needed' if opt.check else 'INSTALL OK - already installed; no changes')
-            return
-        fail('Penanda hotfix ada tetapi isinya berbeda. Tidak ditimpa.')
-    if opt.check:
-        print('CHECK OK - no files modified; CSS-only hotfix applicable')
-        return
-    backup_root=root/'.ccfs-backups'/('ai-usage-css-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
-    backup=backup_root/'src/features/ai/ai-focus-layout.css'
-    backup.parent.mkdir(parents=True, exist_ok=False)
-    shutil.copy2(css,backup)
-    nl='\r\n' if b'\r\n' in c else '\n'
+        with os.fdopen(fd,'wb') as stream:
+            stream.write(content)
+        os.replace(name,path)
+    finally:
+        if os.path.exists(name): os.unlink(name)
+
+
+def main():
+    ap=argparse.ArgumentParser(description='Safe Phase 5.5.4 CCFS Smart Notifications installer')
+    ap.add_argument('project',type=Path)
+    ap.add_argument('--check',action='store_true')
+    args=ap.parse_args()
+    root=args.project.resolve()
     try:
-        with css.open('ab') as out:
-            out.write((nl + CSS.replace('\n', nl)).encode('utf-8'))
-    except Exception as e:
-        shutil.copy2(backup,css)
-        fail('Gagal menulis CSS, file awal dipulihkan: '+str(e))
-    print('INSTALL OK - CSS only. Backup:',backup_root)
-    print('Next: npm run build; refresh with Ctrl+Shift+R.')
+        manifest=root/'package.json'
+        if not manifest.is_file() or '"command-center"' not in manifest.read_text(encoding='utf-8'):
+            fail('Not a recognized CCFS project (package.json).')
+        task=root/TARGET
+        if not task.is_file(): fail('TasksPage.jsx missing.')
+        raw=task.read_bytes()
+        source=raw.decode('utf-8')
+        new_source, changed=patch(source)
+        # Do not overwrite partial preexisting files or unknown modifications.
+        for rel in NEW:
+            src=HERE/'payload'/rel
+            dst=root/rel
+            if not src.is_file(): fail('Installer payload missing: '+rel)
+            if dst.exists() and dst.read_bytes()!=src.read_bytes():
+                fail('Existing file differs, refusing overwrite: '+rel)
+        if not changed:
+            for rel in NEW:
+                if not (root/rel).exists(): fail('Phase marker exists but payload file missing: '+rel)
+        if args.check:
+            print('CHECK OK - no files modified' + (' (already installed)' if not changed else ''))
+            return 0
+        if not changed:
+            print('INSTALL OK - already installed, no changes')
+            return 0
+        backup=root/'.ccfs-backups'/('smart-notifications-554-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+        backup.mkdir(parents=True,exist_ok=False)
+        shutil.copy2(task, backup/'TasksPage.jsx')
+        created=[]
+        try:
+            for rel in NEW:
+                dst=root/rel
+                if not dst.exists():
+                    atomic_write(dst,(HERE/'payload'/rel).read_bytes())
+                    created.append(dst)
+            atomic_write(task,new_source.encode('utf-8'))
+        except Exception:
+            atomic_write(task,raw)
+            for dst in created:
+                dst.unlink(missing_ok=True)
+            raise
+        print('INSTALL OK - Phase 5.5.4 Smart Notifications installed')
+        print('Backup:',backup)
+        return 0
+    except (ValueError,OSError,UnicodeError) as err:
+        print('INSTALL BLOCKED:',err,file=sys.stderr)
+        return 2
 
 if __name__ == '__main__':
-    run()
+    sys.exit(main())

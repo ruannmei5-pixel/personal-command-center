@@ -1,0 +1,16 @@
+/* Phase 5.5.4 - isolated Task Manager widget */
+.ccfs-smart-notify{margin:14px 0 18px;border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden;color:var(--text)}
+.ccfs-smart-notify>summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:14px 16px;list-style:none;font-size:13px}
+.ccfs-smart-notify>summary::-webkit-details-marker{display:none}
+.ccfs-smart-notify>summary svg{color:var(--accent);flex-shrink:0}
+.ccfs-smart-notify>summary span{font-size:11px;color:var(--muted);margin-left:auto}
+.ccfs-smart-notify-body{padding:14px 16px;border-top:1px solid var(--border);display:grid;gap:12px}
+.ccfs-smart-notify-body p{font-size:12px;line-height:1.5;color:var(--muted);margin:0}
+.ccfs-smart-notify-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px}
+.ccfs-smart-notify-controls label{font-size:12px;display:grid;gap:4px;flex:1 1 160px}
+.ccfs-smart-notify-controls select{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--surface-soft);color:var(--text)}
+.ccfs-smart-notify-controls button{min-height:38px;display:flex;gap:6px;align-items:center}
+.ccfs-smart-notify-body ul{list-style:none;padding:0;margin:0;display:grid;gap:7px;max-height:260px;overflow:auto}
+.ccfs-smart-notify-body li{padding:10px;border:1px solid var(--border);border-radius:9px;display:grid;gap:5px;min-width:0}
+.ccfs-smart-notify-body li strong{font-size:12px;overflow-wrap:anywhere}.ccfs-smart-notify-body li span{font-size:11px;color:var(--muted)}
+.ccfs-smart-notify .ccfs-smart-notify-note{font-size:11px}
