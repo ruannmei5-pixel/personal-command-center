@@ -5,6 +5,7 @@ export const STORAGE_KEYS = [
   "cc-tasks",
   "cc-notes",
   "cc-events",
+  "cc-widgets",
   "cc-settings",
   "cc-theme",
 ];

@@ -73,10 +73,10 @@ export default function CommandPalette({ navigate, setTasks, setNotes, defaultPr
     if (e.key === 'Enter') { e.preventDefault(); execute(options[Math.max(0, active)]); }
   }
   return <>
-    <button ref={triggerRef} type="button" className="cp-launcher" onClick={() => { setActive(0); setOpen(true); }} aria-label="Open command palette" title="Command Palette (Ctrl+K)"><Command size={17}/><span>Search or command</span><kbd>Ctrl K</kbd></button>
+    <button ref={triggerRef} type="button" className="cp-launcher" onClick={() => { setActive(0); setOpen(true); }} aria-label="Open command palette" title="DevTools CFS (Ctrl+K)"><Command size={17}/><span>Search or command</span><kbd>Ctrl K</kbd></button>
     {feedback && <span className="cp-toast" role="status"><Check size={14}/>{feedback}</span>}
     {open && <div className="cp-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <section className="cp-dialog" role="dialog" aria-modal="true" aria-label="Command Palette">
+      <section className="cp-dialog" role="dialog" aria-modal="true" aria-label="DevTools CFS"><div className="cp-brand">DevTools CFS <span>Command Palette</span></div>
         <div className="cp-input-row"><Search size={20}/><input ref={inputRef} aria-label="Search commands, pages and tools" role="combobox" aria-expanded="true" aria-controls="cp-results" aria-activedescendant={options[active]?.id ? `cp-option-${options[active].id.replace(/[^a-zA-Z0-9-]/g,'-')}` : undefined} value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={handleInputKey} placeholder="Search pages and tools, or type a task / note title..."/><button className="cp-close" onClick={close} aria-label="Close command palette"><X size={18}/></button></div>
         <div className="cp-results" id="cp-results" role="listbox" aria-label="Search results">
           {options.length === 0 ? <p className="cp-empty">No results. Try another search.</p> : options.map((item, idx) => <button type="button" role="option" aria-selected={active===idx} id={`cp-option-${item.id.replace(/[^a-zA-Z0-9-]/g,'-')}`} key={item.id} className={`cp-result ${active===idx?'selected':''}`} onMouseEnter={() => setActive(idx)} onClick={() => execute(item)}><span className="cp-result-icon">{item.kind==='create-task'?<ListPlus size={17}/>:item.kind==='create-note'?<FilePlus2 size={17}/>:<Command size={17}/>}</span><span className="cp-result-text"><strong>{item.title}</strong><small>{item.subtitle}</small></span><ArrowRight size={15}/></button>)}

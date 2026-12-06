@@ -405,22 +405,6 @@ function SettingsPage({
           />
         </Row>
 
-        <Row title="Show stats cards" description="Kartu statistik di Dashboard.">
-          <Toggle
-            checked={prefs.showStats}
-            onChange={(value) => updateSetting("showStats", value)}
-            label="Show stats cards"
-          />
-        </Row>
-
-        <Row title="Show quick access" description="Panel Quick Access di Dashboard.">
-          <Toggle
-            checked={prefs.showQuickAccess}
-            onChange={(value) => updateSetting("showQuickAccess", value)}
-            label="Show quick access"
-          />
-        </Row>
-
         <Row title="Keyboard shortcuts" description="Pindah halaman dengan Alt + angka.">
           <Toggle
             checked={prefs.shortcuts}
@@ -429,6 +413,8 @@ function SettingsPage({
           />
         </Row>
       </Section>
+
+      <section className="panel settings-section"><h3>Dashboard widgets</h3><p>Widget visibility, order and configuration are managed on the Overview page via Customize widgets.</p></section>
 
       {/* QUICK TOOLS */}
       <Section

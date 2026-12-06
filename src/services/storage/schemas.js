@@ -60,3 +60,15 @@ export function normActivity(x) {
   if (!isStr(x.at) || Number.isNaN(Date.parse(x.at))) return null;
   return { id: x.id, domain: x.domain, action: x.action, referenceId: x.referenceId, title: x.title, at: x.at, project: isStr(x.project) ? x.project : "" };
 }
+
+// Widget configuration is validated for backup and backend migration.
+export function normWidget(value) {
+  if (!isObj(value) || value.id !== "dashboard") return null;
+  const ids = ["welcome", "stats", "tasks", "agenda", "quick"];
+  const order = [...new Set(Array.isArray(value.order) ? value.order.filter(id => ids.includes(id)) : [])];
+  const limit = (n, fallback) => Number.isInteger(n) && n >= 1 && n <= 20 ? n : fallback;
+  return { id: "dashboard", order: [...order, ...ids.filter(id => !order.includes(id))],
+    enabled: Object.fromEntries(ids.map(id => [id, value.enabled?.[id] !== false])),
+    config: { tasks: { limit: limit(value.config?.tasks?.limit, 5), showCompleted: value.config?.tasks?.showCompleted !== false },
+    agenda: { limit: limit(value.config?.agenda?.limit, 5) }, quick: { showAI: value.config?.quick?.showAI !== false } } };
+}

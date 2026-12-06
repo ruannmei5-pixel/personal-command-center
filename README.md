@@ -1,28 +1,15 @@
-# CCFS Phase 2.6 — Widget Manager + DevTools CFS
+# CCFS Phase 2.6 — Widget Manager UI hotfix
 
-## Requirements
-Previously installed CCFS Phase 2.1 through 2.5. Works with the repository layout checked on Dec 6, 2026.
+Fixes: the Widget Manager used to increase the Dashboard header's height, pushing all widgets below the visible page. It is now a fixed, scrollable panel with a backdrop.
 
-## Install on Windows
-1. Export a backup of important CCFS data and commit the project (recommended).
-2. Extract this zip, open PowerShell inside the extracted `ccfs-phase2-6` folder.
-3. Run: `py scripts/install.py "D:\Projects\Command Center\command-center"` (replace the path with your real CCFS project path).
-4. From your CCFS folder run `npm test`, `npm run lint`, `npm run build`, then `npm run dev`.
-5. In Overview, click **Customize widgets**. Toggle, move, configure, reset, then refresh.
-6. Press **Ctrl + K** for **DevTools CFS** (CCFS's own Command Palette).
+This hotfix also makes widget controls explicit and displays immediate feedback. Actual persistence still relies on the app's repository layer; verify by refreshing after a change.
 
-## What changes
-- `DashboardPage.jsx` replaced with widget-aware dashboard. Previous version backed up with `.pre-phase26.bak`.
-- Widget Manager and model added under `src/features/dashboard/`.
-- `widgets` collection added to existing repository layer; saved locally as `cc-widgets` (LocalStorage backend) or in IndexedDB version 2.
-- `AppShell.jsx` wires the widgets repository and mounts the existing Command Palette (previously absent).
-- `vite.config.js` disables Vite DevTools (`devtools: false`) to prevent shortcut conflicts.
-- Palette label changes to **DevTools CFS**.
-- Old widget switches in Settings removed to avoid competing state; widget controls now live in Overview.
+## Install (Windows)
 
-## Important notes
-- The Vite overlay is a development-only feature; disabling it does **not** remove CCFS functionality.
-- Browsers / extensions may still reserve `Ctrl + K`; there is also a visible launcher at the bottom right.
-- `cc-widgets` is added to the legacy local backup key list, but a LocalStorage-only backup does not export data held solely in IndexedDB. Verify your chosen backend before relying on backup.
-- No existing task, note, activity, or calendar records are intentionally modified by the installer.
-- This package does not include a Playwright end-to-end test. Verify UI in a browser after install.
+1. Export/backup your CCFS user data.
+2. Open PowerShell in the extracted ZIP directory.
+3. Run: `py scripts/install.py "D:\Projects\Command Center\command-center"` (adjust the path).
+4. From the project directory, run `npm test`, `npm run build`, then `npm run dev`.
+5. Refresh the browser. Open Customize widgets, turn off Task statistics, close the dialog, then refresh again.
+
+Only WidgetManager.jsx and widget-manager.css are overwritten. Previous versions are saved as `.before-widget-fix.bak` files.

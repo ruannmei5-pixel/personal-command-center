@@ -13,6 +13,7 @@ import NotesPage from "../features/notes/NotesPage.jsx";
 import ComingSoon from "../features/placeholder/ComingSoon.jsx";
 import ActivityTracker from "../features/activity-center/ActivityTracker.jsx";
 import ActivityPage from "../features/activity-center/ActivityPage.jsx";
+import CommandPalette from "../features/command-palette/CommandPalette.jsx";
 
 import { NAV_ITEMS } from "./navigation.js";
 import { routeForShortcut } from "./routes.js";
@@ -166,7 +167,7 @@ export default function AppShell({ startup }) {
   function renderPage() {
     switch (route.id) {
       case "Overview":
-        return <DashboardPage tasks={tasks} setTasks={setTasks} events={events} setActive={navigate} settings={prefs} />;
+        return <DashboardPage tasks={tasks} setTasks={setTasks} events={events} setActive={navigate} settings={prefs} widgets={data.widgets.items} setWidgets={data.widgets.setItems} />;
       case "Tasks":
         return <TasksPage tasks={tasks} setTasks={setTasks} defaultPriority={prefs.defaultPriority} />;
       case "Notes":
@@ -216,6 +217,7 @@ export default function AppShell({ startup }) {
   return (
     <div className="app-shell">
       <ActivityTracker data={data} />
+      <CommandPalette navigate={navigate} setTasks={setTasks} setNotes={setNotes} defaultPriority={prefs.defaultPriority} onToggleTheme={toggleTheme} dataReady={data.status === "ready"} />
       {menuOpen && <button className="mobile-overlay" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
 
       <Sidebar
