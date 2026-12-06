@@ -30,6 +30,7 @@ import { storageService } from "../services/storage/storageService.js";
 
 // Larger pages are loaded on demand.
 const CalendarPage = lazy(() => import("../features/calendar/CalendarPage.jsx"));
+const DeveloperToolsPage = lazy(() => import("../features/engineering/devtools/DeveloperToolsPage.jsx"));
 const QuickToolsPage = lazy(() => import("../QuickTools.jsx"));
 const SettingsPage = lazy(() => import("../Settings.jsx"));
 
@@ -186,6 +187,8 @@ export default function AppShell({ startup }) {
         return <TopologyPage />;
       case "Configuration Library":
         return <ConfigurationLibraryPage />;
+      case "Developer Tools":
+        return <DeveloperToolsPage />;
       case "Quick Tools":
         return <QuickToolsPage settings={prefs} />;
       case "Settings":

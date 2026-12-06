@@ -1,26 +1,36 @@
-# CCFS Phase 3.3 — Network Configuration Library
+# CCFS — Phase 3.4 Developer Tools
 
-This package adds a **Configuration Library** page to the Engineering section of the existing Command Center For Yours Self (CCFS) application.
+Adds a native Developer Tools page to Engineering, reusing the existing sidebar route and CCFS theme.
 
-## Included features
+## Included
 
-- 21 built-in educational RouterOS v6/v7 examples for bridge, VLAN, DHCP, NAT, firewall, static routing, OSPF, BGP, VRRP, VPN and troubleshooting
-- Search by title, code content, category and tags, plus filters for firmware version, source and tags
-- Copy command blocks to clipboard (manual copying only)
-- Create, edit, duplicate and delete personal configuration entries
-- Entries persist to `configs` repository using the app's selected LocalStorage/IndexedDB backend
-- User entries participate in the LocalStorage JSON backup mechanism; built-ins stay separate and read-only
-- Responsive light/dark layout, informative empty/error states
-- No device connection, SSH, Telnet, or automatic execution
+- JSON formatter and validator
+- Base64 UTF-8 encoder/decoder
+- URL component encoder/decoder
+- JWT header/payload decoder (**no signature verification**)
+- Regex tester (conservative length and pattern limits; not an execution sandbox)
+- Safe, lightweight Markdown editor/preview with `.md` export (temporary content; use Knowledge Base to save notes)
+- SHA-256, SHA-384, SHA-512 generator using Web Crypto
+- Timestamp converter: seconds, milliseconds, ISO date, local time
+- Color picker and HEX/RGB conversion
+- Unit converter for length, mass, temperature, data, bandwidth, and time
 
-## Install (Windows)
+All calculations run locally. JWT and text inputs are **not uploaded**. Nothing is automatically persisted. Native browser clipboard permission may be required for Copy. The existing Notes preview is reused; no Markdown HTML is executed.
 
-1. Back up your project and export your CCFS user data. Stop Vite (`Ctrl + C`).
-2. Extract this ZIP and open PowerShell in the extracted `ccfs-phase3-3` folder.
-3. Run:
+## Install on Windows
+
+1. Stop Vite (`Ctrl+C`). Export a CCFS backup first.
+2. Extract this ZIP.
+3. Open PowerShell inside the extracted `ccfs-phase3-4` folder.
+4. Run:
 
 ```powershell
 py scripts/install.py "D:\Projects\Command Center\command-center"
+```
+
+Use your actual path. The installer copies ONLY the new Developer Tools files and adds a lazy import + route case to `src/app/AppShell.jsx`. Original files receive `.pre-phase34.bak` backups (once). Re-running is safe.
+
+```powershell
 cd "D:\Projects\Command Center\command-center"
 npm test
 npm run lint
@@ -28,36 +38,20 @@ npm run build
 npm run dev
 ```
 
-4. Open `http://localhost:5173/#/configuration-library` or click **Configuration Library** under Engineering.
+Then open `http://localhost:5173/#/developer-tools` or click **Engineering → Developer Tools**.
 
-The installer adds `configs` to `src/services/storage/collections.js`, exports its schema in `schemas.js`, adds `cc-configs` to the backup list, bumps the IndexedDB database version to at least 4, and registers the React page in `AppShell.jsx`. Existing data is not erased. It creates `.pre-phase33.bak` copies of modified app files.
+## Verification checklist
 
-## Important scope notes
+- Developer Tools opens from sidebar and `Ctrl+K` global search.
+- Click JSON Formatter, enter invalid JSON, then correct it.
+- Base64 round-trip Unicode / emoji.
+- JWT displays disclaimer **not verified**.
+- Regex Tester rejects risky nested quantifiers and limits text size.
+- Hash SHA-256 of `abc` = `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`.
+- Unit Converter: 1 km = 1000 m; 32 °F = 0 °C.
+- Markdown editor preview escapes HTML, exports `.md`.
+- Switch dark/light, open Quick Tools and Topology Designer to check regressions.
 
-- These snippets are *educational references*, not guaranteed production-ready or complete router configurations. RouterOS v7 and v6 differ, and v7 minor releases sometimes change routing menus. Review official MikroTik docs and your exact device/version before using in your own lab or managed network.
-- Never store router credentials, private keys or access tokens in the library. Snippets are saved as plain text locally, which is not secret storage.
-- The built-in snippets are authored CCFS examples. The library does not fetch executable commands from the internet.
-- This phase does not connect to routers. It will **never automatically execute** saved configurations.
-- The existing app's LocalStorage backup flow does not necessarily include data stored exclusively in IndexedDB: if you use IndexedDB backend, also preserve database data or export user entries through an appropriate storage-aware backup strategy (future maintenance work).
+## Boundaries
 
-## Files
-
-```
-src/features/engineering/config-library/
-  ConfigurationLibraryPage.jsx
-  configuration-library.css
-  configModel.js
-  builtins.js
-  __tests__/configModel.test.js
-scripts/install.py
-```
-
-## Tests
-
-Run the standalone model test without dependencies:
-
-```bash
-node --test src/features/engineering/config-library/__tests__/configModel.test.js
-```
-
-Then run the full CCFS tests and build in your project.
+This is not a complete Markdown renderer or JWT verifier. Regex guard is not mathematically guaranteed to eliminate all catastrophic backtracking. Hashing text with SHA-256 is not a password storage solution. This package does not send commands to devices or connect to external servers.
