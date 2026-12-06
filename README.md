@@ -1,72 +1,47 @@
-# CCFS Phase 5.4.8 — Productivity Dashboard (Safe Add-On)
+# CCFS Phase 5.4.9 — Weekly Review & Productivity Reports
 
-## Cakupan
+Paket ini hanya mengintegrasikan komponen tambahan di Task Insights 5.4.8.
+Tidak ada perubahan pada AppShell, AIAssistantUnifiedPage, backend, konfigurasi provider, PostgreSQL, atau data Tasks.
 
-- Menambahkan **Productivity Dashboard** lipat di dalam panel **Task Insights** yang sudah terpasang.
-- Grafik progres berbentuk batang untuk selesai, berjalan, tugas lain yang belum selesai.
-- Deadline aktif: terlambat, 7 hari ke depan, setelah 7 hari, dan belum memiliki deadline.
-- Progress per project (maksimal 5 project, prioritas berdasarkan jumlah tugas aktif).
-- Maksimal tiga rekomendasi **berbasis aturan sederhana**. Tidak mengarang data tren riwayat.
-- Read-only, **tidak** mengubah Tasks, backend, PostgreSQL, API, atau konfigurasi penyedia AI.
-- Komponen ini **tidak membuat panggilan jaringan**. Tombol persetujuan AI lama tetap berada di Task Insights.
+## Instalasi — Windows PowerShell
 
-## Instalasi Windows
+1. Ekstrak SELURUH ZIP (termasuk folder `payload`).
+2. Buka PowerShell dari folder hasil ekstrak `ccfs-phase5-4-9-weekly-safe`.
+3. Periksa terlebih dulu:
 
-1. Extract ZIP sepenuhnya dan buka PowerShell di folder `ccfs-phase5-4-8-safe`.
-2. Preflight (tanpa mengubah apa pun):
+   py .\install.py "D:\Projects\Command Center\command-center" --check
 
-   `py .\install.py "D:\Projects\Command Center\command-center" --check`
+4. HANYA jika `CHECK OK`, pasang:
 
-3. **Hanya jika CHECK OK** jalankan:
+   py .\install.py "D:\Projects\Command Center\command-center"
 
-   `py .\install.py "D:\Projects\Command Center\command-center"`
+5. Jalankan pengujian dari folder proyek CCFS:
 
-4. Verifikasi:
-
-   ```powershell
-   cd "D:\Projects\Command Center\command-center"
-   node --test checks/ai.productivity-dashboard.spec.mjs
+   node --test checks/ai.weekly-review.spec.mjs
    npm run build
    npm run lint
-   ```
 
-5. Buka AI Assistant, klik **Task Insights**, lalu expand **Productivity Dashboard** di bawah metrik.
+6. Buka AI Assistant > Task Insights > Weekly Review & Reports.
 
-## Integrasi sengaja minimal
+## Fitur
 
-Hanya satu file lama yang dipatch:
+- Pilih minggu berjalan atau 1–4 minggu ke belakang (Senin–Minggu).
+- Lihat snapshot status tugas, deadline, dependensi, dan project.
+- Statistik aktivitas hanya memakai entri `history.action` Created / Completed bertanggal valid.
+- Export Markdown lewat browser, tanpa upload data.
+- Tombol opsional menyiapkan prompt review AI, **setelah** memeriksa `Knowledge Access > Tasks & Projects` dan meminta konfirmasi. Prompt tidak dikirim hingga pengguna menekan Send.
+- Tidak ada penulisan data Tasks, tidak ada database migration, tidak ada pengiriman otomatis.
 
-`src/features/ai/components/TaskInsightsPanel.jsx`
+## Penting: batasan interpretasi
 
-Dua penambahan di file tersebut: import komponen baru dan JSX mount. Tidak ada perubahan pada:
+Saat memilih minggu lalu, total selesai/aktif, project, dan tenggat tetap merupakan **snapshot saat laporan dibuat**, BUKAN kondisi pada minggu lalu. Aktivitas Created dan Completed berasal dari history yang masih tersedia, yang bisa tidak lengkap (misalnya hasil impor, riwayat terpotong atau data dihapus). Karena itu perhitungan tindakan bukan audit lengkap.
 
-- `src/features/ai/AIAssistantUnifiedPage.jsx`
-- `src/app/AppShell.jsx`
-- modul Chat History, Provider, Knowledge Access, Smart Context, Mermaid, Topology Zoom, atau Task Import
-- backend, migrasi database, kredensial, atau data pengguna
+## Kompatibilitas dan pemulihan
 
-File baru:
+Installer memasang hanya `src/features/ai/components/TaskInsightsPanel.jsx` dan 4 file baru.
+Pemeriksaan sengaja mengharuskan import dan mount `ProductivityDashboard` dari 5.4.8 identik dengan bentuk installer 5.4.8. Jika kode lokal berbeda, installer menolak perubahan. **Jangan hapus pemeriksaan atau memaksa pasang.**
 
-- `src/features/ai/components/ProductivityDashboard.jsx`
-- `src/features/ai/productivityDashboard.mjs`
-- `src/features/ai/productivity-dashboard.css`
-- `checks/ai.productivity-dashboard.spec.mjs`
+Backup file lama otomatis berada di `.ccfs-backups/phase-549-<timestamp>/src/features/ai/components/TaskInsightsPanel.jsx`.
+Jika aplikasi perlu dikembalikan, hentikan server Vite, salin file backup tersebut ke lokasi aslinya, lalu hapus keempat file tambahan hanya jika benar-benar ditambahkan oleh paket ini (pastikan tidak dipakai fase lain). Data Tasks tidak perlu dipulihkan karena tidak disentuh.
 
-Installer **menolak** versi Task Insights berbeda (tidak menggunakan matching `</aside>` yang bermasalah pada V1–V3). Jika `INSTALL BLOCKED`, jangan memaksa atau menghapus pemeriksaan. Laporkan lognya agar patch bisa disesuaikan dengan kode lokal.
-
-## Keamanan dan backup
-
-- Preflight memvalidasi seluruh perubahan sebelum menulis.
-- Backup otomatis file lama yang berubah ke `.ccfs-backups/phase-548-*`.
-- Idempotent; tidak menggandakan import/render saat dijalankan kembali.
-- Menolak overwrite file baru yang sudah ada dan berbeda.
-- Rollback perubahan saat gagal menulis (backup yang sudah dibuat tetap ada).
-- Installer tidak mencadangkan data Tasks. Gunakan fitur export/backup data CCFS jika dibutuhkan.
-
-## Pengujian yang telah dilakukan pada paket
-
-- `node --test`: **12/12 PASS** (unit test fungsi ringkasan).
-- `smoke_test.py`: **PASS** (preflight, install, idempotence, backup, dan penolakan existing-file mismatch pada mock CCFS).
-- Parser TypeScript JSX untuk komponen baru: **0 parse diagnostics**.
-
-**Belum diuji**: `npm run build` dan `npm run lint` pada proyek Windows milik pengguna. Lakukan sendiri sesudah instalasi; jangan anggap sukses sebelum benar-benar berjalan.
+Installer dan unit test paket telah diuji pada fixture representatif dari tahap 5.4.8, **bukan** build lengkap pada proyek Windows pribadi. Selalu cek `--check`, lalu `npm run build`, `npm run lint`, dan fungsi-fungsi lama sebelum menandai selesai.

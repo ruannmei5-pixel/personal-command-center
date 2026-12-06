@@ -1,41 +1,40 @@
 import tempfile
 from pathlib import Path
 from subprocess import run
-from shutil import copy2
-from install import patch, plan, TARGET
-BASE=Path('/mnt/data/ccfs-ai-focus-repair-547d/payload')
-SRC=(BASE/TARGET).read_text(encoding='utf-8')
-assert 'ProductivityDashboard' not in SRC
-patched=patch(SRC)
-assert patched.count('import ProductivityDashboard') == 1
-assert patched.count('<ProductivityDashboard ') == 1
-assert patch(patched)==patched
-assert patch(SRC.replace('\n','\r\n')).count('\r\n')>0
-try:
-    patch(SRC.replace('        <p>Prioritas aktif:', '        <p>Different text'))
-except ValueError: pass
-else: raise AssertionError('missing anchors should reject')
-with tempfile.TemporaryDirectory() as temp:
-    project=Path(temp)/'ccfs'
-    (project/TARGET).parent.mkdir(parents=True)
-    (project/TARGET).write_text(SRC,encoding='utf-8')
-    for path in ['src/features/ai/taskInsights.mjs','src/app/AppShell.jsx','src/features/ai/AIAssistantUnifiedPage.jsx']:
-        p=project/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('fixture',encoding='utf-8')
-    (project/'package.json').write_text('{"name":"ccfs-test"}')
-    cmd=['python',str(Path(__file__).parent/'install.py'),str(project)]
-    a=run(cmd+['--check'],capture_output=True,text=True)
-    assert a.returncode==0,a.stderr
-    assert 'CHECK OK' in a.stdout
-    assert (project/TARGET).read_text()==SRC
-    b=run(cmd,capture_output=True,text=True)
-    assert b.returncode==0,b.stderr
-    assert (project/TARGET).read_text()==patched
-    c=run(cmd,capture_output=True,text=True)
-    assert c.returncode==0,c.stderr
-    assert 'Already installed' in c.stdout
+from importlib.util import spec_from_file_location, module_from_spec
+HERE=Path(__file__).parent
+spec=spec_from_file_location('phase549_install', HERE/'install.py')
+mod=module_from_spec(spec);spec.loader.exec_module(mod)
+prior=Path('/mnt/data/ccfs-phase5-4-8-safe')
+insights=Path('/mnt/data/ccfs-ai-focus-repair-547d/payload/src/features/ai/components/TaskInsightsPanel.jsx').read_text(encoding='utf-8')
+spec548=spec_from_file_location('phase548_install',prior/'install.py');m548=module_from_spec(spec548);spec548.loader.exec_module(m548)
+source=m548.patch(insights)
+assert '<ProductivityDashboard tasks={tasks} ready={ready} />' in source
+changed=mod.patch(source)
+assert changed.count('<WeeklyReviewPanel ')==1
+assert changed.count('import WeeklyReviewPanel')==1
+assert mod.patch(changed)==changed
+assert mod.patch(source.replace('\n','\r\n')).count('\r\n')>0
+for damaged in [source.replace('        <ProductivityDashboard tasks={tasks} ready={ready} />',''),source.replace('import ProductivityDashboard','import Different')]:
+    try: mod.patch(damaged)
+    except ValueError: pass
+    else: raise AssertionError('Must reject incompatible Task Insights')
+with tempfile.TemporaryDirectory() as d:
+    project=Path(d)/'ccfs'
+    for name in ['package.json','src/features/ai/productivityDashboard.mjs','src/features/ai/components/ProductivityDashboard.jsx','src/features/ai/AIAssistantUnifiedPage.jsx','src/app/AppShell.jsx']:
+        f=project/name; f.parent.mkdir(parents=True,exist_ok=True); f.write_text('fixture',encoding='utf-8')
+    target=project/mod.TARGET;target.parent.mkdir(parents=True,exist_ok=True);target.write_text(source,encoding='utf-8')
+    cmd=['python',str(HERE/'install.py'),str(project)]
+    x=run(cmd+['--check'],capture_output=True,text=True)
+    assert x.returncode==0,x.stderr
+    assert target.read_text(encoding='utf-8')==source
+    x=run(cmd,capture_output=True,text=True)
+    assert x.returncode==0,x.stderr
+    assert target.read_text(encoding='utf-8')==changed
     assert list((project/'.ccfs-backups').rglob('TaskInsightsPanel.jsx'))
-    js_file=project/'src/features/ai/components/ProductivityDashboard.jsx'
-    js_file.write_text('// modification')
-    d=run(cmd+['--check'],capture_output=True,text=True)
-    assert d.returncode!=0 and 'INSTALL BLOCKED' in d.stderr
-print('SMOKE TESTS PASSED')
+    x=run(cmd,capture_output=True,text=True)
+    assert x.returncode==0 and 'Already installed' in x.stdout,x.stdout+x.stderr
+    (project/'src/features/ai/weekly-review.css').write_text('edited',encoding='utf-8')
+    x=run(cmd+['--check'],capture_output=True,text=True)
+    assert x.returncode!=0 and 'INSTALL BLOCKED' in x.stderr
+print('SMOKE TESTS PASS')

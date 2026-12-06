@@ -3,6 +3,7 @@ import { Activity, ChevronDown, RefreshCw } from 'lucide-react';
 import { summarizeTasks, buildInsightsPrompt } from '../taskInsights.mjs';
 import '../task-insights.css';
 import ProductivityDashboard from './ProductivityDashboard.jsx'; // CCFS_PHASE_5_4_8_PRODUCTIVITY
+import WeeklyReviewPanel from './WeeklyReviewPanel.jsx'; // CCFS_PHASE_5_4_9_WEEKLY_REVIEW
 
 function dateHere() {
   const now = new Date();
@@ -42,6 +43,7 @@ export default function TaskInsightsPanel({tasks = [], ready = false, disabled =
           {[['Total',summary.total],['Selesai',summary.completed],['Aktif',summary.open],['Berjalan',summary.inProgress],['Terlambat',summary.overdue],['Deadline dekat',summary.upcoming],['Terblokir',summary.blocked],['Progres',`${summary.completionRate}%`]].map(([label,value])=><div key={label}><strong>{value}</strong><small>{label}</small></div>)}
         </div>
         <ProductivityDashboard tasks={tasks} ready={ready} />
+        <WeeklyReviewPanel tasks={tasks} ready={ready} disabled={disabled} currentPrompt={currentPrompt} hasApprovedContext={hasApprovedContext} onUsePrompt={onUsePrompt} />
         <p>Prioritas aktif: <strong>High {summary.priority.High}</strong> · Medium {summary.priority.Medium} · Low {summary.priority.Low}. {summary.missingDependencies>0&&<strong>{summary.missingDependencies} tugas punya dependensi yang hilang.</strong>}</p>
         <div className="ccfs-insights-list"><strong>Rekomendasi urutan perhatian</strong>{summary.suggestions.length===0?<p>Belum ada tugas aktif.</p>:<ol>{summary.suggestions.map(item=><li key={item.id}><strong>{item.title}</strong><small>{item.reason} · {item.priority}{item.deadline?` · ${item.deadline}`:''}</small></li>)}</ol>}</div>
         <button className="secondary-button" type="button" disabled={disabled||pending||!summary.total} onClick={prepare}><RefreshCw size={14}/> {pending?'Memeriksa izin…':'Tinjau & siapkan ringkasan untuk AI'}</button>
