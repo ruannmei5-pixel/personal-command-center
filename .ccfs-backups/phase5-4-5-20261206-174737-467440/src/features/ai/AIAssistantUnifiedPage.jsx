@@ -1,0 +1,204 @@
+// CCFS_PHASE_5_4_4 — source review and attachment receipts
+import { useEffect, useRef, useState } from 'react';
+import { Bot, Send, RefreshCw, ShieldCheck, Server, Cloud, Trash2, Plus, Pencil, History } from 'lucide-react';
+import AiMessageRenderer from './components/AiMessageRenderer.jsx';
+import KnowledgeAccessPanel from './KnowledgeAccessPanel.jsx';
+import ContextPicker from './ContextPicker.jsx';
+import { ContextReviewPanel, ContextSourceReceipt } from './components/ContextReviewPanel.jsx';
+import './context-viewer.css';
+import './ai-knowledge-unified.css';
+import './ai-assistant.css';
+import './ai-renderer.css';
+import './ai-history.css';
+
+const BASE = '/api/sync/ai';
+const intro = 'Halo! Saya CCFS AI Assistant. Riwayat percakapan disimpan di akunmu. Saya belum membaca Tasks, Notes atau konfigurasi CCFS secara otomatis.';
+async function api(path, options = {}) {
+  let response;
+  try {
+    response = await fetch(BASE + path, {
+      credentials: 'same-origin', cache: 'no-store',
+      headers: { 'X-CCFS-Client': '1', ...(options.body ? { 'Content-Type': 'application/json' } : {}) }, ...options,
+    });
+  } catch { throw new Error('Backend AI tidak dapat dihubungi. Pastikan backend CCFS aktif di port 4320.'); }
+  let body;
+  try { body = await response.json(); } catch { throw new Error('Server AI tidak mengembalikan JSON valid.'); }
+  if (!response.ok) {
+    const err = new Error(response.status === 401 ? 'Login melalui tombol Account terlebih dahulu.' : body.error || `HTTP ${response.status}`);
+    err.status = response.status; throw err;
+  }
+  return body;
+}
+const makeTitle = content => content.replace(/\s+/g, ' ').trim().slice(0, 65) || 'New conversation';
+const isConfigured = (providers, id) => providers.some(p => p.id === id && p.configured);
+
+export default function AIAssistantUnifiedPage() {
+  const [providers, setProviders] = useState([]);
+  const [provider, setProvider] = useState('openrouter');
+  const [sessions, setSessions] = useState([]);
+  const [current, setCurrent] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [contextApproval, setContextApproval] = useState(null);
+  const [contextReceipts, setContextReceipts] = useState({});
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const bottom = useRef(null);
+  const activeId = current?.id;
+
+  async function refreshProviders() {
+    const result = await api('/providers');
+    setProviders(result.providers ?? []);
+    setProvider(p => isConfigured(result.providers ?? [], p) ? p : result.providers?.find(x => x.configured)?.id ?? 'openrouter');
+  }
+  async function refreshList() {
+    const result = await api('/conversations');
+    setSessions(result.conversations ?? []);
+  }
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const [p, s] = await Promise.all([api('/providers'), api('/conversations')]);
+        if (!live) return;
+        setProviders(p.providers ?? []);
+        setProvider(p.providers?.find(x => x.configured)?.id ?? 'openrouter');
+        setSessions(s.conversations ?? []);
+      } catch(e) { if (live) setError(e.message); }
+      finally { if (live) setLoading(false); }
+    })();
+    return () => { live = false; };
+  }, []);
+  useEffect(() => { bottom.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [messages, busy]);
+
+  async function openSession(id) {
+    if (busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const { conversation } = await api(`/conversations/${id}`);
+      setCurrent(conversation);
+      setMessages(conversation.messages ?? []);
+      setProvider(conversation.provider);
+      setInput(''); setContextApproval(null); setContextReceipts({});
+    } catch(e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+  function newChat() {
+    if (busy) return;
+    setCurrent(null); setMessages([]); setInput(''); setContextApproval(null); setContextReceipts({}); setError(''); setNotice('');
+  }
+  async function storeSession(session, nextMessages, nextTitle, nextProvider) {
+    const { conversation } = await api(`/conversations/${session.id}`, {
+      method: 'PUT', body: JSON.stringify({
+        revision: Number(session.revision), title: nextTitle, provider: nextProvider, messages: nextMessages,
+      }),
+    });
+    setCurrent(conversation);
+    setSessions(old => [conversation, ...old.filter(s => s.id !== conversation.id)]);
+    return conversation;
+  }
+  async function send(event) {
+    event.preventDefault();
+    const content = input.trim();
+    if (busy || !content) return;
+    if (!isConfigured(providers, provider)) { setError('Provider ini belum dikonfigurasi. Periksa API key di backend/.env lalu klik Refresh status.'); return; }
+    if (messages.length >= 98) { setError('Percakapan mencapai batas 100 pesan. Buat chat baru untuk melanjutkan.'); return; }
+    setBusy(true); setError(''); setNotice('');
+    const userMessage = { role: 'user', content };
+    const draft = [...messages, userMessage];
+    setMessages(draft); setInput('');
+    try {
+      let session = current;
+      if (!session) {
+        const created = await api('/conversations', { method: 'POST', body: JSON.stringify({ provider }) });
+        session = created.conversation;
+        setCurrent(session);
+        setSessions(old => [session, ...old]);
+      }
+      // Persist the user message before calling an external provider, so a provider error cannot lose it.
+      const title = session.title === 'New conversation' ? makeTitle(content) : session.title;
+      session = await storeSession(session, draft, title, provider);
+      const recent = draft.slice(-12);
+      const approvedContext = contextApproval?.query === content && contextApproval.items?.length > 0
+        ? { consent: true, items: contextApproval.items } : undefined;
+      const answer = await api('/chat', { method: 'POST', body: JSON.stringify({ provider, messages: recent, ...(approvedContext ? { context: approvedContext } : {}) }) });
+      setContextApproval(null);
+      const finished = [...draft, { role: 'assistant', content: answer.text }];
+      setContextReceipts(prev => ({ ...prev, [finished.length - 1]: answer.contextSources ?? [] }));
+      setMessages(finished);
+      await storeSession(session, finished, title, provider);
+    } catch(e) {
+      setError(`${e.message} Jika penyimpanan gagal atau sesi berubah di browser lain, buka ulang percakapan sebelum mengirim kembali.`);
+      // Keep the on-screen draft. Existing user message is saved when server accepted the first PUT.
+    } finally { setBusy(false); }
+  }
+  async function renameSession(session) {
+    if (busy) return;
+    const proposed = window.prompt('Judul percakapan:', session.title);
+    if (proposed == null || !proposed.trim()) return;
+    setBusy(true); setError('');
+    try {
+      const full = current?.id === session.id ? current : (await api(`/conversations/${session.id}`)).conversation;
+      const updated = (await api(`/conversations/${session.id}`, { method: 'PUT', body: JSON.stringify({ revision: Number(full.revision), title: proposed.trim().slice(0,100), provider: full.provider, messages: full.messages ?? [] }) })).conversation;
+      setSessions(old => [updated, ...old.filter(s => s.id !== updated.id)]);
+      if (current?.id === updated.id) setCurrent(updated);
+    } catch(e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+  async function deleteSession(session) {
+    if (busy || !window.confirm(`Hapus percakapan “${session.title}” secara permanen dari akun?`)) return;
+    setBusy(true); setError('');
+    try {
+      await api(`/conversations/${session.id}`, { method: 'DELETE' });
+      setSessions(s => s.filter(x => x.id !== session.id));
+      if (current?.id === session.id) { setCurrent(null); setMessages([]); setInput(''); setContextReceipts({}); }
+      setNotice('Percakapan berhasil dihapus.');
+    } catch(e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+  async function changeProvider(id) {
+    if (busy) return;
+    if (messages.length && current && id !== provider) {
+      setError('Untuk mengganti provider, buat New chat. Riwayat lama tetap tersimpan.');
+      return;
+    }
+    setProvider(id); setError('');
+  }
+  const selected = providers.find(p => p.id === provider);
+  return <main className="page-content ccfs-ai-page ccfs-ai-history-page">
+    <div className="page-title"><span className="eyebrow">PHASE 5.4.1 · HISTORY & KNOWLEDGE ACCESS</span><h1>AI Assistant</h1><p>Riwayat percakapan tersimpan di akun CCFS. Informasi Tasks dan Notes tidak dibagikan otomatis.</p></div>
+    <section className="panel ccfs-knowledge-unified" aria-label="AI Knowledge Access settings">
+      <KnowledgeAccessPanel />
+    </section>
+    <div className="ccfs-ai-history-layout">
+      <aside className="panel ccfs-ai-sessions" aria-label="Saved conversations">
+        <div className="ccfs-ai-session-top"><strong><History size={17}/> Chat history</strong><button type="button" className="secondary-button" disabled={busy} onClick={newChat}><Plus size={15}/> New</button></div>
+        {loading ? <p className="ccfs-ai-session-empty">Memuat riwayat…</p> : sessions.length === 0 ? <p className="ccfs-ai-session-empty">Belum ada percakapan tersimpan.</p> : <div className="ccfs-ai-session-list">
+          {sessions.map(s => <div className={`ccfs-ai-session ${activeId === s.id ? 'is-active' : ''}`} key={s.id}>
+            <button type="button" className="ccfs-ai-session-open" disabled={busy} onClick={() => openSession(s.id)} title={s.title}><strong>{s.title}</strong><small>{new Date(s.updated_at).toLocaleString('id-ID')}</small></button>
+            <button type="button" className="ccfs-ai-session-action" aria-label={`Rename ${s.title}`} title="Rename" disabled={busy} onClick={() => renameSession(s)}><Pencil size={13}/></button>
+            <button type="button" className="ccfs-ai-session-action" aria-label={`Delete ${s.title}`} title="Delete" disabled={busy} onClick={() => deleteSession(s)}><Trash2 size={13}/></button>
+          </div>)}
+        </div>}
+        <p className="ccfs-ai-session-empty">Maksimal 50 chat per akun dan 100 pesan per chat. Chat tersinkron lewat backend akun.</p>
+      </aside>
+      <section className="panel ccfs-ai-main" aria-label="AI conversation">
+        <div className="ccfs-ai-toolbar"><div className="ccfs-ai-toolbar-title"><Bot size={21}/><div><strong>{current?.title || 'New conversation'}</strong><small>{current ? 'Saved to your CCFS account' : 'Chat baru · tersimpan setelah pesan pertama'}</small></div></div><button type="button" className="secondary-button" onClick={newChat} disabled={busy}><Plus size={15}/> New chat</button></div>
+        <div className="ccfs-ai-messages" aria-live="polite">
+          {!messages.length && <div className="ccfs-ai-message assistant"><div className="ccfs-ai-avatar"><Bot size={16}/></div><div className="ccfs-ai-bubble"><div className="ccfs-ai-role">CCFS Assistant</div><p>{intro}</p></div></div>}
+          {messages.map((message, i) => <div className={`ccfs-ai-message ${message.role}`} key={i}><div className="ccfs-ai-avatar">{message.role === 'assistant' ? <Bot size={16}/> : 'You'}</div><div className="ccfs-ai-bubble"><div className="ccfs-ai-role">{message.role === 'assistant' ? 'CCFS Assistant' : 'You'}</div>{message.role === 'assistant' ? <><AiMessageRenderer content={message.content}/><ContextSourceReceipt sources={contextReceipts[i]}/></> : <p>{message.content}</p>}</div></div>)}
+          {busy && <div className="ccfs-ai-wait" role="status">Memproses…</div>}
+          <div ref={bottom}/>
+        </div>
+        {error && <div className="ccfs-ai-error" role="alert">{error}</div>}
+        {notice && <div className="ccfs-ai-notice" role="status">{notice}</div>}
+        <ContextPicker query={input} disabled={busy || loading} approval={contextApproval} onApprove={setContextApproval} />
+        <ContextReviewPanel approval={contextApproval} query={input} onChange={setContextApproval} provider={provider} />
+        <form className="ccfs-ai-compose" onSubmit={send}><textarea aria-label="AI prompt" rows={2} maxLength={4000} value={input} onChange={e => { setInput(e.target.value); setContextApproval(null); }} disabled={busy || loading} placeholder="Tulis pesan untuk AI di sini…"/><button type="submit" className="primary-button" disabled={busy || loading || !input.trim()}><Send size={16}/> Send</button></form>
+      </section>
+      <aside className="panel ccfs-ai-side"><div className="ccfs-ai-side-heading"><Server size={18}/><h2>AI Provider</h2></div><label htmlFor="ccfs-ai-provider-history">Choose provider</label><select id="ccfs-ai-provider-history" value={provider} onChange={e => changeProvider(e.target.value)} disabled={busy || loading}>{providers.length ? providers.map(p => <option key={p.id} value={p.id}>{p.label}{p.configured ? '' : ' · not configured'}</option>) : <option value="openrouter">Not connected</option>}</select><div className="ccfs-ai-provider-status"><span>{provider === 'ollama' ? <Server size={16}/> : <Cloud size={16}/>} {selected?.model || 'No model'}</span><strong>{selected?.configured ? 'Configured' : 'Unavailable'}</strong></div><button type="button" className="secondary-button" disabled={busy || loading} onClick={() => refreshProviders().catch(e => setError(e.message))}><RefreshCw size={15}/> Refresh status</button><div className="ccfs-ai-privacy"><ShieldCheck size={19}/><div><strong>Privacy controls</strong><p>Hanya isi chat yang dikirim ke provider terpilih. Percakapan tersimpan pada backend akun CCFS dan dapat dihapus melalui History.</p><p>Cloud provider memproses pesan yang kamu kirim. Tasks, Notes, dan Knowledge Base belum dikirim sebagai konteks otomatis.</p></div></div></aside>
+    </div>
+  </main>;
+}

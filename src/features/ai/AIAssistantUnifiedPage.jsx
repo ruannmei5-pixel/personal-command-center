@@ -1,9 +1,12 @@
+// CCFS_PHASE_5_4_5 — opt-in, draft-only AI task planning.
 // CCFS_PHASE_5_4_4 — source review and attachment receipts
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Send, RefreshCw, ShieldCheck, Server, Cloud, Trash2, Plus, Pencil, History } from 'lucide-react';
 import AiMessageRenderer from './components/AiMessageRenderer.jsx';
 import KnowledgeAccessPanel from './KnowledgeAccessPanel.jsx';
 import ContextPicker from './ContextPicker.jsx';
+import TaskPlanningPanel from './components/TaskPlanningPanel.jsx';
+import './task-planning.css';
 import { ContextReviewPanel, ContextSourceReceipt } from './components/ContextReviewPanel.jsx';
 import './context-viewer.css';
 import './ai-knowledge-unified.css';
@@ -196,6 +199,7 @@ export default function AIAssistantUnifiedPage() {
         {notice && <div className="ccfs-ai-notice" role="status">{notice}</div>}
         <ContextPicker query={input} disabled={busy || loading} approval={contextApproval} onApprove={setContextApproval} />
         <ContextReviewPanel approval={contextApproval} query={input} onChange={setContextApproval} provider={provider} />
+        <TaskPlanningPanel disabled={busy || loading} currentPrompt={input} hasApprovedContext={Boolean(contextApproval?.items?.length)} onUsePrompt={prompt => { setInput(prompt); setContextApproval(null); }} />
         <form className="ccfs-ai-compose" onSubmit={send}><textarea aria-label="AI prompt" rows={2} maxLength={4000} value={input} onChange={e => { setInput(e.target.value); setContextApproval(null); }} disabled={busy || loading} placeholder="Tulis pesan untuk AI di sini…"/><button type="submit" className="primary-button" disabled={busy || loading || !input.trim()}><Send size={16}/> Send</button></form>
       </section>
       <aside className="panel ccfs-ai-side"><div className="ccfs-ai-side-heading"><Server size={18}/><h2>AI Provider</h2></div><label htmlFor="ccfs-ai-provider-history">Choose provider</label><select id="ccfs-ai-provider-history" value={provider} onChange={e => changeProvider(e.target.value)} disabled={busy || loading}>{providers.length ? providers.map(p => <option key={p.id} value={p.id}>{p.label}{p.configured ? '' : ' · not configured'}</option>) : <option value="openrouter">Not connected</option>}</select><div className="ccfs-ai-provider-status"><span>{provider === 'ollama' ? <Server size={16}/> : <Cloud size={16}/>} {selected?.model || 'No model'}</span><strong>{selected?.configured ? 'Configured' : 'Unavailable'}</strong></div><button type="button" className="secondary-button" disabled={busy || loading} onClick={() => refreshProviders().catch(e => setError(e.message))}><RefreshCw size={15}/> Refresh status</button><div className="ccfs-ai-privacy"><ShieldCheck size={19}/><div><strong>Privacy controls</strong><p>Hanya isi chat yang dikirim ke provider terpilih. Percakapan tersimpan pada backend akun CCFS dan dapat dihapus melalui History.</p><p>Cloud provider memproses pesan yang kamu kirim. Tasks, Notes, dan Knowledge Base belum dikirim sebagai konteks otomatis.</p></div></div></aside>
