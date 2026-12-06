@@ -1,379 +1,90 @@
-import { useState } from "react";
-import {
-  Plus,
-  Trash2,
-  Pencil,
-  Save,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
-import { confirmDelete } from "../../settingsConfig.js";
-import { EVENT_TYPES, WEEKDAYS, typeColor, toDateKey, byTime } from "./calendarUtils.js";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, Bell, X } from 'lucide-react';
+import { EVENT_TYPES, typeColor } from './calendarUtils.js';
+import { dateKey, parseDay, addDays, startOfWeek, monthGrid, itemsForRange } from './calendarModel.js';
+import './advanced-calendar.css';
 
-function CalendarPage({ events, setEvents, tasks, weekStart = 1 }) {
-  const today = new Date();
-  const todayKey = toDateKey(today);
-
-  const [viewDate, setViewDate] = useState(
-    new Date(today.getFullYear(), today.getMonth(), 1)
-  );
-  const [selected, setSelected] = useState(todayKey);
-  const [title, setTitle] = useState("");
-  const [time, setTime] = useState("");
-  const [type, setType] = useState("Work");
-  const [editingId, setEditingId] = useState(null);
-
-  const year = viewDate.getFullYear();
-  const month = viewDate.getMonth();
-  const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-
-  // Susun sel kalender (minggu dimulai hari Senin)
-  const offset = (new Date(year, month, 1).getDay() - weekStart + 7) % 7;
-
-  const weekdayLabels =
-    weekStart === 0 ? [WEEKDAYS[6], ...WEEKDAYS.slice(0, 6)] : WEEKDAYS;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const cells = [];
-
-  for (let i = 0; i < offset; i++) cells.push(null);
-  for (let day = 1; day <= daysInMonth; day++) {
-    cells.push(toDateKey(new Date(year, month, day)));
-  }
-  while (cells.length % 7 !== 0) cells.push(null);
-
-  // Kelompokkan event dan deadline tugas per tanggal
-  const eventsByDate = {};
-  events.forEach((event) => {
-    (eventsByDate[event.date] ||= []).push(event);
-  });
-
-  const deadlinesByDate = {};
-  tasks.forEach((task) => {
-    if (task.deadline && !task.done) {
-      (deadlinesByDate[task.deadline] ||= []).push(task);
-    }
-  });
-
-  const selectedEvents = (eventsByDate[selected] || [])
-    .slice()
-    .sort(byTime);
-  const selectedDeadlines = deadlinesByDate[selected] || [];
-
-  const monthEventCount = events.filter((event) =>
-    event.date.startsWith(monthPrefix)
-  ).length;
-
-  const monthDeadlineCount = tasks.filter(
-    (task) =>
-      !task.done && task.deadline && task.deadline.startsWith(monthPrefix)
-  ).length;
-
-  const todayEventCount = (eventsByDate[todayKey] || []).length;
-
-  const monthLabel = viewDate.toLocaleDateString("id-ID", {
-    month: "long",
-    year: "numeric",
-  });
-
-  const selectedLabel = new Date(
-    `${selected}T00:00:00`
-  ).toLocaleDateString("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-
-  function changeMonth(delta) {
-    setViewDate(new Date(year, month + delta, 1));
-  }
-
-  function goToday() {
-    setViewDate(new Date(today.getFullYear(), today.getMonth(), 1));
-    setSelected(todayKey);
-  }
-
-  function resetForm() {
-    setTitle("");
-    setTime("");
-    setType("Work");
-    setEditingId(null);
-  }
-
-  function saveEvent(event) {
-    event.preventDefault();
-
-    if (!title.trim()) return;
-
-    if (editingId) {
-      setEvents((previous) =>
-        previous.map((item) =>
-          item.id === editingId
-            ? { ...item, title: title.trim(), time, type, date: selected }
-            : item
-        )
-      );
-    } else {
-      setEvents((previous) => [
-        {
-          id: crypto.randomUUID(),
-          title: title.trim(),
-          date: selected,
-          time,
-          type,
-        },
-        ...previous,
-      ]);
-    }
-
-    resetForm();
-  }
-
-  function editEvent(item) {
-    setTitle(item.title);
-    setTime(item.time || "");
-    setType(item.type);
-    setSelected(item.date);
-    setEditingId(item.id);
-  }
-
-  function deleteEvent(id) {
-    if (!confirmDelete("Delete this event?")) return;
-
-    setEvents((previous) => previous.filter((item) => item.id !== id));
-
-    if (editingId === id) resetForm();
-  }
-
-  return (
-    <main className="page-content">
-      <div className="page-title">
-        <div>
-          <span className="eyebrow">SCHEDULE</span>
-          <h1>Calendar</h1>
-          <p>Plan your schedule and upcoming activities.</p>
-        </div>
-      </div>
-
-      <div className="task-summary">
-        <div>
-          <strong>{monthEventCount}</strong>
-          <span>Events This Month</span>
-        </div>
-        <div>
-          <strong>{todayEventCount}</strong>
-          <span>Events Today</span>
-        </div>
-        <div>
-          <strong>{monthDeadlineCount}</strong>
-          <span>Task Deadlines</span>
-        </div>
-      </div>
-
-      <div className="calendar-layout">
-        <section className="panel">
-          <div className="calendar-toolbar">
-            <h3>{monthLabel}</h3>
-
-            <div className="calendar-nav">
-              <button
-                className="icon-button"
-                onClick={() => changeMonth(-1)}
-                aria-label="Previous month"
-              >
-                <ChevronLeft size={18} />
-              </button>
-
-              <button className="secondary-button" onClick={goToday}>
-                Today
-              </button>
-
-              <button
-                className="icon-button"
-                onClick={() => changeMonth(1)}
-                aria-label="Next month"
-              >
-                <ChevronRight size={18} />
-              </button>
-            </div>
-          </div>
-
-          <div className="calendar-weekdays">
-            {weekdayLabels.map((day) => (
-              <span key={day}>{day}</span>
-            ))}
-          </div>
-
-          <div className="calendar-grid">
-            {cells.map((key, index) =>
-              key ? (
-                <button
-                  key={key}
-                  className={`calendar-cell ${
-                    key === todayKey ? "today" : ""
-                  } ${key === selected ? "selected" : ""}`}
-                  onClick={() => setSelected(key)}
-                >
-                  <span className="cell-number">
-                    {Number(key.slice(8))}
-                  </span>
-
-                  <span className="cell-dots">
-                    {(eventsByDate[key] || []).slice(0, 3).map((item) => (
-                      <span
-                        key={item.id}
-                        className="dot"
-                        style={{ background: typeColor(item.type) }}
-                      />
-                    ))}
-
-                    {(deadlinesByDate[key] || []).length > 0 && (
-                      <span className="dot deadline" />
-                    )}
-                  </span>
-                </button>
-              ) : (
-                <span key={`empty-${index}`} className="calendar-cell empty" />
-              )
-            )}
-          </div>
-
-          <div className="calendar-legend">
-            {EVENT_TYPES.map((item) => (
-              <span key={item.name}>
-                <i className="dot" style={{ background: item.color }} />
-                {item.name}
-              </span>
-            ))}
-            <span>
-              <i className="dot deadline" />
-              Task deadline
-            </span>
-          </div>
-        </section>
-
-        <section className="panel">
-          <div className="panel-heading">
-            <div>
-              <h3>{selectedLabel}</h3>
-              <p>Agenda for the selected day.</p>
-            </div>
-          </div>
-
-          <div className="agenda-list">
-            {selectedEvents.length === 0 &&
-              selectedDeadlines.length === 0 && (
-                <p className="empty-message">
-                  Nothing scheduled for this day.
-                </p>
-              )}
-
-            {selectedEvents.map((item) => (
-              <div
-                className="agenda-item"
-                key={item.id}
-                style={{ borderLeftColor: typeColor(item.type) }}
-              >
-                <div className="agenda-info">
-                  <strong>{item.title}</strong>
-                  <span>
-                    {item.time || "All day"} · {item.type}
-                  </span>
-                </div>
-
-                <div className="task-actions">
-                  <button
-                    className="icon-button"
-                    onClick={() => editEvent(item)}
-                    aria-label="Edit event"
-                  >
-                    <Pencil size={15} />
-                  </button>
-
-                  <button
-                    className="icon-button delete-button"
-                    onClick={() => deleteEvent(item.id)}
-                    aria-label="Delete event"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              </div>
-            ))}
-
-            {selectedDeadlines.map((task) => (
-              <div
-                className="agenda-item deadline-item"
-                key={task.id}
-              >
-                <div className="agenda-info">
-                  <strong>{task.title}</strong>
-                  <span>Task deadline · {task.priority}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <form onSubmit={saveEvent} className="task-form calendar-form">
-            <label>
-              {editingId ? "Edit event" : "New event"}
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Event title"
-                required
-              />
-            </label>
-
-            <div className="form-row">
-              <label>
-                Time
-                <input
-                  type="time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                />
-              </label>
-
-              <label>
-                Category
-                <select
-                  value={type}
-                  onChange={(e) => setType(e.target.value)}
-                >
-                  {EVENT_TYPES.map((item) => (
-                    <option key={item.name}>{item.name}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <div className="form-actions">
-              <button type="submit" className="primary-button">
-                {editingId ? <Save size={17} /> : <Plus size={17} />}
-                {editingId ? "Save Changes" : "Add Event"}
-              </button>
-
-              {editingId && (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={resetForm}
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
-        </section>
-      </div>
-
-      <footer className="footer">
-        <span>Command Center For Yours Self</span>
-        <span>Calendar · Local Storage</span>
-      </footer>
-    </main>
-  );
+const BLANK = { title:'', description:'', date:'', time:'', type:'Work', repeat:'none', repeatUntil:'', reminder:'', project:'' };
+const dateLabel = (day, options={weekday:'short',day:'numeric',month:'short'}) => parseDay(day).toLocaleDateString('id-ID',options);
+function periodRange(view, focus, weekStart){
+  const d=parseDay(focus);
+  if(view==='Day') return [focus,focus];
+  if(view==='Week'){const start=startOfWeek(focus,weekStart);return [start,addDays(start,6)];}
+  if(view==='Month'){const days=monthGrid(focus,weekStart);return [days[0],days.at(-1)];}
+  return [focus,addDays(focus,29)];
 }
+function moveFocus(view, focus, direction){
+  if(view==='Day') return addDays(focus,direction);
+  if(view==='Week') return addDays(focus,direction*7);
+  if(view==='Agenda') return addDays(focus,direction*30);
+  const d=parseDay(focus); const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+direction);
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,last)); return dateKey(d);
+}
+const formatEvent = item => item.event ? `${item.event.time || 'All day'} · ${item.event.type}${item.event.project ? ` · ${item.event.project}` : ''}` : `Task deadline · ${item.task.priority || 'Medium'}${item.task.project ? ` · ${item.task.project}` : ''}`;
+export default function CalendarPage({events=[],setEvents,tasks=[],setTasks,weekStart=1}){
+  const today=dateKey(new Date());
+  const [focus,setFocus]=useState(today);
+  const [view,setView]=useState('Month');
+  const [editingId,setEditingId]=useState(null);
+  const [form,setForm]=useState({...BLANK,date:today});
+  const [formOpen,setFormOpen]=useState(false);
+  const [taskId,setTaskId]=useState('');
+  const [taskDate,setTaskDate]=useState(today);
+  const [search,setSearch]=useState('');
+  const [permission,setPermission]=useState(()=>typeof Notification!=='undefined'?Notification.permission:'unsupported');
+  const alerted=useRef(new Set());
+  const [from,to]=useMemo(()=>periodRange(view,focus,weekStart),[view,focus,weekStart]);
+  const occurrences=useMemo(()=>itemsForRange(events,tasks,from,to),[events,tasks,from,to]);
+  const visible=useMemo(()=>occurrences.filter(item=>!search || `${item.event?.title||item.task?.title} ${item.event?.project||item.task?.project||''}`.toLowerCase().includes(search.toLowerCase())),[occurrences,search]);
+  const byDay=useMemo(()=>{const out={};for(const item of visible)(out[item.day] ||= []).push(item);return out;},[visible]);
+  const days=view==='Month'?monthGrid(focus,weekStart):view==='Week'?Array.from({length:7},(_,i)=>addDays(from,i)):[focus];
+  const tasksWithoutDeadline=tasks.filter(task=>!task.done);
+  const title=view==='Month'?parseDay(focus).toLocaleDateString('id-ID',{month:'long',year:'numeric'}):`${dateLabel(from)} — ${dateLabel(to)}`;
 
-export default CalendarPage;
+  // Notifications work while this page is open. They do not schedule OS notifications when the browser is closed.
+  useEffect(()=>{
+    if(permission!=='granted') return undefined;
+    const check=()=>{
+      const now=Date.now(); const nearFrom=dateKey(new Date(now-86400000)),nearTo=dateKey(new Date(now+86400000*3));
+      for(const item of itemsForRange(events,[],nearFrom,nearTo)){
+        const e=item.event;if(!e?.time || e.reminder===null || e.reminder===undefined || e.reminder==='') continue;
+        const instant=new Date(`${item.day}T${e.time}:00`).getTime()-Number(e.reminder)*60000;
+        if(!Number.isFinite(instant) || now<instant || now-instant>60000 || alerted.current.has(item.id)) continue;
+        alerted.current.add(item.id);
+        try{new Notification(e.title,{body:`${e.time} · ${e.project||e.type} · ${item.day}`});}catch{/* permission/browser restrictions */}
+      }
+    };
+    check(); const timer=setInterval(check,30000);return ()=>clearInterval(timer);
+  },[events,permission]);
+
+  function openCreate(day=focus){setEditingId(null);setForm({...BLANK,date:day});setFormOpen(true);}
+  function editEvent(event){setEditingId(event.id);setForm({...BLANK,...event,reminder:event.reminder ?? ''});setFormOpen(true);}
+  function save(e){
+    e.preventDefault(); const title=form.title.trim();if(!title || !form.date) return;
+    const record={...form,title,description:form.description.trim(),project:form.project.trim(),reminder:form.reminder===''?null:Number(form.reminder),id:editingId||crypto.randomUUID()};
+    if(record.repeat==='none') record.repeatUntil='';
+    if(record.repeatUntil && record.repeatUntil<record.date){window.alert('Repeat until cannot be before the start date.');return;}
+    setEvents(old=>editingId?old.map(item=>item.id===editingId?record:item):[record,...old]);
+    setFocus(record.date);setFormOpen(false);setEditingId(null);
+  }
+  function remove(event){if(!window.confirm(`Delete “${event.title}”${event.repeat!=='none'?' and all its occurrences':''}?`))return;setEvents(old=>old.filter(x=>x.id!==event.id));if(editingId===event.id)setFormOpen(false);}
+  function scheduleTask(e){e.preventDefault();if(!taskId || !taskDate || !setTasks)return;setTasks(old=>old.map(t=>t.id===taskId?{...t,deadline:taskDate,updatedAt:new Date().toISOString()}:t));setFocus(taskDate);setTaskId('');}
+  async function allowNotifications(){if(typeof Notification==='undefined')return;const result=await Notification.requestPermission();setPermission(result);}
+  function card(item){return <div className={`ac-item ${item.kind==='task'?'ac-task':''}`} key={item.id}>
+    <div className="ac-item-info"><strong>{item.event?.title||item.task?.title}</strong><span>{formatEvent(item)}</span></div>
+    {item.event && <div className="ac-actions"><button className="icon-button" aria-label={`Edit ${item.event.title}`} onClick={()=>editEvent(item.event)}><Pencil size={15}/></button><button className="icon-button" aria-label={`Delete ${item.event.title}`} onClick={()=>remove(item.event)}><Trash2 size={15}/></button></div>}
+  </div>;}
+  return <main className="page-content ac-root">
+    <div className="page-title ac-head"><div><span className="eyebrow">PRODUCTIVITY · PHASE 2.3</span><h1>Advanced Calendar</h1><p>Events, recurring schedules, deadlines and projects in one workspace.</p></div><button className="primary-button" onClick={()=>openCreate()}><Plus size={16}/>New Event</button></div>
+    <section className="task-summary"><div><strong>{events.length}</strong><span>Event series</span></div><div><strong>{occurrences.filter(x=>x.kind==='event').length}</strong><span>Occurrences in view</span></div><div><strong>{occurrences.filter(x=>x.kind==='task').length}</strong><span>Task deadlines in view</span></div></section>
+    <section className="panel ac-panel">
+      <div className="ac-toolbar"><div className="ac-nav"><button className="icon-button" aria-label="Previous period" onClick={()=>setFocus(v=>moveFocus(view,v,-1))}><ChevronLeft size={17}/></button><button className="secondary-button" onClick={()=>setFocus(dateKey(new Date()))}>Today</button><button className="icon-button" aria-label="Next period" onClick={()=>setFocus(v=>moveFocus(view,v,1))}><ChevronRight size={17}/></button><h3>{title}</h3></div><div className="ac-views" role="group" aria-label="Calendar view">{['Day','Week','Month','Agenda'].map(v=><button key={v} className={view===v?'active':''} aria-pressed={view===v} onClick={()=>setView(v)}>{v}</button>)}</div></div>
+      <input className="ac-search" placeholder="Search events, deadlines or projects…" aria-label="Search calendar" value={search} onChange={e=>setSearch(e.target.value)}/>
+      {view==='Month' ? <div className="ac-month"><div className="ac-weekdays">{Array.from({length:7},(_,i)=>(new Date(2026,10,2+(i+weekStart)%7)).toLocaleDateString('id-ID',{weekday:'short'})).map(x=><span key={x}>{x}</span>)}</div><div className="ac-grid">{days.map(day=><button key={day} className={`ac-cell ${day.slice(0,7)===focus.slice(0,7)?'':'outside'} ${day===focus?'selected':''} ${day===today?'today':''}`} onClick={()=>{setFocus(day);setView('Day');}}><strong>{Number(day.slice(-2))}</strong><div className="ac-cell-items">{(byDay[day]||[]).slice(0,3).map(item=><span key={item.id} className={item.kind==='task'?'ac-deadline':''} style={{borderLeftColor:item.event?typeColor(item.event.type):'var(--accent)'}}>{item.event?.title||item.task?.title}</span>)}{(byDay[day]||[]).length>3&&<small>+{byDay[day].length-3} more</small>}</div></button>)}</div></div> : view==='Week'? <div className="ac-week">{days.map(day=><section className="ac-daycol" key={day}><button className="ac-daylabel" onClick={()=>{setFocus(day);setView('Day')}}>{dateLabel(day)}</button>{(byDay[day]||[]).length?(byDay[day]||[]).map(card):<p className="empty-message">No items</p>}<button className="ac-add-day" onClick={()=>openCreate(day)}>+ Add</button></section>)}</div> : <div className="ac-agenda">{(view==='Day'?[focus]:Array.from({length:30},(_,i)=>addDays(from,i))).filter(day=>view==='Day'||(byDay[day]||[]).length).map(day=><section key={day} className="ac-agenda-day"><div className="ac-day-heading"><h3>{dateLabel(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h3><button className="small-action" onClick={()=>openCreate(day)}>+ Event</button></div>{(byDay[day]||[]).length?(byDay[day]||[]).map(card):<p className="empty-message">Nothing scheduled for this day.</p>}</section>)}{view==='Agenda' && !visible.length&&<p className="empty-message">No matching events or task deadlines in this period.</p>}</div>}
+    </section>
+    <section className="panel ac-panel"><div className="panel-heading"><div><h3>Schedule existing task</h3><p>Set the task deadline from this calendar (uses the existing Task repository).</p></div><CalendarDays size={18}/></div><form className="ac-schedule" onSubmit={scheduleTask}><select aria-label="Choose task" value={taskId} required onChange={e=>setTaskId(e.target.value)}><option value="">Select task…</option>{tasksWithoutDeadline.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select><input aria-label="Task deadline" type="date" value={taskDate} required onChange={e=>setTaskDate(e.target.value)}/><button className="secondary-button" disabled={!setTasks}>Schedule</button></form>{!setTasks && <p className="ac-hint">Task scheduling requires the setTasks prop in AppShell.</p>}</section>
+    <section className="panel ac-panel"><div className="ac-reminder"><div><h3><Bell size={16}/> Browser reminders</h3><p>Reminders work while the Calendar page is open. Closing the tab stops notifications.</p></div><button className="secondary-button" onClick={allowNotifications} disabled={permission==='granted'||permission==='unsupported'}>{permission==='granted'?'Enabled':permission==='unsupported'?'Not supported':'Enable notifications'}</button></div></section>
+    {formOpen&&<div className="ac-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setFormOpen(false)}}><div className="ac-modal panel" role="dialog" aria-modal="true" aria-label={editingId?'Edit event':'Create event'}><div className="ac-modal-head"><h2>{editingId?'Edit Event':'New Event'}</h2><button className="icon-button" aria-label="Close" onClick={()=>setFormOpen(false)}><X size={18}/></button></div><form className="task-form" onSubmit={save}><label>Title<input autoFocus required value={form.title} onChange={e=>setForm(s=>({...s,title:e.target.value}))}/></label><label>Description<textarea rows={3} value={form.description} onChange={e=>setForm(s=>({...s,description:e.target.value}))}/></label><div className="ac-fields"><label>Date<input type="date" required value={form.date} onChange={e=>setForm(s=>({...s,date:e.target.value}))}/></label><label>Time<input type="time" value={form.time} onChange={e=>setForm(s=>({...s,time:e.target.value}))}/></label><label>Type<select value={form.type} onChange={e=>setForm(s=>({...s,type:e.target.value}))}>{EVENT_TYPES.map(x=><option key={x.name}>{x.name}</option>)}</select></label><label>Project<input placeholder="e.g. RIN" value={form.project} onChange={e=>setForm(s=>({...s,project:e.target.value}))}/></label><label>Repeat<select value={form.repeat} onChange={e=>setForm(s=>({...s,repeat:e.target.value}))}><option value="none">None</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>{form.repeat!=='none'&&<label>Repeat until (optional)<input type="date" min={form.date} value={form.repeatUntil} onChange={e=>setForm(s=>({...s,repeatUntil:e.target.value}))}/></label>}<label>Reminder<select value={form.reminder} onChange={e=>setForm(s=>({...s,reminder:e.target.value}))}><option value="">Off</option><option value="0">At event time</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select></label></div><div className="form-actions"><button className="primary-button" type="submit">{editingId?'Save changes':'Create event'}</button><button className="secondary-button" type="button" onClick={()=>setFormOpen(false)}>Cancel</button></div></form></div></div>}
+    <footer className="footer"><span>Command Center For Yours Self</span><span>Advanced Calendar · Repository persistence</span></footer>
+  </main>;
+}

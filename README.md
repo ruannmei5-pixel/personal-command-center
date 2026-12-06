@@ -1,22 +1,30 @@
-# CCFS Phase 2.1 — Task Manager starter
+# CCFS Phase 2.3 — Advanced Calendar
 
-This is an **incremental patch** for the existing `personal-command-center` Vite/React repository. It is not all of Phase 2.
+Adds Day / Week / Month / Agenda views, event CRUD, recurring series (daily/weekly/monthly), optional occurrence end dates, project links (by name), editable descriptions, task deadline scheduling and browser notification reminders.
 
-## Apply
-1. Make a backup / commit your local work.
-2. From the repository root, copy the provided `src/` tree into your existing `src/`, keeping other files unchanged. It replaces `src/features/tasks/TasksPage.jsx` and `src/services/storage/schemas.js`; adds `taskModel.js`, CSS and tests.
-3. Run `npm install`, `npm test`, `npm run lint`, and `npm run build`.
-4. Run `npm run dev`, test create/edit/delete, view switches, recurring completions, and refresh persistence.
-5. Review data backup/export/import and IndexedDB migration before using this on irreplaceable data.
+## Install on Windows
 
-## Scope delivered
-Task List, Kanban and deadline Calendar views; project/section fields, labels, search, filtering, priorities, recurrence, one prerequisite dependency, subtasks and checklists, task history, repository-backed persistence through the existing `useWorkspaceData()`/`useCollection()` integration. Other Phase 2 modules remain pending.
+1. **Back up your project and export CCFS user data first.** This patch is designed for CCFS after Phase 2.1 & 2.2.
+2. Extract the ZIP anywhere. Do **not** blindly replace your whole `src` folder.
+3. In PowerShell or VS Code terminal, run:
 
-## Known limitations
-- Projects/sections are currently text-based task metadata, not independent entities.
-- Only one prerequisite can be edited via UI (the data model supports an array).
-- Recurrence happens on marking done; only date-based recurrence, without exception schedules.
-- Existing settings backup workflows may need versioned migration tests for the new fields.
-- No drag-and-drop Kanban; move with status dropdown.
-- This patch has not been run against a live application build in this environment.
-- GitHub integration rejected branch creation (HTTP 403), so no remote branch or PR was created.
+   `py "C:\path\to\ccfs-phase2-3\scripts\install.py" "C:\path\to\command-center"`
+
+   (use `python` instead of `py` if needed; replace both paths)
+4. From the existing project directory run `npm test`, `npm run lint`, `npm run build`, then `npm run dev`.
+5. Open Calendar from the left sidebar. Any modified existing files are backed up as `*.pre-phase23.bak`.
+
+## File changes
+- `src/features/calendar/CalendarPage.jsx` — replaces Calendar UI (original is backed up).
+- `src/features/calendar/calendarModel.js` — pure recurrence/date logic.
+- `src/features/calendar/advanced-calendar.css` — scoped responsive CSS.
+- `src/features/calendar/__tests__/calendarModel.test.js` — six tests.
+- `src/app/AppShell.jsx` — **only** passes existing `setTasks` into CalendarPage.
+- `src/services/storage/schemas.js` — **only** replaces the `normEvent` function while preserving `normTask` and `normNote` from previous phases. Normalizing backups then retains advanced event data.
+
+## Known limits
+- Notification reminders run only while Calendar is open and the browser permits notifications; they are not background OS notifications or reliable when the browser is closed/suspended.
+- Recurring-event editing/deletion applies to the **entire series**, not one occurrence. Monthly dates are clamped to each month's last day.
+- Project relationship uses a project **name**, not a project ID. No event-to-task ID linkage beyond task deadlines.
+- No drag-and-drop, invitations, or time-zone-specific scheduling. Recurrence expansion has a safety cap of 10,000 iterations and is designed for ordinary calendars.
+- This patch keeps existing repository-managed `events` and `tasks`, rather than adding a second state store. The actual browser UI integration must be tested locally.

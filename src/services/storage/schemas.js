@@ -21,8 +21,16 @@ export function normTask(t) {
 export function normNote(n) {
   if (!isObj(n) || !isStr(n.id) || !isStr(n.title) || !isStr(n.content)) return null;
   if (!isStr(n.updatedAt) || Number.isNaN(Date.parse(n.updatedAt))) return null;
-  return { id: n.id, title: n.title, content: n.content, pinned: n.pinned === true, updatedAt: n.updatedAt };
+  return {
+    id: n.id, title: n.title, content: n.content, pinned: n.pinned === true, updatedAt: n.updatedAt,
+    folder: isStr(n.folder) ? n.folder : "",
+    tags: stringList(n.tags),
+    project: isStr(n.project) ? n.project : "",
+    template: isStr(n.template) ? n.template : "",
+    createdAt: isStr(n.createdAt) && !Number.isNaN(Date.parse(n.createdAt)) ? n.createdAt : n.updatedAt,
+  };
 }
+
 export function normEvent(e) {
   if (!isObj(e) || !isStr(e.id) || !isStr(e.title) || !isDateKey(e.date) || !isStr(e.type)) return null;
   const time = e.time === undefined || e.time === "" ? "" : /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) ? e.time : null;
