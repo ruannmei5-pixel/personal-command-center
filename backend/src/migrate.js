@@ -3,7 +3,10 @@ import {fileURLToPath} from 'node:url';
 import {dirname,join} from 'node:path';
 import {createDb} from './db.js';
 import {requiredConfig} from './config.js';
-const cfg=requiredConfig();const {pool}=createDb(cfg.db);
+const cfg = requiredConfig();
+const { pool } = createDb(
+  process.env.MIGRATION_DATABASE_URL || cfg.db
+);
 const root=join(dirname(fileURLToPath(import.meta.url)),'../migrations');
 try{
  await pool.query('CREATE TABLE IF NOT EXISTS ccfs_schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())');
