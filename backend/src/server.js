@@ -1,4 +1,5 @@
-﻿import express from 'express';
+import { registerAiRoutes } from './ai/routes.js';
+import express from 'express';
 import {randomBytes,createHash,scrypt as rawScrypt,timingSafeEqual,randomUUID} from 'node:crypto';
 import {promisify} from 'node:util';
 import {z} from 'zod';
@@ -128,6 +129,7 @@ app.post('/api/sync/backup/restore',auth,asyncRoute(async(req,res)=>{
  }
  res.json({created,unchanged,conflicted,note:'Existing differing records were retained and require explicit conflict resolution'});
 }));
+registerAiRoutes(app, auth, asyncRoute);
 app.use((err,_req,res,_next)=>{if(err?.type==='entity.too.large')return res.status(413).json({error:'Body too large'});
  if(err instanceof SyntaxError&&'body'in err)return res.status(400).json({error:'Invalid JSON'});
  // Never expose SQL, credentials or internal error details to clients or logs.

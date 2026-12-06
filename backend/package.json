@@ -9,7 +9,8 @@
     "migrate": "node --env-file=.env src/migrate.js",
     "test": "node --test checks/logic.spec.mjs",
     "test:db": "node --env-file=.env --test checks/db.integration.spec.mjs",
-    "test:api": "node --env-file=.env --test checks/api.spec.mjs"
+    "test:api": "node --env-file=.env --test checks/api.spec.mjs",
+    "test:ai": "node --test checks/ai.providers.spec.mjs"
   },
   "engines": {
     "node": ">=22"
