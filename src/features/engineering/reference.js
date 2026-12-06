@@ -1,0 +1,11 @@
+export const REFERENCES = {
+ 'Private IPv4': [
+ ['10.0.0.0/8','RFC 1918','Private (10/8)'], ['172.16.0.0/12','RFC 1918','Private (172.16–172.31)'], ['192.168.0.0/16','RFC 1918','Private (192.168/16)'], ['100.64.0.0/10','RFC 6598','Shared Address Space (CGNAT), bukan RFC1918'], ['169.254.0.0/16','RFC 3927','Link-local'], ['127.0.0.0/8','RFC 1122','Loopback']
+ ],
+ 'Common ports': [ ['22/TCP','SSH','Remote encrypted shell'], ['53/UDP+TCP','DNS','Name resolution'], ['67–68/UDP','DHCPv4','Address assignment'], ['80/TCP','HTTP','Web'], ['123/UDP','NTP','Time sync'], ['161/UDP','SNMP','Polling'], ['179/TCP','BGP','Routing session'], ['443/TCP','HTTPS','TLS web'], ['8291/TCP','WinBox','MikroTik management (default)'], ['8728/TCP','RouterOS API','Unencrypted API (default)'], ['8729/TCP','RouterOS API-SSL','Encrypted API (default)'] ],
+ 'Protocols': [ ['ICMP','IP protocol 1','IPv4 control messages'], ['ICMPv6','IP protocol 58','IPv6 control messages'], ['OSPF','IP protocol 89','OSPF (not a TCP port)'], ['GRE','IP protocol 47','Encapsulation'], ['ESP','IP protocol 50','IPsec ESP'], ['VRRP','IP protocol 112','Virtual router redundancy'] ],
+ 'OSI': [ ['7 Application','HTTP, DNS','Application services'], ['6 Presentation','Encoding, representation','Data syntax'], ['5 Session','Session management','Connections'], ['4 Transport','TCP, UDP','Ports/segments'], ['3 Network','IP, routing','Packets'], ['2 Data Link','Ethernet, VLAN','Frames/MAC'], ['1 Physical','Cable, radio','Bits/signals'] ],
+ 'TCP/IP': [ ['Application','HTTP, DNS, DHCP','Application protocols'], ['Transport','TCP, UDP','End-to-end'], ['Internet','IPv4, IPv6, ICMP','Addressing/routing'], ['Link','Ethernet, Wi-Fi','Media/network access'] ],
+ 'VLAN': [ ['802.1Q','Tagging','12-bit VLAN identifier; normal configurable IDs 1–4094'], ['Access port','Untagged','Single VLAN for endpoints'], ['Trunk port','Tagged','Carries VLAN-tagged frames'], ['Native VLAN','Untagged on trunk','Vendor/configuration-dependent behavior'] ],
+ 'Routing': [ ['Static route','Manual','Configured next-hop'], ['OSPF','Link-state IGP','SPF, areas, cost'], ['BGP','Path-vector','AS-path and policies'], ['RIP','Distance-vector IGP','Hop-count metric'], ['VRRP','First-hop redundancy','Shared virtual gateway; not routing protocol'] ],
+};

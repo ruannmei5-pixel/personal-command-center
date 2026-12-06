@@ -1,15 +1,31 @@
-# CCFS Phase 2.6 — Widget Manager UI hotfix
+# CCFS Phase 3.1 — Network Toolkit
 
-Fixes: the Widget Manager used to increase the Dashboard header's height, pushing all widgets below the visible page. It is now a fixed, scrollable panel with a backdrop.
+Adds a **Network Toolkit** item to CCFS sidebar and command palette global page search (`ROUTES`), without replacing the existing Quick Tools, Tasks, Notes, Calendar, or Settings code.
 
-This hotfix also makes widget controls explicit and displays immediate feedback. Actual persistence still relies on the app's repository layer; verify by refreshing after a change.
+## Installation (Windows)
+1. Back up your repository and export data before changing source code.
+2. Extract this ZIP.
+3. In the extracted directory, run: `py scripts/install.py "D:\Projects\Command Center\command-center"` (adjust your folder).
+4. In CCFS run: `npm test`, `npm run lint`, `npm run build`, then `npm run dev`.
+5. Open `http://localhost:5173/#/network-toolkit` or use the sidebar / DevTools CFS search.
 
-## Install (Windows)
+The installer checks insertion points before writing and creates `.pre-phase31.bak` backups of modified files. It is repeatable; rerunning does not insert duplicate routes or imports.
 
-1. Export/backup your CCFS user data.
-2. Open PowerShell in the extracted ZIP directory.
-3. Run: `py scripts/install.py "D:\Projects\Command Center\command-center"` (adjust the path).
-4. From the project directory, run `npm test`, `npm run build`, then `npm run dev`.
-5. Refresh the browser. Open Customize widgets, turn off Task statistics, close the dialog, then refresh again.
+## Included
+- IPv4 subnet/CIDR, /31 and /32, prefix mask, range and CIDR summarization.
+- VLSM allocation sorted by required capacity; assumes /31 for 2-host point-to-point links.
+- IPv6 validation, compression, expansion, prefix, classification. IPv4-embedded and zone ID intentionally unsupported (clear error).
+- MAC formatting, bandwidth transfer estimates, TCP MSS with adjustable encapsulation overhead.
+- DNS lookup with Cloudflare DNS-over-HTTPS JSON endpoint (external dependency, errors surfaced; no fake data).
+- Searchable network reference covering ranges, ports, protocol numbers, OSI, TCP/IP, VLAN and routing.
+- Pure modules and Node tests with edge cases.
 
-Only WidgetManager.jsx and widget-manager.css are overwritten. Previous versions are saved as `.before-widget-fix.bak` files.
+## Safety and limitations
+- Read-only calculators. Nothing configures network devices.
+- IP results are calculations, **not discovery or monitoring**.
+- DNS names are sent to Cloudflare when Lookup is requested. A browser may block network requests; the UI reports errors.
+- MTU/MSS is a reference using minimum IP and TCP headers; actual stacks/encapsulation and PMTUD vary.
+- Existing Quick Tools remain available separately.
+
+## Phase 3 roadmap
+3.1 Network Toolkit (this package); 3.2 Network Topology Designer; 3.3 Network Configuration Library; 3.4 Developer Tools; 3.5 Network Monitor architecture (requires actual local agent/backend for live results).
