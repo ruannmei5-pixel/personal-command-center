@@ -13,7 +13,7 @@ export function createTopology(name='Untitled topology',id=crypto.randomUUID()){
 function makeNode(type,id,index,patch={}){
   if(!DEVICE_TYPES.includes(type))throw Error('Unknown device type');
   return {id,type,modelId:DEFAULT_MODELS[type],name:`${DEVICE_LABELS[type]} ${index+1}`,
-    x:180+(index%5)*205,y:155+(Math.floor(index/5)%3)*180,ip:'',gateway:'',vlan:'',note:'',...patch};
+    x:180+(index%5)*205,y:155+(Math.floor(index/5)%3)*180,ip:'',gateway:'',vlan:'',note:'',interfaces:{},...patch};
 }
 export function addNode(doc,type,id=crypto.randomUUID(),modelId=DEFAULT_MODELS[type]){
   if(!DEVICE_TYPES.includes(type)||!DEVICE_CATALOG.some(m=>m.id===modelId&&m.type===type))throw Error('Unknown device model');
@@ -27,14 +27,21 @@ export function getFreePorts(doc,nodeId,excludeLinkId=null){
   const occupied=new Set(doc.links.filter(e=>e.id!==excludeLinkId).flatMap(e=>e.from===nodeId?[e.sourceInterface]:e.to===nodeId?[e.targetInterface]:[]).filter(Boolean));
   return portsForNode(node).filter(p=>!occupied.has(p));
 }
-export function connectNodes(doc,from,to,id=crypto.randomUUID()){
-  if(from===to||!doc.nodes.some(n=>n.id===from)||!doc.nodes.some(n=>n.id===to))throw Error('Choose two different devices');
-  if(doc.links.some(l=>(l.from===from&&l.to===to)||(l.from===to&&l.to===from)))throw Error('Connection already exists');
-  if(doc.links.length>=300)throw Error('Maximum 300 connections');
-  const src=getFreePorts(doc,from)[0],dst=getFreePorts(doc,to)[0];
-  if(!src||!dst)throw Error('No free port on one of these devices');
-  return {...doc,links:[...doc.links,{id,from,to,sourceInterface:src,targetInterface:dst,vlan:'',label:''}],updatedAt:iso()};
+export function connectNodesWithPorts(doc, from, to, sourceInterface, targetInterface, id=crypto.randomUUID()) {
+  if (from===to || !doc.nodes.some(n=>n.id===from) || !doc.nodes.some(n=>n.id===to)) throw Error('Choose two different devices');
+  if (doc.links.some(l=>(l.from===from&&l.to===to)||(l.from===to&&l.to===from))) throw Error('Connection already exists');
+  if (doc.links.length>=300) throw Error('Maximum 300 connections');
+  if (doc.links.some(l=>l.id===id)) throw Error('Connection id already exists');
+  if (!getFreePorts(doc,from).includes(sourceInterface)) throw Error('Source interface is unavailable or occupied');
+  if (!getFreePorts(doc,to).includes(targetInterface)) throw Error('Target interface is unavailable or occupied');
+  return {...doc,links:[...doc.links,{id,from,to,sourceInterface,targetInterface,vlan:'',label:''}],updatedAt:iso()};
 }
+export function connectNodes(doc,from,to,id=crypto.randomUUID()) {
+  const sourceInterface=getFreePorts(doc,from)[0];
+  const targetInterface=getFreePorts(doc,to)[0];
+  return connectNodesWithPorts(doc,from,to,sourceInterface,targetInterface,id);
+}
+
 export function updateNode(doc,id,patch){
   const old=doc.nodes.find(n=>n.id===id);if(!old)throw Error('Device not found');
   if('modelId' in patch){
@@ -42,6 +49,7 @@ export function updateNode(doc,id,patch){
     if(!target)throw Error('Invalid model for this device');
     const used=doc.links.flatMap(l=>l.from===id?[l.sourceInterface]:l.to===id?[l.targetInterface]:[]).filter(Boolean);
     if(used.some(port=>!target.ports.includes(port)))throw Error('New model lacks an interface in use. Remove the affected cable first, then change the model.');
+    if(Object.keys(old.interfaces||{}).some(port=>!target.ports.includes(port)))throw Error('New model lacks a configured interface; clear its settings first.');
   }
   return {...doc,nodes:doc.nodes.map(n=>n.id===id?{...n,...patch}:n),updatedAt:iso()};
 }
@@ -56,10 +64,20 @@ export function updateLink(doc,id,patch){
 export function deleteNode(doc,id){return {...doc,nodes:doc.nodes.filter(n=>n.id!==id),links:doc.links.filter(l=>l.from!==id&&l.to!==id),updatedAt:iso()};}
 export function deleteLink(doc,id){return {...doc,links:doc.links.filter(l=>l.id!==id),updatedAt:iso()};}
 
+function normalizeInterfaces(n) {
+  if (!obj(n.interfaces)) return {};
+  const allowed=new Set(portsForNode(n));
+  const result={};
+  for(const [port,raw] of Object.entries(n.interfaces)){
+    if (!allowed.has(port) || !obj(raw)) continue;
+    result[port]={ip:text(raw.ip,50),vlan:text(raw.vlan,10),enabled:raw.enabled!==false};
+  }
+  return result;
+}
 function coerceNode(n){
   return {id:n.id,type:n.type,modelId:getModel(n.modelId,n.type)?.id||DEFAULT_MODELS[n.type],
    name:text(n.name,60)||DEVICE_LABELS[n.type],x:clamp(n.x,60,BOARD.width-60),y:clamp(n.y,60,BOARD.height-85),
-   ip:text(n.ip,50),gateway:text(n.gateway,50),vlan:text(n.vlan,50),note:text(n.note,500)};
+   ip:text(n.ip,50),gateway:text(n.gateway,50),vlan:text(n.vlan,50),note:text(n.note,500),interfaces:normalizeInterfaces(n)};
 }
 export function normalizeTopology(raw){
   if(!obj(raw)||typeof raw.id!=='string'||!raw.id||typeof raw.name!=='string'||!raw.name.trim())return null;
@@ -75,7 +93,7 @@ export function normalizeTopology(raw){
     }
     return coerceNode(n);
   });
-  if(nodes.some(n=>!validIPSetting(n.ip)||!validIPSetting(n.gateway)))return null;
+  if(nodes.some(n=>!validIPSetting(n.ip)||!validIPSetting(n.gateway)||Object.values(n.interfaces).some(p=>!validIPSetting(p.ip)|| (p.vlan!==''&&!/^(?:[1-9]\d{0,3})$/.test(p.vlan)) || (p.vlan!==''&&(Number(p.vlan)<1||Number(p.vlan)>4094)))))return null;
   const used=new Set(),linked=new Set(),occupied=new Set(),nodeIds=new Set(nodes.map(n=>n.id));
   const links=(Array.isArray(raw.links)?raw.links:[]).filter(l=>{
     if(!obj(l)||typeof l.id!=='string'||!l.id||used.has(l.id)||!nodeIds.has(l.from)||!nodeIds.has(l.to)||l.from===l.to)return false;

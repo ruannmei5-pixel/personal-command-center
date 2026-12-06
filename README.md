@@ -1,54 +1,59 @@
-# CCFS — Sidebar Maintenance & Topology Designer Plus
+# CCFS Topology Designer — Guided Cables + Device Terminal
 
-A targeted patch for the CCFS codebase after Phase 3.2 and the grouped-sidebar update.
+This is an **incremental patch**, not a replacement for CCFS. Install **Phase 3.2 Network Topology Designer** and the previous **Sidebar + Topology Plus** update first.
 
-## Fixes
+## New features
 
-- Sidebar uses a flex column with **a scrollable navigation region** and a fixed profile footer; this prevents overlay with AI Assistant and removes the white scrollbar track.
-- Model catalog: routers, switches, PCs, servers, APs, and a **diagram-only** Internet Cloud. Port lists are representative examples, **not verified inventory or router emulation**.
-- Add device by type and model. Connect devices by clicking **Connect devices**, the first node, then the second node; free interfaces are assigned automatically.
-- Click a connection line to change the source and destination interfaces and VLAN/connection label. Port collision checks protect existing links.
-- Save and reopen diagrams with existing topologies repository. Old v1 diagrams are normalized to v2 with additional `modelId` and `gateway` fields. No change to database schema or underlying storage keys is required.
-- Click a PC and **Open virtual PC**, or double-click a PC, to open a simulated terminal with `ipconfig` and `ping <IP or device name>`.
-- Templates: Blank, Small Office LAN, Router Redundancy, Office + Internet Cloud; JSON/SVG/PNG import/export.
+- **Cable Connection Assistant** with 3 visible steps, cable plug icon on each device, and free-port dropdowns for source/target before confirming. Shows connected link interfaces, blocks occupied ports, and supports Esc to cancel.
+- **Simulated Device Terminal** for Router, Switch, PC, Server, Access Point and Internet Cloud. Double-click a device, or select it and click **Open device terminal** in Properties.
+- Terminal can edit device name, primary IPv4 label, gateway label, VLAN label, and per-interface IP/VLAN/up-down **diagram settings**. It can list model interfaces and links, and simulate a cable-path check with `ping`.
+- Saved diagram JSON includes new per-interface configuration, while existing saved topologies remain compatible.
 
-**Simulation limitation:** `ping` checks graph connectivity within the diagram only. It does not emit ICMP packets, emulate router configuration, test DNS, or verify VLAN/routing/firewall behaviour. Internet Cloud is a diagram symbol, not a real WAN link. To monitor actual devices, a trusted local backend/agent is required in a later phase.
+**Important:** This is an offline diagram simulator; it does not establish SSH/WinBox sessions, run RouterOS/Cisco/Linux commands, perform real ICMP ping, implement packet forwarding or VLAN/routing/firewall behavior, or provide real Internet connectivity. Terminal commands use a small **CCFS-specific vocabulary** and must not be pasted into live network equipment.
 
-## Install (Windows PowerShell)
+## Install (PowerShell / Windows)
 
-1. Stop the Vite dev server (`Ctrl+C`) and export/backup any important CCFS data.
-2. Extract this ZIP, open PowerShell **inside the extracted folder**.
-3. Optional preview:
+1. Back up CCFS project and export any important diagrams.
+2. Extract this ZIP, open PowerShell in the extracted `ccfs-topology-terminal-upgrade` folder.
+3. Stop the dev server (`Ctrl + C`).
+4. Check changes first: `py scripts/install.py "D:\Projects\Command Center\command-center" --dry-run`.
+5. Install: `py scripts/install.py "D:\Projects\Command Center\command-center"`.
+6. From the CCFS project root run `npm test`, `npm run lint`, `npm run build`, `npm run dev`.
+7. Visit `http://localhost:5173/#/network-topology`.
 
-```powershell
-py scripts/install.py "D:\Projects\Command Center\command-center" --dry-run
+Existing changed files receive `.pre-guided-terminal.bak` backups; installer only copies the 6 listed topology files, not the rest of CCFS. Re-running is safe; no data gets reset. Adjust the path to your actual project.
+
+## Guided cabling
+
+- New diagram, add two devices or choose a template.
+- Click **Connect devices** or the plug icon at a device's top-right.
+- Choose source device and destination device on the canvas.
+- Pick two free ports in the bar, then click **Connect cable**.
+- Click the cable line to edit VLAN/label or remove it. The current model supports one cable per device pair (not parallel links between the same two nodes).
+
+## Terminal quick reference
+
+```text
+help
+show status
+show interfaces
+show links
+show running-config
+ipconfig
+set hostname Router-TJKT
+set ip 192.168.10.1/24
+set gateway 192.168.10.254
+set vlan 10
+set interface ether1 ip 10.0.0.1/30
+set interface ether1 vlan 10
+set interface ether1 state down
+set interface ether1 state up
+ping 192.168.10.10
+clear
 ```
 
-4. Install:
+To clear values use `none`, for example `set ip none` or `set interface ether1 vlan none`. Port names depend on the selected device model. **Press Save in the main editor after a terminal change.** A green path result means devices are connected by cable in the diagram; it does not prove IP connectivity.
 
-```powershell
-py scripts/install.py "D:\Projects\Command Center\command-center"
-cd "D:\Projects\Command Center\command-center"
-npm test
-npm run lint
-npm run build
-npm run dev
-```
+## Tests and limitations
 
-Open `http://localhost:5173/#/network-topology`.
-
-Backups have the suffix `.before-topology-plus.bak`. The patch is idempotent and touches only the targeted Sidebar, its CSS, and Topology files. If your version has significant local edits in those files, inspect the backups and diff carefully.
-
-## Smoke test
-
-- Scroll menu; profile remains visible at bottom and no white scrollbar appears.
-- New diagram → choose Office + Internet; add router and switch; **Connect devices**, click the first and second devices.
-- Click cable; edit ports; attempt to use an already occupied port (should show validation warning).
-- Click PC → Open virtual PC → `ipconfig`, `ping 10.0.0.1`, `ping 1.1.1.1` (both simulated, based on diagram links).
-- Save → refresh → reopen diagram; test JSON export/import and SVG/PNG exports.
-
-## Tests
-
-`node --test src/features/engineering/topology/__tests__/*.test.js`
-
-No dependencies are added. Full browser testing on your local installation is still needed.
+`node --test src/features/engineering/topology/__tests__/*.test.js` checks cabling, terminal parsing, validation, JSON round-tripping, and backwards compatibility. Run the full CCFS build on your machine before deciding it is ready for production. For real device configuration or real ping, a separate authenticated local agent/backend with explicit user authorization is needed.
