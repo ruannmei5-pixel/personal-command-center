@@ -1,6 +1,7 @@
 import { isValidElement, useEffect, useId, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { renderSafeMermaidSvg } from './mermaidSafety.mjs';
 
 // Never enable raw HTML in model-generated Markdown. ReactMarkdown escapes it by default.
 // Mermaid output is rendered only for fenced `mermaid` code blocks.
@@ -10,6 +11,7 @@ async function getMermaid() {
     mermaidSingleton = import('mermaid').then(({ default: mermaid }) => {
       mermaid.initialize({
         startOnLoad: false,
+        suppressErrorRendering: true,
         securityLevel: 'strict',
         theme: 'dark',
         flowchart: { htmlLabels: false, useMaxWidth: true },
@@ -40,7 +42,11 @@ function MermaidDiagram({ code }) {
       try {
         const mermaid = await getMermaid();
         // Mermaid does not need access to network, API keys or user data.
-        const { svg } = await mermaid.render(`ccfs_${stableId}`, code);
+        const svg = await renderSafeMermaidSvg(mermaid, code, `ccfs_${stableId}`);
+        if (!svg) {
+          if (active) setState('invalid');
+          return;
+        }
         if (!active || !ref.current) return;
         // Mermaid's own sanitizer is enabled by securityLevel: 'strict'.
         ref.current.innerHTML = svg;

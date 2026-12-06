@@ -1,58 +1,45 @@
-# CCFS Phase 5.4.5 — Context-Aware Task Planning (Draft Only)
+# CCFS Mermaid 12.4.1 — Syntax-error resilience hotfix
 
-## Scope / safety
+## Gejala
+Jawaban AI menghasilkan diagram Mermaid tidak valid, dan Mermaid 12 menambahkan gambar besar bertuliskan "Syntax error in text" di luar area chat / di bawah halaman CCFS.
 
-- Adds a collapsible **AI Task Planning** panel on the active `AIAssistantUnifiedPage.jsx`.
-- Creates a **draft prompt** only. It does not write, create, delete, or complete any task. No new backend API, database migration, or schema changes.
-- Makes Smart Context search use an optional short keyword (or the goal from the planning prompt) while keeping approval tied to the full message. This prevents HTTP 400 from over-300-character search queries.
-- Existing Knowledge Access permissions, server-side source verification, source receipts, and history remain in use.
-- Important: sources must be selected and approved **after** preparing the planning prompt. The prompt builder clears previous context approvals to avoid sending stale references.
-- The model's plan is advisory; manually review it before entering tasks.
+## Perubahan
+- Hanya mengubah `src/features/ai/components/AiMessageRenderer.jsx` secara terarah.
+- Mengaktifkan `suppressErrorRendering: true` di `mermaid.initialize()` (fitur Mermaid 12).
+- Memvalidasi kode lebih dahulu dengan `mermaid.parse(code, { suppressErrors: true })` sebelum `mermaid.render()`.
+- Jika sintaks salah, tampilkan pesan ramah dan kode mentah **di dalam chat** seperti fallback yang sudah ada.
+- Menambahkan helper `mermaidSafety.mjs` serta 7 unit test. Tidak mengubah database, Chat History, Smart Context, Context Viewer, Task Planning, provider AI atau API.
+- Installer fail-closed ketika file sumber tidak cocok. Backup otomatis dibuat sebelum penulisan file; instalasi ulang tidak menduplikasi kode.
 
-## Requirements
+## Instalasi Windows PowerShell
 
-1. Phase 5.4.3 repaired and `ContextPicker.jsx` contains `configs` and `ccfs:knowledge-permissions-updated`.
-2. Phase 5.4.4 active Unified AI Assistant with Context Review and source receipts.
-3. Python 3.10+; Node.js compatible with existing project.
-4. The local project may differ from the GitHub default branch. Preflight rejects unknown modifications instead of guessing.
-
-## Install (PowerShell)
-
-Extract ZIP and open the extracted `ccfs-phase5-4-5-safe` folder:
+Ekstrak ZIP. Jalankan di folder hasil ekstrak:
 
 ```powershell
 py install.py "D:\Projects\Command Center\command-center" --check
 py install.py "D:\Projects\Command Center\command-center"
 ```
 
-Do not proceed if `--check` reports missing prerequisites. Fix those first. All changed files are backed up under `.ccfs-backups/phase5-4-5-*`.
-
-## Tests
+Hanya lanjutkan jika `CHECK OK`. Untuk memastikan hasil, di proyek jalankan:
 
 ```powershell
 cd "D:\Projects\Command Center\command-center"
-node --test checks/ai.task-planning.spec.mjs
+node --test checks/ai.mermaid-safety.spec.mjs
 npm run build
 npm run lint
 ```
 
-No backend restart is required for this phase because the backend is unchanged. If your Vite dev server is not reflecting changes, restart it.
+Restart frontend Vite jika diperlukan (`Ctrl+C`, `npm run dev -- --port 5173 --strictPort`) dan lakukan `Ctrl+Shift+R`.
+Backend tidak perlu restart karena tidak ada file backend yang diubah.
 
-## How to use
+## Test manual
+1. Buka AI Assistant dan percakapan yang sebelumnya menampilkan error besar.
+2. Refresh penuh halaman. Diagram yang invalid harus berubah menjadi pemberitahuan kecil dan blok kode di **dalam balon chat**. Tidak boleh ada gambar "Syntax error in text" besar di bagian bawah halaman.
+3. Dalam chat baru, kirim prompt: `Buat diagram Mermaid sederhana, flowchart LR, R1 --> R2, dalam fenced code block mermaid.` Diagram valid harus bisa dirender.
+4. Cek Chat History, Smart Context, Task Planning, Notes permissions, dan OpenRouter tetap berfungsi.
 
-1. In AI Assistant, expand **AI Task Planning · Draft Only**.
-2. Enter a goal, choose timeframe, strategy, and task limit.
-3. Click **Siapkan prompt rencana**. This places a prompt in the chat composer and cancels any older source approval.
-4. In Smart Context, optionally enter precise search keywords (max 300 chars), click **Izin** if needed, then **Cari konteks**, choose up to 3 sources, approve, and inspect the Context Viewer.
-5. Click **Send**. The AI produces a proposal, not a saved task.
-6. Manually review the response. If suitable, add tasks through Tasks & Projects.
+## Rollback
+Backup berada di `.ccfs-backups/mermaid-resilience-YYYY.../src/features/ai/components/AiMessageRenderer.jsx`. Saat Vite sudah dihentikan, salin file renderer dari backup untuk memulihkan versi sebelumnya. Dua file baru (`mermaidSafety.mjs` dan `checks/ai.mermaid-safety.spec.mjs`) dapat dihapus jika tidak lagi digunakan.
 
-## What was deliberately not added
-
-- No AI auto-write or task bulk import.
-- No claim of citation accuracy without approved source snippets.
-- No database migrations or provider credential changes.
-
-## Recovery
-
-Restore `src/features/ai/AIAssistantUnifiedPage.jsx` from the printed backup folder, then delete the four newly installed 5.4.5 files if you want a complete manual rollback. Back up personal changes made after install before restoring.
+## Batas verifikasi
+Unit test dan installer diuji terpisah. Perilaku browser dengan diagram asli dari provider AI perlu divalidasi pada proyek Windows pengguna. Tidak secara otomatis 'memperbaiki' sintaks diagram yang dibuat AI; hanya mengisolasi kegagalannya.
