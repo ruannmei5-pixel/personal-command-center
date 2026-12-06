@@ -1,14 +1,15 @@
 ﻿import {useCallback,useEffect,useRef,useState} from 'react';
+import {Cloud} from 'lucide-react';
 import {useDataLayer} from '../../hooks/useDataLayer.js';
-import {register,login,logout,whoAmI,syncNow,syncStatus,conflicts,resolveConflict,exportAccountBackup,restoreAccountBackup,enabled} from './syncEngine.js';
+import {logout,whoAmI,syncNow,syncStatus,conflicts,resolveConflict,exportAccountBackup,restoreAccountBackup,enabled} from './syncEngine.js';
 import './sync-center.css';
 function downloadJson(data){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`ccfs-account-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 export default function SyncCenterPage(){
- const {layer,backend}=useDataLayer(),[account,setAccount]=useState(null),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[mode,setMode]=useState('login'),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),[status,setStatus]=useState(null),[items,setItems]=useState([]),[preview,setPreview]=useState(null),fileRef=useRef(null);
- const refresh=useCallback(async()=>{setStatus(await syncStatus());if(enabled()){try{setAccount(await whoAmI());setItems((await conflicts()).conflicts)}catch{setAccount(null)}}},[]);
- useEffect(()=>{refresh().catch(()=>{});const timer=setInterval(()=>{if(enabled()&&navigator.onLine)syncNow(layer).then(r=>{if(r?.imported)setNotice(`Imported ${r.imported} records. Reload CCFS before editing these collections.`);return refresh()}).catch(()=>{})},30000);return()=>clearInterval(timer)},[refresh,layer]);
+ const {layer,backend}=useDataLayer(),[account,setAccount]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),[status,setStatus]=useState(null),[items,setItems]=useState([]),[preview,setPreview]=useState(null),fileRef=useRef(null);
+ const refresh=useCallback(async()=>{setStatus(await syncStatus());if(enabled()){try{setAccount(await whoAmI());setItems((await conflicts()).conflicts)}catch{setAccount(null)}}else{setAccount(null);setItems([])}},[]);
+ useEffect(()=>{refresh().catch(()=>{});window.addEventListener('ccfs:auth-changed',refresh);const timer=setInterval(()=>{if(enabled()&&navigator.onLine)syncNow(layer).then(r=>{if(r?.imported)setNotice(`Imported ${r.imported} records. Reload CCFS before editing these collections.`);return refresh()}).catch(()=>{})},30000);return()=>{clearInterval(timer);window.removeEventListener('ccfs:auth-changed',refresh)}},[refresh,layer]);
  async function perform(fn){setBusy(true);setError('');setNotice('');try{await fn();await refresh()}catch(e){setError(e.message)}finally{setBusy(false)}}
- async function signup(e){e.preventDefault();await perform(async()=>{if(mode==='register'){await register(email,password);setMode('login');setNotice('Account created. Please log in.')}else{await login(email,password);setPassword('');setNotice('Account linked. Local records are still stored locally. Click Sync now to upload changes.')}})}
+
  async function doSync(){await perform(async()=>{const result=await syncNow(layer);setNotice(`Sync: ${result.pushed||0} sent, ${result.imported||0} pulled, ${result.conflicted||0} conflicts, ${result.pending||0} queued.${result.imported?' Reload before continuing edits.':''}`)})}
  async function doResolve(item,choice){if(!window.confirm(`Resolve ${item.collection}/${item.record_id} using '${choice}'? This affects the remote account record.`))return;await perform(async()=>{await resolveConflict(layer,item,choice);setNotice('Conflict resolved. Reload CCFS before editing again.')})}
  async function importBackup(e){const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>5*1024*1024){setError('Backup exceeds 5MB');return}try{const value=JSON.parse(await file.text());if(value.format!=='ccfs-account-backup-v1'||!Array.isArray(value.records))throw new Error('Invalid account backup');setPreview(value)}catch(err){setError(err.message)}}
@@ -18,10 +19,15 @@ export default function SyncCenterPage(){
    <div className="sc-metrics"><div><small>Mode</small><strong>{status?.enabled?'Account sync enabled':'Local only'}</strong></div><div><small>Queued</small><strong>{status?.pending??'â€”'}</strong></div><div><small>Last successful sync</small><strong>{status?.lastSuccess?new Date(status.lastSuccess).toLocaleString('id-ID'):'Never'}</strong></div></div>
    {status?.errors?.length>0&&<div className="sc-issues"><strong>Pending issues</strong>{status.errors.map((e,i)=><p key={`${e.record}:${i}`}>{e.record}: {e.error}</p>)}</div>}
   </div>
-  {!account?<section className="panel sc-panel"><h2>{mode==='login'?'Sign in to your account':'Create your account'}</h2><p>Your password is not saved in localStorage. Signing in enables optional sync.</p>
-   <form className="sc-form" onSubmit={signup}><label>Email<input required autoComplete="email" type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password (6+ characters)<input required minLength={mode==='register'?8:undefined} type="password" autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)}/></label>
-   <div className="sc-actions"><button className="primary-button" disabled={busy} type="submit">{mode==='login'?'Sign in & enable sync':'Register'}</button><button type="button" className="secondary-button" onClick={()=>setMode(mode==='login'?'register':'login')}>{mode==='login'?'Create account instead':'Back to sign in'}</button></div></form>
-   <p className="sc-hint">Your existing local data stays on this device. Use a different browser profile for a different CCFS account.</p></section>:<>
+  {!account?<section className="panel sc-panel sc-auth-cta">
+   <div className="sc-auth-icon"><Cloud size={23}/></div>
+   <h2>Connect your account</h2>
+   <p>Your CCFS workspace works offline. Sign in only when you want cloud backup and multi-device sync.</p>
+   <div className="sc-actions">
+     <button type="button" className="primary-button" onClick={()=>window.dispatchEvent(new CustomEvent('ccfs:open-account'))}>Sign in</button>
+     <button type="button" className="secondary-button" onClick={()=>window.dispatchEvent(new CustomEvent('ccfs:open-account',{detail:{mode:'register'}}))}>Create account</button>
+   </div>
+  </section>:<>
    <section className="panel sc-panel"><h2>Signed in as {account.email}</h2><div className="sc-actions"><button className="primary-button" disabled={busy} onClick={doSync}>Sync now</button><button className="secondary-button" disabled={busy} onClick={()=>perform(async()=>{downloadJson(await exportAccountBackup());setNotice('Account backup downloaded')})}>Download account backup</button><button className="secondary-button" disabled={busy} onClick={()=>perform(async()=>{await logout();setAccount(null)})}>Disconnect</button></div>
     <p className="sc-hint">Sync does not automatically override conflicts. A successful import changes local repositories; reload the page before further edits. Disconnect preserves local records and journal association.</p></section>
    <section className="panel sc-panel"><h2>Conflicts ({items.length})</h2><p>Always compare both versions. Newer timestamps do not decide which version wins.</p>

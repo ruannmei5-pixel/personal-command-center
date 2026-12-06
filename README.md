@@ -1,33 +1,26 @@
-# CCFS Settings + Account Header UI hotfix
+# CCFS Account Popup / Login Modal — UI Patch
 
-Designed for Command Center For Yours Self Phase 4 structure inspected in GitHub, December 2026.
+Membuat tombol Account di header membuka modal autentikasi (login/registrasi), tanpa meninggalkan halaman aktif. Setelah login, modal menampilkan akun, tombol Sync Center, dan logout. Tab Settings > Account & Sync tetap dipakai untuk status sinkronisasi, konflik, dan backup.
 
-Changes:
-- Settings becomes four categories: General, Workspace, Data & Backup, Account & Sync. Existing settings controls and backup logic are retained.
-- Sync Center is embedded in Account & Sync instead of a second full-height Settings page.
-- Sign in / Account button appears in header next to notifications on every route. Opens `#/settings?tab=account`.
-- Header account label follows the authenticated sync account, without storing cookies/passwords in localStorage.
-- Password field label updated to 8+ (server must separately enforce minimum 8).
-- Mobile and desktop styling refined.
+## Install — PowerShell
 
-## Install (PowerShell)
+1. Extract ZIP.
+2. Buka PowerShell di folder `ccfs-auth-modal-hotfix`.
+3. `py install.py "D:\Projects\Command Center\command-center" --check`
+4. Bila preflight sukses: `py install.py "D:\Projects\Command Center\command-center"`
+5. Dari root CCFS: `npm test`, `npm run lint`, `npm run build`, `npm run dev`.
 
-Extract ZIP, open PowerShell in the extracted directory, then:
+Backend API perlu berjalan terpisah di port 4320 untuk registrasi dan login. Password akun minimal 6 karakter hanya jika backend `passwordSchema` sudah disetel `.min(6)`. Rahasia `CCFS_PASSWORD_PEPPER` tetap >=32 karakter. Jangan push `.env`, backup, atau password ke GitHub.
 
-```powershell
-py install.py "D:\Projects\Command Center\command-center" --check
-py install.py "D:\Projects\Command Center\command-center"
-cd "D:\Projects\Command Center\command-center"
-npm test
-npm run lint
-npm run build
-npm run dev
-```
+## Expected changes
 
-Visit `http://localhost:5173/#/settings?tab=account` or click **Sign in** beside the bell.
+- `src/app/AppShell.jsx` — mount modal global dan aksi header
+- `src/components/layout/Header.jsx` — use passed onAccountClick prop
+- `src/features/sync/SyncCenterPage.jsx` — logged-out login CTA, auto-refresh on auth change
+- `src/features/sync/sync-center.css` — CTA styling
+- `src/features/auth/AccountModal.jsx` — dialog, login, register, account session, logout
+- `src/features/auth/account-modal.css` — responsive UI
 
-Installer backs up original files under `ccfs-settings-account-ui-backup-YYYYMMDD-HHMMSS` at project root. **Do not commit that backup folder unless reviewed**; add `ccfs-*-backup-*/` to `.gitignore`.
+Installer mem-backup kode lama ke direktori `ccfs-account-modal-backup-YYYYMMDD-HHMMSS` dalam root project. Tambahkan `ccfs-*-backup-*/` ke `.gitignore`.
 
-Server/backend code is untouched. Backend remains running on local port 4320 for login and sync; CCFS local-only works without backend. Existing local data is not changed.
-
-If `--check` fails, your local files differ from the inspected repository; no files are overwritten. Send the diagnostic output.
+Keamanan: modal menggunakan API autentikasi backend yang sudah ada; tidak menyimpan password di browser storage. Tidak ada Google OAuth atau HoYoverse SSO; desainnya hanya pengalaman UI yang serupa. Sinkronisasi data tetap harus diuji dengan Sync now dan pengujian konflik/restore.

@@ -1,0 +1,10 @@
+/* Phase 4 UI: Settings categories and account entry in the header */
+.settings-page {max-width:1100px;}
+.ccfs-settings-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px;margin:0 0 24px;border:1px solid var(--border);border-radius:14px;background:var(--surface);}
+.ccfs-settings-tab{appearance:none;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);display:inline-flex;gap:9px;align-items:center;justify-content:center;padding:12px 16px;font:inherit;font-size:12px;font-weight:700;min-height:42px;cursor:pointer;transition:background .15s,border-color .15s;}
+.ccfs-settings-tab:hover{color:var(--text);background:var(--surface-soft);}
+.ccfs-settings-tab.is-active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+.ccfs-settings-tab:focus-visible,.ccfs-account-header:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.ccfs-account-header{display:inline-flex;align-items:center;gap:8px;background:var(--accent-soft);border:1px solid var(--border);color:var(--accent);border-radius:10px;padding:9px 13px;font:inherit;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer;}
+.ccfs-account-header:hover{border-color:var(--accent);}
+@media(max-width:650px){.ccfs-settings-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px}.ccfs-settings-tab{padding:11px 7px;font-size:11px}.ccfs-account-header{padding:10px}.ccfs-account-header span{display:none}}

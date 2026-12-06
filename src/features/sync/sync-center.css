@@ -24,3 +24,10 @@
 .sc-page .sc-conflict{border-radius:12px;}
 .sc-page .sc-notice,.sc-page .sc-error{margin:0;}
 @media(max-width:750px){.sc-page .sc-form,.sc-page .sc-metrics,.sc-page .sc-compare{grid-template-columns:1fr}.sc-page .sc-panel{padding:18px}}
+
+/* CCFS modal authentication CTA */
+.sc-auth-cta{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.sc-auth-cta .sc-auth-icon{display:grid;place-items:center;width:49px;height:49px;border-radius:13px;background:var(--accent-soft);color:var(--accent);border:1px solid var(--border)}
+.sc-auth-cta h2{margin:4px 0 0}
+.sc-auth-cta p{max-width:600px;margin:0!important}
+.sc-auth-cta .sc-actions{margin-top:9px}

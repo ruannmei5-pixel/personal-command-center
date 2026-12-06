@@ -3,7 +3,8 @@ import "../styles/maintenance-364.css";
 import ConfigurationLibraryPage from "../features/engineering/config-library/ConfigurationLibraryPage.jsx";
 import TopologyPage from "../features/engineering/topology/TopologyPage.jsx";
 import NetworkToolkitPage from "../features/engineering/NetworkToolkitPage.jsx";
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import AccountModal from "../features/auth/AccountModal.jsx";
 
 import Sidebar from "../components/layout/Sidebar.jsx";
 import Header from "../components/layout/Header.jsx";
@@ -85,6 +86,17 @@ export default function AppShell({ startup }) {
 
   const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [accountModalMode, setAccountModalMode] = useState("login");
+  const closeAccountModal = useCallback(() => setAccountModalOpen(false), []);
+  useEffect(() => {
+    const openAccount = (event) => {
+      setAccountModalMode(event.detail?.mode === "register" ? "register" : "login");
+      setAccountModalOpen(true);
+    };
+    window.addEventListener("ccfs:open-account", openAccount);
+    return () => window.removeEventListener("ccfs:open-account", openAccount);
+  }, []);
 
   const effectiveTheme = prefs.followSystem ? (systemDark ? "dark" : "light") : theme;
 
@@ -234,6 +246,15 @@ export default function AppShell({ startup }) {
 
   return (
     <div className="app-shell">
+      <AccountModal
+        open={accountModalOpen}
+        initialMode={accountModalMode}
+        onClose={closeAccountModal}
+        onOpenSync={() => {
+          setAccountModalOpen(false);
+          window.location.hash = "#/settings?tab=account";
+        }}
+      />
       <ActivityTracker data={data} />
       <CommandPalette navigate={navigate} setTasks={setTasks} setNotes={setNotes} defaultPriority={prefs.defaultPriority} onToggleTheme={toggleTheme} dataReady={data.status === "ready"} />
       {menuOpen && <button className="mobile-overlay" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
@@ -253,7 +274,7 @@ export default function AppShell({ startup }) {
           theme={effectiveTheme}
           toggleTheme={toggleTheme}
           setOpen={setMenuOpen}
-          onAccountClick={() => { window.location.hash = "#/settings?tab=account"; }}
+          onAccountClick={() => { setAccountModalMode("login"); setAccountModalOpen(true); }}
         />
 
         <StorageBanners

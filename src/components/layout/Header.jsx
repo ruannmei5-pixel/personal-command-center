@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { enabled, whoAmI } from "../../features/sync/syncEngine.js";
 import "../../styles/settings-account-ui.css";
 
-export default function Header({ title, theme, toggleTheme, setOpen }) {
+export default function Header({ title, theme, toggleTheme, setOpen, onAccountClick }) {
   const [account, setAccount] = useState(null);
   useEffect(() => {
     let alive = true;
@@ -39,7 +39,7 @@ export default function Header({ title, theme, toggleTheme, setOpen }) {
       <div className="header-actions">
         <div className="status-indicator"><span className="status-dot" />All systems normal</div>
         <button className="ccfs-account-header" type="button" aria-label={account ? "Open account and synchronization settings" : "Sign in to CCFS account"}
-          title={account ? account.email : "Sign in / Create account"} onClick={() => { window.location.hash = "#/settings?tab=account"; }}>
+          title={account ? account.email : "Sign in / Create account"} onClick={onAccountClick}>
           {account ? <UserRound size={17} /> : <LogIn size={17} />}
           <span>{account ? "Account" : "Sign in"}</span>
         </button>
