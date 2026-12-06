@@ -1,0 +1,79 @@
+{
+  "title": "CCFS Maintenance 3.6.5 - Regression Audit",
+  "timestamp_utc": "2026-12-06T03:17:39Z",
+  "project": "D:\\Projects\\Command Center\\command-center",
+  "checks": [
+    {
+      "check": "Required project files",
+      "status": "PASS",
+      "detail": "All 14 critical files present"
+    },
+    {
+      "check": "npm script: test",
+      "status": "PASS",
+      "detail": "node --test"
+    },
+    {
+      "check": "npm script: lint",
+      "status": "PASS",
+      "detail": "oxlint"
+    },
+    {
+      "check": "npm script: build",
+      "status": "PASS",
+      "detail": "vite build"
+    },
+    {
+      "check": "npm script: monitor:agent",
+      "status": "PASS",
+      "detail": "node agent/monitor-agent.mjs"
+    },
+    {
+      "check": "Navigation routes",
+      "status": "PASS",
+      "detail": "17 routes match"
+    },
+    {
+      "check": "Engineering page integration",
+      "status": "PASS",
+      "detail": "All 5 Engineering cases present"
+    },
+    {
+      "check": "Agent loopback binding",
+      "status": "PASS",
+      "detail": "Check agent host setting before use"
+    },
+    {
+      "check": "Node dependencies",
+      "status": "PASS",
+      "detail": "node_modules present"
+    },
+    {
+      "check": "Unit and integration tests",
+      "status": "FAIL",
+      "detail": "exit=1\niff: 'simple'\n  }\n\ntest at src\\features\\engineering\\__tests__\\engineeringAccuracy.test.js:16:1\n✖ invalid PTP request is rejected (1.3631ms)\n  AssertionError [ERR_ASSERTION]: Missing expected exception.\n      at TestContext.<anonymous> (file:///D:/Projects/Command%20Center/command-center/src/features/engineering/__tests__/engineeringAccuracy.test.js:17:9)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1397:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)\n      at Test.postRun (node:internal/test_runner/test:1537:19)\n      at Test.run (node:internal/test_runner/test:1462:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {\n    generatedMessage: false,\n    code: 'ERR_ASSERTION',\n    actual: undefined,\n    expected: /PTP/,\n    operator: 'throws',\n    diff: 'simple'\n  }\n\ntest at src\\features\\engineering\\__tests__\\engineeringAccuracy.test.js:20:1\n✖ LAN and PTP remain aligned under VLSM allocation (4.105ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    [\n      '10.2.0.0/29',\n  +   '10.2.0.8/31',\n  +   '10.2.0.10/31'\n  -   '10.2.0.8/30',\n  -   '10.2.0.12/31'\n    ]\n  \n      at TestContext.<anonymous> (file:///D:/Projects/Command%20Center/command-center/src/features/engineering/__tests__/engineeringAccuracy.test.js:22:9)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1397:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)\n      at Test.postRun (node:internal/test_runner/test:1537:19)\n      at Test.run (node:internal/test_runner/test:1462:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ '10.2.0.0/29', '10.2.0.8/31', '10.2.0.10/31' ],\n    expected: [ '10.2.0.0/29', '10.2.0.8/30', '10.2.0.12/31' ],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n\ntest at src\\features\\engineering\\__tests__\\engineeringAccuracy.test.js:24:1\n✖ diagram cable graph ignores interface-down edges (4.7917ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n  + actual - expected\n  \n  + [\n  +   'pc1',\n  +   'sw1',\n  +   'r1'\n  + ]\n  - null\n  \n      at TestContext.<anonymous> (file:///D:/Projects/Command%20Center/command-center/src/features/engineering/__tests__/engineeringAccuracy.test.js:28:9)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1397:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)\n      at Test.postRun (node:internal/test_runner/test:1537:19)\n      at Test.run (node:internal/test_runner/test:1462:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ 'pc1', 'sw1', 'r1' ],\n    expected: null,\n    operator: 'strictEqual',\n    diff: 'simple'\n  }\n\ntest at src\\features\\engineering\\__tests__\\engineeringAccuracy.test.js:31:1\n✖ diagram label never represents real ICMP (1.4672ms)\n  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /NOT ICMP/. Input:\n  \n  'Diagram path found: PC-1 → SW-Office → Gateway'\n  \n      at TestContext.<anonymous> (file:///D:/Projects/Command%20Center/command-center/src/features/engineering/__tests__/engineeringAccuracy.test.js:35:9)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1397:25)\n      at Test.processPendingSubtests (node:internal/test_runner/test:969:18)\n      at Test.postRun (node:internal/test_runner/test:1537:19)\n      at Test.run (node:internal/test_runner/test:1462:12)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:969:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: 'Diagram path found: PC-1 → SW-Office → Gateway',\n    expected: /NOT ICMP/,\n    operator: 'match',\n    diff: 'simple'\n  }\n\ntest at src\\services\\storage\\__tests__\\maintenance361.test.js:7:1\n✖ Calendar extended fields survive normalization and JSON round-trip (8.5273ms)\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n  + actual - expected\n  \n    {\n      date: '2026-12-06',\n  -   description: 'OSPF lab',\n      id: 'e1',\n  -   project: 'RIN',\n  -   reminder: 15,\n  -   repeat: 'weekly',\n  -   repeatUntil: '2027-03-06',\n      time: '09:30',\n      title: 'Uji lab',\n      type: 'Work'\n    }\n  \n      at TestContext.<anonymous> (file:///D:/Projects/Command%20Center/command-center/src/services/storage/__tests__/maintenance361.test.js:8:37)\n      at Test.runInAsyncScope (node:async_hooks:227:14)\n      at Test.run (node:internal/test_runner/test:1397:25)\n      at Test.start (node:internal/test_runner/test:1257:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:1"
+    },
+    {
+      "check": "Lint",
+      "status": "PASS",
+      "detail": "exit=0\nx.first}</td><td>{x.last}</td><td>{x.broadcast}</td></tr>)}</tbody></table></div><p className=\"eng-hint\">Remaining addresses: {calc.data.remaining.toLocaleString('id-ID')}</p></>}</div>;\n    :                                                                                                                                                                                                                                                                                                                                                                                                          ^^^^^^^^\n 38 | }\n    `----\n  help: The canonical way to pass children in React is to use JSX elements\n\n  ! react(no-children-prop): Avoid passing children using a prop.\n    ,-[src/features/engineering/NetworkToolkitPage.jsx:42:152]\n 41 |   const macCalc=useCalculation(()=>formatMac(mac,style));const bwCalc=useCalculation(()=>bandwidth({size,unit:sizeUnit,speed,speedUnit:'Mbps',efficiency:eff}));const mssCalc=useCalculation(()=>mtuMss(mtu,Number(ipVer),'TCP',over));return <div className=\"eng-stack\">\n 42 |   <section className=\"panel\"><h3>MAC formatter</h3><div className=\"eng-fields\"><Field label=\"MAC\" value={mac} onChange={setMac}/><Field label=\"Format\" children={<select value={style} onChange={e=>setStyle(e.target.value)}><option value=\":\">AA:BB:CC:DD:EE:FF</option><option value=\"-\">AA-BB-CC-DD-EE-FF</option><option value=\"cisco\">aabb.ccdd.eeff</option></select>}/></div>{macCalc.error?<p className=\"eng-error\">{macCalc.error}</p>:<Results data={{formatted:macCalc.data}}/>}</section>\n    :                                                                                                                                                        ^^^^^^^^\n 43 |   <section className=\"panel\"><h3>Bandwidth / transfer estimate</h3><div className=\"eng-fields\"><Field label=\"File size\" value={size} onChange={setSize}/><Field label=\"Size unit\" children={<select value={sizeUnit} onChange={e=>setSizeUnit(e.target.value)}>{['MB','GB','TB','MiB','GiB'].map(x=><option key={x}>{x}</option>)}</select>}/><Field label=\"Speed (Mbps)\" value={speed} onChange={setSpeed}/><Field label=\"Efficiency (%)\" value={eff} onChange={setEff}/></div>{bwCalc.error?<p className=\"eng-error\">{bwCalc.error}</p>:<Results data={{'Transfer seconds':bwCalc.data.seconds.toFixed(2),'Effective Mbps':bwCalc.data.effectiveMbps.toFixed(2),'Throughput MB/s':bwCalc.data.mbPerSecond.toFixed(2)}}/>}</section>\n    `----\n  help: The canonical way to pass children in React is to use JSX elements\n\n  ! react(no-children-prop): Avoid passing children using a prop.\n    ,-[src/features/engineering/NetworkToolkitPage.jsx:43:179]\n 42 |   <section className=\"panel\"><h3>MAC formatter</h3><div className=\"eng-fields\"><Field label=\"MAC\" value={mac} onChange={setMac}/><Field label=\"Format\" children={<select value={style} onChange={e=>setStyle(e.target.value)}><option value=\":\">AA:BB:CC:DD:EE:FF</option><option value=\"-\">AA-BB-CC-DD-EE-FF</option><option value=\"cisco\">aabb.ccdd.eeff</option></select>}/></div>{macCalc.error?<p className=\"eng-error\">{macCalc.error}</p>:<Results data={{formatted:macCalc.data}}/>}</section>\n 43 |   <section className=\"panel\"><h3>Bandwidth / transfer estimate</h3><div className=\"eng-fields\"><Field label=\"File size\" value={size} onChange={setSize}/><Field label=\"Size unit\" children={<select value={sizeUnit} onChange={e=>setSizeUnit(e.target.value)}>{['MB','GB','TB','MiB','GiB'].map(x=><option key={x}>{x}</option>)}</select>}/><Field label=\"Speed (Mbps)\" value={speed} onChange={setSpeed}/><Field label=\"Efficiency (%)\" value={eff} onChange={setEff}/></div>{bwCalc.error?<p className=\"eng-error\">{bwCalc.error}</p>:<Results data={{'Transfer seconds':bwCalc.data.seconds.toFixed(2),'Effective Mbps':bwCalc.data.effectiveMbps.toFixed(2),'Throughput MB/s':bwCalc.data.mbPerSecond.toFixed(2)}}/>}</section>\n    :                                                                                                                                                                                   ^^^^^^^^\n 44 |   <section className=\"panel\"><h3>MTU / TCP MSS reference</h3><div className=\"eng-fields\"><Field label=\"Link MTU (bytes)\" value={mtu} onChange={setMtu}/><Field label=\"IP version\" children={<select value={ipVer} onChange={e=>setIpVer(e.target.value)}><option value=\"4\">IPv4</option><option value=\"6\">IPv6</option></select>}/><Field label=\"Extra encapsulation overhead (bytes)\" value={over} onChange={setOver}/></div>{mssCalc.error?<p className=\"eng-error\">{mssCalc.error}</p>:<Results data={mssCalc.data}/>}</section></div>}\n    `----\n  help: The canonical way to pass children in React is to use JSX elements\n\n  ! react(no-children-prop): Avoid passing children using a prop.\n    ,-[src/features/engineering/NetworkToolkitPage.jsx:44:179]\n 43 |   <section className=\"panel\"><h3>Bandwidth / transfer estimate</h3><div className=\"eng-fields\"><Field label=\"File size\" value={size} onChange={setSize}/><Field l"
+    },
+    {
+      "check": "Production build",
+      "status": "PASS",
+      "detail": "exit=0\n\u001b[36mvite v8.4.1 \u001b[32mbuilding client environment for production...\u001b[36m\u001b[39m\ntransforming...\n✓ 2291 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                1.03 kB │ gzip:   0.56 kB\ndist/assets/CalendarPage-CEas8Gqa.css          4.07 kB │ gzip:   1.21 kB\ndist/assets/NetworkMonitorPage-COPO__J2.css    5.18 kB │ gzip:   1.44 kB\ndist/assets/DeveloperToolsPage-qxs_ijTI.css    6.10 kB │ gzip:   1.66 kB\ndist/assets/index-rGi0Q4UC.css                71.71 kB │ gzip:  13.23 kB\ndist/assets/timer-N4CfKBpF.js                  0.26 kB │ gzip:   0.20 kB\ndist/assets/database-BgiPhTF0.js               0.27 kB │ gzip:   0.21 kB\ndist/assets/refresh-cw-rDDexr4q.js             0.35 kB │ gzip:   0.24 kB\ndist/assets/palette-DRgZgi0V.js                0.53 kB │ gzip:   0.29 kB\ndist/assets/Settings-CljZNkwZ.js              11.65 kB │ gzip:   3.80 kB\ndist/assets/CalendarPage-7JSCArQ5.js          14.06 kB │ gzip:   4.46 kB\ndist/assets/NetworkMonitorPage-BVghRa7b.js    14.81 kB │ gzip:   5.08 kB\ndist/assets/QuickTools-D-np-HWk.js            18.82 kB │ gzip:   6.51 kB\ndist/assets/DeveloperToolsPage-Bak9c_BA.js    21.85 kB │ gzip:   7.48 kB\ndist/assets/index-Qsls6rWi.js                401.83 kB │ gzip: 123.81 kB\n\n\u001b[32m✓ built in 901ms\u001b[39m\n\nnpm notice run command-center@0.0.0 build\nnpm notice run vite build\n"
+    },
+    {
+      "check": "Local agent health",
+      "status": "SKIP",
+      "detail": "Not running or unavailable: URLError"
+    }
+  ],
+  "summary": {
+    "PASS": 11,
+    "FAIL": 1,
+    "WARN": 0,
+    "SKIP": 1
+  },
+  "note": "Read-only source checks + npm test/lint/build. Build output dist/ is generated by Vite. Browser data and agent targets are not modified."
+}

@@ -1,7 +1,7 @@
 import { STORAGE_KEYS, storageService } from "./storage/storageService.js";
 import { SCHEMA_VERSION } from "./storage/migrations/schemaMigrations.js";
 import { cleanList, isObj, isStr, normEvent, normNote, normTask, normActivity, normTopology, normConfig , normMonitorDevice } from "./storage/schemas.js";
-import { sanitizeAppearance, sanitizeProfile, sanitizeNotifications, sanitizeDashboard } from "./preferences";
+import { sanitizeAppearance, sanitizeProfile, sanitizeNotifications, sanitizeDashboard } from "./preferences.js";
 
 export const BACKUP_APP = "command-center";
 const MAX_BYTES = 5 * 1024 * 1024;

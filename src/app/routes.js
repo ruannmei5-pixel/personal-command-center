@@ -1,3 +1,4 @@
+import { SHORTCUT_PAGES } from "../settingsConfig.js";
 // Route table: the single source of truth for page ids, URL paths, navigation groups and keyboard shortcuts.
 // Pure data and functions (no React), so it can be tested directly.
 //
@@ -45,4 +46,4 @@ export function resolveRoute(hash, fallbackId = DEFAULT_ROUTE_ID) {
 }
 
 // Alt + 1..N follows the order of ROUTES.
-export const routeForShortcut = (digit) => ROUTES[digit - 1] ?? null;
+export const routeForShortcut = (digit) => getRoute(SHORTCUT_PAGES[digit - 1]) ?? null;

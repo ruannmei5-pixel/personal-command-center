@@ -17,12 +17,16 @@ export function normalizeAllowlist(raw){
 export function parsePingOutput({stdout='',stderr='',exitCode=1,timedOut=false,sent=3}={}){
   if(/not found|not recognized|permission denied|operation not permitted|socket:/.test(stderr.toLowerCase()))
     return {error:'Ping executable is unavailable or blocked.'};
-  if(timedOut && !stdout.trim())return {error:'Local ping process timed out.'};
+  if(timedOut)return {error:'Local ping process timed out.'};
   const matches=[...stdout.matchAll(/\btime\s*(=|<)\s*(\d+(?:[.,]\d+)?)\s*ms\b/gi)];
   const replies=Math.min(sent,matches.length);
   const durations=matches.filter(m=>m[1]==='=').map(m=>Number(m[2].replace(',','.'))).filter(Number.isFinite);
   const underOneMs=replies>0&&durations.length===0&&matches.some(m=>m[1]==='<');
   if(exitCode===0 && replies===0)return {error:'Ping output could not be parsed; no status inferred.'};
+  // Only recognized no-reply ICMP outcomes count as a down observation.
+  if(!replies && !/(request timed out|destination (host|net|network) unreachable|general failure|100% (packet )?loss|100% loss|received = 0|0 received|0 packets received)/i.test(stdout))
+    return {error:'Ping output could not be parsed; no status inferred.'};
+  
   if(!replies && exitCode===null && !stdout.trim())return {error:'Ping process could not complete.'};
   return {status:replies?'up':'down',replies,sent,latencyMs:durations.length?Number((durations.reduce((a,b)=>a+b,0)/durations.length).toFixed(2)):null,
     underOneMs,packetLossPct:Number(((sent-replies)*100/sent).toFixed(1))};

@@ -1,53 +1,23 @@
-# CCFS Maintenance 3.6.5 — Final Regression Audit
+# CCFS — Regression 3.6.5 Hotfix
 
-A **non-destructive audit kit**, not a code upgrade. It does not modify app source, repository data, agent/targets.json or browser storage. The `npm run build` command produces Vite's normal `dist/` output and the script writes `ccfs-regression-report.json` in your project folder.
+Mengatasi error yang tercatat pada `npm test` pengguna (7 gagal / 130 berhasil):
 
-## On Windows
+- Node ESM import `preferences.js` kehilangan ekstensi
+- file `engineeringAccuracy.test.js` berada di root, bukan `src/features/engineering/__tests__`
+- tes shortcut lama masih menganggap route hanya 7, padahal sidebar sekarang 17 halaman
+- Node unit-test command palette mengimpor file registry JSX React secara tidak langsung
+- agent ping menandai output tak dikenal dan proses timeout sebagai hasil no-reply
 
-Extract the ZIP, open PowerShell in the extracted folder, then run:
-
-```powershell
-py scripts/audit.py "D:\Projects\Command Center\command-center"
-```
-
-To also check whether the local monitoring agent is running (health only, **no ping**):
+Jalankan dari PowerShell di direktori berisi `install.py`:
 
 ```powershell
-py scripts/audit.py "D:\Projects\Command Center\command-center" --agent
+py install.py "D:\Projects\Command Center\command-center"
+cd "D:\Projects\Command Center\command-center"
+npm test
+npm run lint
+npm run build
 ```
 
-This executes: `npm test`, `npm run lint`, `npm run build`, checks all 17 navigation routes and 5 Engineering integrations, required files, and agent loopback binding.
+Installer memvalidasi struktur sebelum menulis, membuat backup semua file yang diganti di root proyek dengan awalan `.ccfs-regression-hotfix-backup-`, dan hanya menghapus **file test duplikat yang salah tempat** setelah membuat backup. Tidak mengubah browser data, diagrams, `agent/targets.json`, inventaris AP, atau data monitor.
 
-## Manual browser acceptance checklist
-
-Use test records, not important data. Confirm:
-
-- [ ] Overview loads in dark/light theme without overlapping profile/sidebar.
-- [ ] Tasks: create, edit, complete, refresh; verify persistence.
-- [ ] Knowledge Base: create Markdown note; edit; refresh.
-- [ ] Calendar: recurring event + reminder + project stays after reload.
-- [ ] Activity Center logs a new task/note/calendar change.
-- [ ] Widget Manager: disable a widget, reorder, refresh and restore defaults.
-- [ ] Ctrl+K opens Command Palette; Navigate to page; Escape closes.
-- [ ] Quick Tools Focus Mode opens a tool; Close returns to list.
-- [ ] Network Toolkit: IPv4 /31, /32 and VLSM two-host LAN /30 vs PTP /31.
-- [ ] Topology: create cable, zoom, pan, save, refresh, reopen; export JSON and PNG/SVG.
-- [ ] Topology virtual terminal makes **diagram-only** changes; no real ping claim.
-- [ ] Configuration Library: search; create private entry, refresh, copy code.
-- [ ] Developer Tools: valid/invalid JSON, Base64 Unicode, SHA-256 test.
-- [ ] Network Monitor: agent offline => not live; agent connected => check approved AP and see measured history.
-- [ ] Network Monitor export CSV works; no fake measurements.
-- [ ] Settings: confirm current storage backend; backup/restore **only when supported**. Avoid replace with main data.
-- [ ] Resize browser to narrow/mobile viewport and check navigation, tables, dialogs.
-- [ ] Browser DevTools Console contains no uncaught errors.
-
-## Definition of done
-
-- All automated checks PASS (agent health can be SKIP if agent is intentionally stopped).
-- All relevant manual acceptance items pass.
-- Verify repository backend and backup before trying risky import/restore operations.
-- Report any FAILs with `ccfs-regression-report.json` and relevant screenshots.
-
-## Caution
-
-The current GitHub branch might differ from your local files after installing patch ZIPs. This audit runs against **your local project** so its results are more relevant. The check does not assert that placeholder routes (Analytics / Automation / Integrations / AI Assistant) are fully implemented.
+**Batasan:** Patch menggunakan struktur GitHub `main` yang telah diperiksa. Jika file di laptop berbeda, installer berhenti dengan aman. Setelah perbaikan awal, pengujian lain mungkin mulai berjalan yang sebelumnya tertahan oleh kegagalan impor; periksa output penuh. Jangan menganggap patch final lulus sebelum `npm test` memberi 0 fail.

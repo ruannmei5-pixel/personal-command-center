@@ -1,5 +1,16 @@
 import { ROUTES } from '../../app/routes.js';
-import { TOOLS } from '../quick-tools/toolRegistry.js';
+// Metadata-only Quick Tools index: native Node tests must not import React/JSX.
+// Keep these labels and IDs synchronized with quick-tools/toolRegistry.js.
+const TOOLS = [
+  {id:'calculator',name:'Calculator',category:'Productivity',ready:true,keywords:['math','scientific','calculate']},
+  {id:'focus-timer',name:'Focus Timer',category:'Productivity',ready:true,keywords:['pomodoro','stopwatch','countdown','timer','focus']},
+  {id:'quick-notes',name:'Quick Notes',category:'Productivity',ready:false,keywords:['notes','scratch']},
+  {id:'network-toolkit',name:'Network Toolkit',category:'Network',ready:false,keywords:['ip','subnet','cidr','mac']},
+  {id:'developer-tools',name:'Developer Tools',category:'Developer',ready:false,keywords:['json','base64','url','encode']},
+  {id:'color-picker',name:'Color Picker',category:'Developer',ready:false,keywords:['hex','rgb','hsl','palette']},
+  {id:'unit-converter',name:'Unit Converter',category:'Converter',ready:false,keywords:['convert','units']},
+  {id:'password-generator',name:'Password Generator',category:'Security Utilities',ready:false,keywords:['password','random','security']},
+];
 
 export function getPaletteEntries() {
   return [
