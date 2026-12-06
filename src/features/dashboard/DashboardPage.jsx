@@ -1,321 +1,41 @@
-import { useState } from "react";
-import {
-  LayoutDashboard,
-  CheckSquare,
-  NotebookPen,
-  CalendarDays,
-  Bot,
-  Wrench,
-  Clock,
-  CheckCircle2,
-  Circle,
-  Plus,
-} from "lucide-react";
-import { useClock } from "../../hooks/useClock.js";
-import { typeColor, toDateKey, byTime } from "../calendar/calendarUtils.js";
+import { useState } from 'react';
+import { Clock, Plus, CheckCircle2, Circle, NotebookPen, CalendarDays, Bot, Wrench, LayoutDashboard } from 'lucide-react';
+import { useClock } from '../../hooks/useClock.js';
+import { toDateKey } from '../calendar/calendarUtils.js';
+import WidgetManager from './WidgetManager.jsx';
+import { normalizeWidgets } from './widgetModel.js';
+import './widget-manager.css';
 
-function Dashboard({ tasks, setTasks, events, setActive, settings }) {
-  const { time, date, greeting } = useClock({
-    lang: settings.greetingLang,
-    hour12: settings.hour12,
-    showSeconds: settings.showSeconds,
-  });
-
-  const welcome =
-    settings.greetingLang === "id" ? "Selamat Datang Kembali" : "Welcome Back";
-
-  const todayKey = toDateKey(new Date());
-  const todayEvents = events
-    .filter((item) => item.date === todayKey)
-    .sort(byTime);
-  const todayDeadlines = tasks.filter(
-    (task) => !task.done && task.deadline === todayKey
-  );
-  const [quickTitle, setQuickTitle] = useState("");
-
-  function quickAdd(event) {
-    event.preventDefault();
-
+export default function DashboardPage({ tasks, setTasks, events, setActive, settings, widgets, setWidgets }) {
+  const state = normalizeWidgets(widgets?.find(x => x.id === 'dashboard'));
+  const { time, date, greeting } = useClock({ lang: settings.greetingLang, hour12: settings.hour12, showSeconds: settings.showSeconds });
+  const [quickTitle, setQuickTitle] = useState('');
+  const today = toDateKey(new Date());
+  const completed = tasks.filter(t => t.done).length;
+  const upcomingTasks = tasks.filter(t => state.config.tasks.showCompleted || !t.done).slice(0, state.config.tasks.limit);
+  const agenda = [
+    ...events.filter(e => e.date === today).map(e => ({ id: `e-${e.id}`, title: e.title, detail: `${e.time || 'All day'} · ${e.type}` })),
+    ...tasks.filter(t => !t.done && t.deadline === today).map(t => ({ id: `t-${t.id}`, title: t.title, detail: 'Task deadline' })),
+  ].slice(0, state.config.agenda.limit);
+  function addTask(e) {
+    e.preventDefault();
     if (!quickTitle.trim()) return;
-
-    setTasks((previous) => [
-      {
-        id: crypto.randomUUID(),
-        title: quickTitle.trim(),
-        priority: settings.defaultPriority,
-        deadline: "",
-        done: false,
-      },
-      ...previous,
-    ]);
-
-    setQuickTitle("");
+    const now = new Date().toISOString();
+    setTasks(prev => [{ id: crypto.randomUUID(), title: quickTitle.trim(), description: '', priority: settings.defaultPriority, deadline: '', done: false, status: 'Todo', project: '', section: '', labels: [], dependsOn: [], subtasks: [], checklist: [], repeat: 'none', history: [], createdAt: now, updatedAt: now }, ...prev]);
+    setQuickTitle('');
   }
-
-  function toggleTask(id) {
-    setTasks((previous) =>
-      previous.map((task) =>
-        task.id === id ? { ...task, done: !task.done } : task
-      )
-    );
-  }
-
-  const completed = tasks.filter((task) => task.done).length;
-  const progress = tasks.length
-    ? Math.round((completed / tasks.length) * 100)
-    : 0;
-
-  return (
-    <main className="dashboard">
-      <section className="welcome-section">
-        <div>
-          <span className="eyebrow">
-            YOUR PERSONAL COMMAND CENTER
-          </span>
-
-          <h1>
-            {settings.displayName
-              ? `${greeting}, ${settings.displayName}.`
-              : `${greeting}, ${welcome}.`}
-          </h1>
-          <p>Make today productive. One step at a time.</p>
-        </div>
-
-        <div className="date-display">
-          <span>{date}</span>
-          <strong>
-            <Clock size={17} />
-            {time}
-          </strong>
-        </div>
-      </section>
-
-      {settings.showStats && (
-      <section className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-top">
-            <span>Daily Tasks</span>
-            <CheckSquare size={19} />
-          </div>
-
-          <strong>{completed}/{tasks.length}</strong>
-          <span className="stat-description">
-            Tasks completed
-          </span>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-top">
-            <span>Progress</span>
-            <CheckCircle2 size={19} />
-          </div>
-
-          <strong>{progress}%</strong>
-
-          <div className="progress-track">
-            <div
-              className="progress-fill"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="stat-card">
-          <div className="stat-top">
-            <span>Workspace</span>
-            <LayoutDashboard size={19} />
-          </div>
-
-          <strong>Active</strong>
-          <span className="stat-description">
-            Ready for your day
-          </span>
-        </div>
-      </section>
-      )}
-
-      <section className="content-grid">
-        <div className="panel tasks-panel">
-          <div className="panel-heading">
-            <div>
-              <h3>Today's Tasks</h3>
-              <p>Keep track of your priorities.</p>
-            </div>
-
-            <button
-              className="small-action"
-              onClick={() => setActive("Tasks")}
-            >
-              Manage
-            </button>
-          </div>
-
-          <div className="task-list">
-            {tasks.length === 0 ? (
-              <p className="empty-message">No tasks yet.</p>
-            ) : (
-              tasks.slice(0, 5).map((task) => (
-                <div className="task-row" key={task.id}>
-                  <button
-                    className={`task-check ${
-                      task.done ? "checked" : ""
-                    }`}
-                    onClick={() => toggleTask(task.id)}
-                    aria-label="Toggle task completion"
-                  >
-                    {task.done ? (
-                      <CheckCircle2 size={20} />
-                    ) : (
-                      <Circle size={20} />
-                    )}
-                  </button>
-
-                  <span className={task.done ? "task-done" : ""}>
-                    {task.title}
-                  </span>
-
-                  <span
-                    className={`priority ${task.priority.toLowerCase()}`}
-                  >
-                    {task.priority}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-
-          <form
-            className="search-box"
-            onSubmit={quickAdd}
-            style={{ marginTop: 14, marginBottom: 0 }}
-          >
-            <Plus size={18} />
-            <input
-              value={quickTitle}
-              onChange={(e) => setQuickTitle(e.target.value)}
-              placeholder="Tambah tugas cepat, lalu tekan Enter..."
-            />
-          </form>
-        </div>
-
-        <div className="panel agenda-panel">
-          <div className="panel-heading">
-            <div>
-              <h3>Daily Agenda</h3>
-              <p>Your schedule overview.</p>
-            </div>
-            <CalendarDays size={20} />
-          </div>
-
-          {todayEvents.length === 0 && todayDeadlines.length === 0 ? (
-            <div className="empty-agenda">
-              <div className="empty-icon">
-                <CalendarDays size={25} />
-              </div>
-
-              <strong>No events today</strong>
-              <span>Add one from the Calendar page.</span>
-            </div>
-          ) : (
-            <div className="agenda-list">
-              {todayEvents.slice(0, 4).map((item) => (
-                <div
-                  className="agenda-item"
-                  key={item.id}
-                  style={{ borderLeftColor: typeColor(item.type) }}
-                >
-                  <div className="agenda-info">
-                    <strong>{item.title}</strong>
-                    <span>
-                      {item.time || "All day"} · {item.type}
-                    </span>
-                  </div>
-                </div>
-              ))}
-
-              {todayDeadlines.slice(0, 3).map((task) => (
-                <div className="agenda-item deadline-item" key={task.id}>
-                  <div className="agenda-info">
-                    <strong>{task.title}</strong>
-                    <span>Task deadline · {task.priority}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <button
-            className="small-action agenda-open"
-            onClick={() => setActive("Calendar")}
-          >
-            Open Calendar
-          </button>
-        </div>
-      </section>
-
-      {settings.showQuickAccess && (
-      <section className="panel quick-panel">
-        <div className="panel-heading">
-          <div>
-            <h3>Quick Access</h3>
-            <p>Your frequently used workspace modules.</p>
-          </div>
-        </div>
-
-        <div className="quick-grid">
-          <QuickItem
-            icon={NotebookPen}
-            title="My Notes"
-            description="Capture your ideas"
-            onClick={() => setActive("Notes")}
-          />
-
-          <QuickItem
-            icon={Bot}
-            title="AI Assistant"
-            description="Your digital assistant"
-            onClick={() => setActive("AI Assistant")}
-          />
-
-          <QuickItem
-            icon={Wrench}
-            title="Network Tools"
-            description="Engineering utilities"
-            onClick={() => setActive("Quick Tools")}
-          />
-
-          <QuickItem
-            icon={CalendarDays}
-            title="My Calendar"
-            description="Manage your schedule"
-            onClick={() => setActive("Calendar")}
-          />
-        </div>
-      </section>
-      )}
-
-      <footer className="footer">
-        <span>Command Center For Yours Self</span>
-        <span>Phase 2 · Productivity System</span>
-      </footer>
-    </main>
-  );
+  function toggleTask(task) { setTasks(prev => prev.map(t => t.id === task.id ? { ...t, done: !t.done, status: t.done ? 'Todo' : 'Done', updatedAt: new Date().toISOString() } : t)); }
+  const cards = {
+    welcome: <section className="welcome-section"><div><span className="eyebrow">YOUR PERSONAL COMMAND CENTER</span><h1>{settings.displayName ? `${greeting}, ${settings.displayName}.` : greeting}</h1><p>Make today productive. One step at a time.</p></div><div className="date-display"><span>{date}</span><strong><Clock size={17}/>{time}</strong></div></section>,
+    stats: <div className="wm-stat-row"><div className="stat-card"><span className="stat-description">Total tasks</span><div className="wm-mini-count">{tasks.length}</div></div><div className="stat-card"><span className="stat-description">Completed</span><div className="wm-mini-count">{completed}</div></div><div className="stat-card"><span className="stat-description">Progress</span><div className="wm-mini-count">{tasks.length ? Math.round(completed / tasks.length * 100) : 0}%</div></div></div>,
+    tasks: <section className="panel"><div className="panel-heading"><div><h3>Today's Tasks</h3><p>Your workspace tasks</p></div><button className="small-action" onClick={() => setActive('Tasks')}>Manage</button></div>{upcomingTasks.length ? upcomingTasks.map(t => <div className={`wm-task-row ${t.done?'done':''}`} key={t.id}><button onClick={() => toggleTask(t)} aria-label={`Toggle ${t.title}`}>{t.done ? <CheckCircle2 size={18}/> : <Circle size={18}/>}</button><span>{t.title}</span><small>{t.priority}</small></div>) : <p className="empty-message">No tasks here yet.</p>}<form className="search-box" onSubmit={addTask} style={{marginTop:14,marginBottom:0}}><Plus size={17}/><input value={quickTitle} onChange={e=>setQuickTitle(e.target.value)} placeholder="Quick add a task, press Enter..." /></form></section>,
+    agenda: <section className="panel"><div className="panel-heading"><div><h3>Daily Agenda</h3><p>Today's calendar and deadlines</p></div><CalendarDays size={18}/></div>{agenda.length ? <div className="wm-agenda-list">{agenda.map(item=><div className="wm-agenda-row" key={item.id}>{item.title}<small>{item.detail}</small></div>)}</div> : <p className="empty-message">Nothing scheduled for today.</p>}<button className="small-action" onClick={()=>setActive('Calendar')}>Open Calendar</button></section>,
+    quick: <section className="panel"><div className="panel-heading"><div><h3>Quick Access</h3><p>Jump to your tools and workspace</p></div></div><div className="wm-quick-grid">{[{id:'Notes',icon:NotebookPen},{id:'Calendar',icon:CalendarDays},{id:'Quick Tools',icon:Wrench},...(state.config.quick.showAI?[{id:'AI Assistant',icon:Bot}]:[])].map(x => <button key={x.id} className="quick-item" onClick={()=>setActive(x.id)}><x.icon size={20}/><strong>{x.id}</strong></button>)}</div></section>,
+  };
+  return <main className="dashboard">
+    <div className="wm-head" style={{marginBottom:16}}><span className="eyebrow">PHASE 2.6 · WIDGET MANAGER</span><WidgetManager widgetState={widgets?.find(x=>x.id==='dashboard')} setWidgets={setWidgets}/></div>
+    <div className="wm-card-grid">{state.order.filter(id=>state.enabled[id]).map(id=><div key={id} className={`wm-widget ${['welcome','stats','quick'].includes(id)?'wm-wide':''}`}>{cards[id]}</div>)}</div>
+    {!state.order.some(id=>state.enabled[id]) && <div className="panel wm-empty"><LayoutDashboard size={28}/><p>All widgets are hidden. Use Customize widgets to turn them on.</p></div>}
+    <footer className="footer"><span>Command Center For Yours Self</span><span>Widget layout · Repository-backed</span></footer>
+  </main>;
 }
-
-// QUICK ITEM
-function QuickItem({ icon: Icon, title, description, onClick }) {
-  return (
-    <button className="quick-item" onClick={onClick}>
-      <div className="quick-icon">
-        <Icon size={21} />
-      </div>
-
-      <div>
-        <strong>{title}</strong>
-        <span>{description}</span>
-      </div>
-    </button>
-  );
-}
-
-export default Dashboard;

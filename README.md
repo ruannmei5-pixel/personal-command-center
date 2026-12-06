@@ -1,28 +1,28 @@
-# CCFS Phase 2.5 — Activity Center
+# CCFS Phase 2.6 — Widget Manager + DevTools CFS
 
-Additive integration for CCFS React/Vite. The installer modifies only integration points in:
-`AppShell.jsx`, `routes.js`, `navigation.js`, `useWorkspaceData.js`, `collections.js`, `schemas.js`, `indexedDbAdapter.js`, and `backup.js`. It adds `src/features/activity-center/*`.
+## Requirements
+Previously installed CCFS Phase 2.1 through 2.5. Works with the repository layout checked on Dec 6, 2026.
 
-## Install (Windows PowerShell)
-1. Export your CCFS backup and commit your local changes before upgrading.
-2. Extract ZIP, then run from extracted folder:
-   `py scripts/install.py "D:\Projects\Command Center\command-center"`
-3. From your existing CCFS project: `npm test`, `npm run lint`, `npm run build`, `npm run dev`.
-4. Open **Activity** in the sidebar; create/edit/complete a task, edit a note, or add an event. Refresh and confirm the timeline remains.
+## Install on Windows
+1. Export a backup of important CCFS data and commit the project (recommended).
+2. Extract this zip, open PowerShell inside the extracted `ccfs-phase2-6` folder.
+3. Run: `py scripts/install.py "D:\Projects\Command Center\command-center"` (replace the path with your real CCFS project path).
+4. From your CCFS folder run `npm test`, `npm run lint`, `npm run build`, then `npm run dev`.
+5. In Overview, click **Customize widgets**. Toggle, move, configure, reset, then refresh.
+6. Press **Ctrl + K** for **DevTools CFS** (CCFS's own Command Palette).
 
-## Behavior
-- Activity events are inferred from snapshot changes after repository hydration, not button clicks. This avoids double logging the initial load.
-- Tracks created, updated, deleted; task completed/reopened. Records ID references, title, project, and timestamp but **not** note content.
-- Keeps the latest 500 actions to control local storage usage.
-- Timeline filters by domain/action/search. Clicking a title opens its relevant *page*, not a selected item.
-- Clear history with confirmation. Existing history predating installation is not reconstructed.
-- Data stored in `activity` repository (`cc-activity` on local backend). IndexedDB schema upgraded from v1 to v2 to add object store. Existing task/note/event stores are preserved.
-- Activity is included in CCFS JSON backups with its own validator.
-- Quick Tools and Settings are not modified.
-- The Vite DevTools palette shown in your screenshot belongs to the dev tooling, not CCFS. Disable or rebind Vite DevTools' conflicting shortcut in development if it intercepts Ctrl+K.
+## What changes
+- `DashboardPage.jsx` replaced with widget-aware dashboard. Previous version backed up with `.pre-phase26.bak`.
+- Widget Manager and model added under `src/features/dashboard/`.
+- `widgets` collection added to existing repository layer; saved locally as `cc-widgets` (LocalStorage backend) or in IndexedDB version 2.
+- `AppShell.jsx` wires the widgets repository and mounts the existing Command Palette (previously absent).
+- `vite.config.js` disables Vite DevTools (`devtools: false`) to prevent shortcut conflicts.
+- Palette label changes to **DevTools CFS**.
+- Old widget switches in Settings removed to avoid competing state; widget controls now live in Overview.
 
-## Known limitations
-- Activity writes are asynchronous through useCollection; an abrupt tab closure before persistence may lose recent entries.
-- The tracker detects changes in the current app session only; no cross-tab synchronization.
-- Group edits/imports may generate many entries; the history is capped to 500.
-- The repository app version may differ from the code you've installed locally; the installer stops safely if expected integration points do not match.
+## Important notes
+- The Vite overlay is a development-only feature; disabling it does **not** remove CCFS functionality.
+- Browsers / extensions may still reserve `Ctrl + K`; there is also a visible launcher at the bottom right.
+- `cc-widgets` is added to the legacy local backup key list, but a LocalStorage-only backup does not export data held solely in IndexedDB. Verify your chosen backend before relying on backup.
+- No existing task, note, activity, or calendar records are intentionally modified by the installer.
+- This package does not include a Playwright end-to-end test. Verify UI in a browser after install.
