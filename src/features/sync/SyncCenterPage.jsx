@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useRef,useState} from 'react';
+﻿import {useCallback,useEffect,useRef,useState} from 'react';
 import {useDataLayer} from '../../hooks/useDataLayer.js';
 import {register,login,logout,whoAmI,syncNow,syncStatus,conflicts,resolveConflict,exportAccountBackup,restoreAccountBackup,enabled} from './syncEngine.js';
 import './sync-center.css';
@@ -12,20 +12,20 @@ export default function SyncCenterPage(){
  async function doSync(){await perform(async()=>{const result=await syncNow(layer);setNotice(`Sync: ${result.pushed||0} sent, ${result.imported||0} pulled, ${result.conflicted||0} conflicts, ${result.pending||0} queued.${result.imported?' Reload before continuing edits.':''}`)})}
  async function doResolve(item,choice){if(!window.confirm(`Resolve ${item.collection}/${item.record_id} using '${choice}'? This affects the remote account record.`))return;await perform(async()=>{await resolveConflict(layer,item,choice);setNotice('Conflict resolved. Reload CCFS before editing again.')})}
  async function importBackup(e){const file=e.target.files?.[0];e.target.value='';if(!file)return;if(file.size>5*1024*1024){setError('Backup exceeds 5MB');return}try{const value=JSON.parse(await file.text());if(value.format!=='ccfs-account-backup-v1'||!Array.isArray(value.records))throw new Error('Invalid account backup');setPreview(value)}catch(err){setError(err.message)}}
- return <main className="page-content sc-page">
-  <header className="page-title"><span className="eyebrow">PHASE 4 · OPT-IN</span><h1>Hybrid Sync Center</h1><p>Local-first storage, optional account backup and versioned synchronization. No cloud account required to use CCFS.</p></header>
+ return <section className="sc-page">
+  <header className="page-title"><span className="eyebrow">PHASE 4 Â· OPT-IN</span><h1>Account & Synchronization</h1><p>Connect an account when you want to back up and synchronize data. CCFS remains available offline.</p></header>
   <div className="panel sc-panel"><h2>Local storage & sync status</h2><p>Active local backend: <strong>{backend}</strong>. Queue and sync metadata: IndexedDB, separate from existing CCFS data.</p>
-   <div className="sc-metrics"><div><small>Mode</small><strong>{status?.enabled?'Account sync enabled':'Local only'}</strong></div><div><small>Queued</small><strong>{status?.pending??'—'}</strong></div><div><small>Last successful sync</small><strong>{status?.lastSuccess?new Date(status.lastSuccess).toLocaleString('id-ID'):'Never'}</strong></div></div>
+   <div className="sc-metrics"><div><small>Mode</small><strong>{status?.enabled?'Account sync enabled':'Local only'}</strong></div><div><small>Queued</small><strong>{status?.pending??'â€”'}</strong></div><div><small>Last successful sync</small><strong>{status?.lastSuccess?new Date(status.lastSuccess).toLocaleString('id-ID'):'Never'}</strong></div></div>
    {status?.errors?.length>0&&<div className="sc-issues"><strong>Pending issues</strong>{status.errors.map((e,i)=><p key={`${e.record}:${i}`}>{e.record}: {e.error}</p>)}</div>}
   </div>
-  {!account?<section className="panel sc-panel"><h2>{mode==='login'?'Connect account':'Create account'}</h2><p>Passwords and session cookies are never stored in localStorage. Use an account you control.</p>
-   <form className="sc-form" onSubmit={signup}><label>Email<input required autoComplete="email" type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password (12+ characters)<input required minLength={8} type="password" autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)}/></label>
+  {!account?<section className="panel sc-panel"><h2>{mode==='login'?'Sign in to your account':'Create your account'}</h2><p>Your password is not saved in localStorage. Signing in enables optional sync.</p>
+   <form className="sc-form" onSubmit={signup}><label>Email<input required autoComplete="email" type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password (6+ characters)<input required minLength={mode==='register'?8:undefined} type="password" autoComplete={mode==='login'?'current-password':'new-password'} value={password} onChange={e=>setPassword(e.target.value)}/></label>
    <div className="sc-actions"><button className="primary-button" disabled={busy} type="submit">{mode==='login'?'Sign in & enable sync':'Register'}</button><button type="button" className="secondary-button" onClick={()=>setMode(mode==='login'?'register':'login')}>{mode==='login'?'Create account instead':'Back to sign in'}</button></div></form>
-   <p className="sc-hint">If this browser was previously linked to a different account, sign-in is blocked to avoid mixing local records. Use a separate browser profile.</p></section>:<>
+   <p className="sc-hint">Your existing local data stays on this device. Use a different browser profile for a different CCFS account.</p></section>:<>
    <section className="panel sc-panel"><h2>Signed in as {account.email}</h2><div className="sc-actions"><button className="primary-button" disabled={busy} onClick={doSync}>Sync now</button><button className="secondary-button" disabled={busy} onClick={()=>perform(async()=>{downloadJson(await exportAccountBackup());setNotice('Account backup downloaded')})}>Download account backup</button><button className="secondary-button" disabled={busy} onClick={()=>perform(async()=>{await logout();setAccount(null)})}>Disconnect</button></div>
     <p className="sc-hint">Sync does not automatically override conflicts. A successful import changes local repositories; reload the page before further edits. Disconnect preserves local records and journal association.</p></section>
    <section className="panel sc-panel"><h2>Conflicts ({items.length})</h2><p>Always compare both versions. Newer timestamps do not decide which version wins.</p>
-    {!items.length?<p className="sc-hint">No unresolved conflicts reported by the server.</p>:items.map(item=><article className="sc-conflict" key={item.conflict_id}><strong>{item.collection} / {item.record_id}</strong><p>Base version {item.base_version} · Remote version {item.remote_version}</p>
+    {!items.length?<p className="sc-hint">No unresolved conflicts reported by the server.</p>:items.map(item=><article className="sc-conflict" key={item.conflict_id}><strong>{item.collection} / {item.record_id}</strong><p>Base version {item.base_version} Â· Remote version {item.remote_version}</p>
       <div className="sc-compare"><div><strong>Local / proposed</strong><pre>{JSON.stringify(item.local_deleted?{deleted:true}:item.local_payload,null,2)}</pre></div><div><strong>Remote / existing</strong><pre>{JSON.stringify(item.remote_deleted?{deleted:true}:item.remote_payload,null,2)}</pre></div></div>
       <div className="sc-actions"><button disabled={busy} className="secondary-button" onClick={()=>doResolve(item,'keep_remote')}>Keep remote</button><button disabled={busy} className="secondary-button" onClick={()=>doResolve(item,'keep_local')}>Keep local</button><button disabled={busy} className="secondary-button" onClick={()=>doResolve(item,'delete')}>Delete both</button></div></article>)}
    </section>
@@ -34,5 +34,6 @@ export default function SyncCenterPage(){
     {preview&&<div className="sc-actions"><span>{preview.records.length} records ready to review</span><button className="primary-button" disabled={busy||preview.records.length>500} onClick={()=>perform(async()=>{if(!window.confirm('Restore this account backup? Different records will become conflicts.'))return;const outcome=await restoreAccountBackup(preview);setPreview(null);setNotice(`Restore: ${outcome.created} created, ${outcome.unchanged} unchanged, ${outcome.conflicted} conflicts`)})}>Restore safely</button><button className="secondary-button" onClick={()=>setPreview(null)}>Cancel</button></div>}</section>
   </>}
   {notice&&<p role="status" className="sc-notice">{notice}</p>}{error&&<p role="alert" className="sc-error">{error}</p>}
- </main>
+ </section>
 }
+

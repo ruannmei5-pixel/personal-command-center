@@ -38,8 +38,8 @@ export async function api(path,method='GET',body){
 export async function register(email,password){return api('/register','POST',{email,password})}
 export async function login(email,password){const who=await api('/login','POST',{email,password});
  const pinned=localStorage.getItem(SYNC_ACCOUNT);if(pinned&&pinned!==who.id){await api('/logout','POST').catch(()=>{});throw new Error('Local sync journal is already linked to another account. Use a separate browser profile to prevent data mixing.')}
- localStorage.setItem(SYNC_ACCOUNT,who.id);localStorage.setItem(SYNC_ENABLED,'1');return who;}
-export async function logout(){await api('/logout','POST').catch(()=>{});localStorage.removeItem(SYNC_ENABLED)}
+ localStorage.setItem(SYNC_ACCOUNT,who.id);localStorage.setItem(SYNC_ENABLED,'1');window.dispatchEvent(new Event('ccfs:auth-changed'));return who;}
+export async function logout(){await api('/logout','POST').catch(()=>{});localStorage.removeItem(SYNC_ENABLED);window.dispatchEvent(new Event('ccfs:auth-changed'))}
 export async function whoAmI(){const who=await api('/me');const pinned=localStorage.getItem(SYNC_ACCOUNT);
  if(pinned&&pinned!==who.id)throw new Error('Account mismatch: sync was blocked to protect local data');return who;}
 export function enabled(){return localStorage.getItem(SYNC_ENABLED)==='1'}

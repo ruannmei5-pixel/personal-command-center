@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import SyncCenterPage from "./features/sync/SyncCenterPage.jsx";
 
 import {
   User,
@@ -11,6 +12,7 @@ import {
   Download,
   Upload,
   Trash2,
+  Cloud,
   RotateCcw,
 } from "lucide-react";
 
@@ -111,6 +113,21 @@ function SettingsPage({
   setEvents,
 }) {
   const [notice, setNotice] = useState(null);
+  const tabFromHash = () => {
+    const value = new URLSearchParams(window.location.hash.split("?")[1] || "").get("tab");
+    return ["general", "workspace", "data", "account"].includes(value) ? value : "general";
+  };
+  const [activeTab, setActiveTab] = useState(tabFromHash);
+  useEffect(() => {
+    const onHashChange = () => setActiveTab(tabFromHash());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+  function chooseTab(tab) {
+    setActiveTab(tab);
+    window.location.hash = `#/settings?tab=${tab}`;
+  }
+
 
   const doneTasks = tasks.filter((task) => task.done).length;
 
@@ -253,6 +270,20 @@ function SettingsPage({
         </div>
       </div>
 
+      <nav className="ccfs-settings-tabs" aria-label="Settings categories">
+        {[
+          ["general", "General", User],
+          ["workspace", "Workspace", SlidersHorizontal],
+          ["data", "Data & Backup", Database],
+          ["account", "Account & Sync", Cloud],
+        ].map(([id, label, Icon]) => (
+          <button key={id} type="button" className={`ccfs-settings-tab ${activeTab === id ? "is-active" : ""}`}
+            aria-current={activeTab === id ? "page" : undefined} onClick={() => chooseTab(id)}>
+            <Icon size={16} /><span>{label}</span>
+          </button>
+        ))}
+      </nav>
+      {activeTab === "general" && <>
       {/* PROFILE */}
       <Section
         icon={User}
@@ -356,6 +387,8 @@ function SettingsPage({
         </Row>
       </Section>
 
+      </>}
+      {activeTab === "workspace" && <>
       {/* WORKSPACE */}
       <Section
         icon={SlidersHorizontal}
@@ -462,6 +495,8 @@ function SettingsPage({
         </Row>
       </Section>
 
+      </>}
+      {activeTab === "data" && <>
       {/* DATA */}
       <Section
         icon={Database}
@@ -585,6 +620,8 @@ function SettingsPage({
         </div>
       </Section>
 
+      </>}
+      {activeTab === "account" && <SyncCenterPage />}
       <footer className="footer">
         <span>Command Center For Yours Self</span>
         <span>Settings · Local Storage</span>

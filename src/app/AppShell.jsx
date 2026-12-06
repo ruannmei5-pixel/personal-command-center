@@ -35,7 +35,6 @@ const CalendarPage = lazy(() => import("../features/calendar/CalendarPage.jsx"))
 const DeveloperToolsPage = lazy(() => import("../features/engineering/devtools/DeveloperToolsPage.jsx"));
 const QuickToolsPage = lazy(() => import("../QuickTools.jsx"));
 const SettingsPage = lazy(() => import("../Settings.jsx"));
-const SyncCenterPage = lazy(() => import("../features/sync/SyncCenterPage.jsx"));
 
 // Messages about the storage layer (startup migration, fallbacks, unsaved changes).
 function StorageBanners({ startup, backendFallback, data, persistentStorage }) {
@@ -198,7 +197,6 @@ export default function AppShell({ startup }) {
         return <QuickToolsPage settings={prefs} />;
       case "Settings":
         return (
-          <>
           <SettingsPage
             prefs={prefs}
             updateSetting={updateSetting}
@@ -212,9 +210,8 @@ export default function AppShell({ startup }) {
             setNotes={setNotes}
             setEvents={setEvents}
           />
-          <SyncCenterPage />
-          </>
         );
+
       default:
         return <ComingSoon page={route.id} />;
     }
@@ -251,7 +248,13 @@ export default function AppShell({ startup }) {
       />
 
       <div className="main-area">
-        <Header title={route.id} theme={effectiveTheme} toggleTheme={toggleTheme} setOpen={setMenuOpen} />
+        <Header
+          title={route.id}
+          theme={effectiveTheme}
+          toggleTheme={toggleTheme}
+          setOpen={setMenuOpen}
+          onAccountClick={() => { window.location.hash = "#/settings?tab=account"; }}
+        />
 
         <StorageBanners
           startup={startup}
