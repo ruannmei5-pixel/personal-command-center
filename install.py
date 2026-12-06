@@ -1,118 +1,81 @@
-#!/usr/bin/env python3
-"""CCFS Phase 5.1 installer: safe, idempotent and backup-first."""
-import argparse
-import json
-import shutil
-from datetime import datetime
+"""CCFS 5.2 Markdown/diagram UI patch. Safe re-run; no secrets or data migration."""
 from pathlib import Path
+from datetime import datetime
+import shutil
+import sys
 
-BASE = Path(__file__).resolve().parent
-FILES = BASE / 'files'
+HERE = Path(__file__).resolve().parent
+if len(sys.argv) < 2:
+    raise SystemExit('Usage: py install.py "D:\\Projects\\Command Center\\command-center" [--check]')
+root = Path(sys.argv[1]).resolve()
+check = '--check' in sys.argv[2:]
+page = root / 'src/features/ai/AIAssistantPage.jsx'
+css = root / 'src/features/ai/ai-assistant.css'
+provider = root / 'backend/src/ai/providers.mjs'
+package = root / 'package.json'
+for path in (page, css, provider, package):
+    if not path.is_file():
+        raise SystemExit(f'MISSING: {path}. No modifications made.')
+p = page.read_text(encoding='utf-8-sig')
+b = provider.read_text(encoding='utf-8-sig')
+if '<p>{message.content}</p>' not in p and '<AiMessageRenderer content={message.content} />' not in p:
+    raise SystemExit('Unknown chat bubble markup. No files changed.')
+if 'const SYSTEM_INSTRUCTION = ' not in b:
+    raise SystemExit('Missing original AI system prompt. No files changed.')
+if '"react-markdown"' not in package.read_text(encoding='utf-8-sig'):
+    print('NOTE: npm install react-markdown remark-gfm mermaid must be run after install.')
 
+if "import AiMessageRenderer from './components/AiMessageRenderer.jsx';" not in p:
+    p = p.replace("import './ai-assistant.css';", "import './ai-assistant.css';\nimport './ai-renderer.css';\nimport AiMessageRenderer from './components/AiMessageRenderer.jsx';", 1)
+    if "import AiMessageRenderer" not in p:
+        raise SystemExit('Could not locate AI page imports. No files changed.')
+# Only assistant messages are interpreted as Markdown, not user prompts.
+if '<AiMessageRenderer content={message.content} />' not in p:
+    p = p.replace('<p>{message.content}</p>', "{message.role === 'assistant' ? <AiMessageRenderer content={message.content} /> : <p>{message.content}</p>}")
 
-def patch_server(text):
-    imp = "import { registerAiRoutes } from './ai/routes.js';\n"
-    if imp not in text:
-        if "import express from 'express';" not in text:
-            raise RuntimeError('backend/src/server.js: expected Express import not found')
-        text = text.replace("import express from 'express';", imp + "import express from 'express';", 1)
-    registration = "registerAiRoutes(app, auth, asyncRoute);\n"
-    if registration not in text:
-        anchor = 'app.use((err,_req,res,_next)=>'
-        if anchor not in text:
-            raise RuntimeError('backend/src/server.js: error handler anchor not found')
-        text = text.replace(anchor, registration + anchor, 1)
-    return text
-
-
-def patch_shell(text):
-    imp = 'const AIAssistantPage = lazy(() => import("../features/ai/AIAssistantPage.jsx"));\n'
-    if imp not in text:
-        anchor = 'const SettingsPage = lazy(() => import("../Settings.jsx"));'
-        if anchor not in text:
-            raise RuntimeError('src/app/AppShell.jsx: SettingsPage lazy import not found')
-        text = text.replace(anchor, anchor + '\n' + imp.rstrip(), 1)
-    if 'case "AI Assistant":' not in text:
-        anchor = '      case "Settings":'
-        if anchor not in text:
-            raise RuntimeError('src/app/AppShell.jsx: Settings route not found')
-        text = text.replace(anchor, '      case "AI Assistant":\n        return <AIAssistantPage />;\n' + anchor, 1)
-    return text
-
-
-def patch_package(text):
-    obj = json.loads(text)
-    obj.setdefault('scripts', {})['test:ai'] = 'node --test checks/ai.providers.spec.mjs'
-    return json.dumps(obj, indent=2, ensure_ascii=False) + '\n'
-
-
-def patch_example(text):
-    marker = '# Phase 5.1 — AI provider configuration'
-    if marker in text:
-        return text
-    return text.rstrip() + '\n\n' + '''# Phase 5.1 — AI provider configuration (server-only secrets)
-# Ollama is local and disabled until explicitly enabled
-CCFS_AI_OLLAMA_ENABLED=0
-CCFS_AI_OLLAMA_BASE_URL=http://127.0.0.1:11434
-CCFS_AI_OLLAMA_MODEL=qwen3:4b
-# Cloud provider is disabled until OPENAI_API_KEY is set in backend/.env
-# OPENAI_API_KEY=YOUR_SECRET_KEY_HERE
-CCFS_AI_OPENAI_MODEL=gpt-4.1-mini
+# Preserve every existing security/privacy instruction in the original constant.
+# Add formatting instructions to the original string, not a second competing system prompt.
+marker = "const SYSTEM_INSTRUCTION = "
+if 'CCFS_FORMATTING_PHASE_5_2' not in b:
+    start = b.index(marker)
+    end = b.find('\n', start)
+    if end < 0:
+        raise SystemExit('Cannot locate system prompt boundary. No files changed.')
+    old = b[start:end]
+    if not old.endswith(';'):
+        raise SystemExit('Unexpected system prompt format. No files changed.')
+    appendix = '''
+// CCFS_FORMATTING_PHASE_5_2 — presentation only; existing privacy/safety instructions remain.
+const CCFS_FORMATTING_PHASE_5_2 = [
+  'Format responses using Markdown. Use **bold** for important terms and ordered lists for steps.',
+  'For comparison requests provide a GitHub-Flavored Markdown table with a header row.',
+  'When asked for a simple network topology, include a small Mermaid flowchart in a fenced ```mermaid code block, followed by a short explanation.',
+  'Prefer flowchart TD or LR with plain node labels; keep the diagram under 15 nodes.',
+  'Do not claim any diagram is a real discovered topology; it is an illustrative example unless the user supplied the details.',
+].join(' ');
 '''
+    # Preserve original original prompt and append formatting via += compatible with const? replace with new const binding.
+    b = b[:start] + appendix + old[:-1] + ' + " " + CCFS_FORMATTING_PHASE_5_2;\n' + b[end + 1:]
 
-
-def main():
-    parser = argparse.ArgumentParser(description='CCFS Phase 5.1 AI Assistant installer')
-    parser.add_argument('repo', help='CCFS project root folder')
-    parser.add_argument('--check', action='store_true', help='Verify compatibility without writing files')
-    args = parser.parse_args()
-    root = Path(args.repo).expanduser().resolve()
-    if not root.is_dir():
-        parser.error(f'Project directory not found: {root}')
-    patchers = {
-        'backend/src/server.js': patch_server,
-        'src/app/AppShell.jsx': patch_shell,
-        'backend/package.json': patch_package,
-        'backend/.env.example': patch_example,
-    }
-    outputs = {}
-    for rel, transform in patchers.items():
-        path = root / rel
-        if not path.is_file():
-            raise SystemExit(f'FAIL: missing project file: {rel}')
-        outputs[rel] = transform(path.read_text(encoding='utf-8-sig'))
-    for path in FILES.rglob('*'):
-        if path.is_file():
-            rel = path.relative_to(FILES).as_posix()
-            outputs[rel] = path.read_bytes()
-    # Never change existing .env, database, repository data, or installed packages.
-    if args.check:
-        print('CHECK OK: compatible anchor files and Phase 5.1 assets found. Nothing changed.')
-        for rel in outputs: print('  ', rel)
-        return
-    backups = root / ('ccfs-phase51-backup-' + datetime.now().strftime('%Y%m%d-%H%M%S'))
-    backups.mkdir(exist_ok=False)
-    changed = 0
-    for rel, content in outputs.items():
-        destination = root / rel
-        desired = content.encode('utf-8') if isinstance(content, str) else content
-        if destination.is_file() and destination.read_bytes().lstrip(b'\xef\xbb\xbf') == desired:
-            continue
-        if destination.is_file():
-            previous = backups / rel
-            previous.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(destination, previous)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_bytes(desired)
-        print('UPDATED:', rel)
-        changed += 1
-    if not changed:
-        backups.rmdir()
-        print('Already installed. No changes needed.')
-    else:
-        print(f'OK: {changed} files written; backups in: {backups.name}')
-    print('Next: cd backend && npm run test:ai && npm run start; frontend: npm run build && npm run dev')
-
-
-if __name__ == '__main__':
-    main()
+assets = {
+    page: p,
+    provider: b,
+    root / 'src/features/ai/ai-renderer.css': (HERE / 'files/src/features/ai/ai-renderer.css').read_text(encoding='utf-8'),
+    root / 'src/features/ai/components/AiMessageRenderer.jsx': (HERE / 'files/src/features/ai/components/AiMessageRenderer.jsx').read_text(encoding='utf-8'),
+}
+changes = {path: content for path, content in assets.items() if not path.is_file() or path.read_text(encoding='utf-8-sig') != content}
+print('Detected changes:', ', '.join(str(path.relative_to(root)) for path in changes) or 'none')
+if check:
+    print('CHECK OK — no files changed.')
+    raise SystemExit(0)
+backup = root.parent / ('ccfs-phase5-2-backup-' + datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+for path, content in changes.items():
+    if path.exists():
+        original = backup / path.relative_to(root)
+        original.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, original)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding='utf-8')
+    print('UPDATED', path.relative_to(root))
+print('INSTALL OK. Backup:', backup if any(path.exists() for path in (backup / 'src', backup / 'backend')) else 'No existing files needed backup')
+print('NEXT: npm install react-markdown remark-gfm mermaid && npm run build')

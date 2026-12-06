@@ -1,0 +1,32 @@
+/* Phase 5.2 — scoped, responsive Markdown and topology display. */
+.ccfs-ai-markdown { color: var(--text); font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; }
+.ccfs-ai-markdown > :first-child { margin-top: 0; }
+.ccfs-ai-markdown > :last-child { margin-bottom: 0; }
+.ccfs-ai-markdown p { margin: 0 0 12px; white-space: normal; font-size: inherit; line-height: inherit; }
+.ccfs-ai-markdown strong { font-weight: 750; color: var(--text); }
+.ccfs-ai-markdown h1,.ccfs-ai-markdown h2,.ccfs-ai-markdown h3 { font-size: 1.1em; line-height: 1.4; margin: 18px 0 8px; }
+.ccfs-ai-markdown ul,.ccfs-ai-markdown ol { margin: 8px 0 14px; padding-left: 23px; }
+.ccfs-ai-markdown li { margin: 4px 0; }
+.ccfs-ai-markdown li > p { margin: 0; }
+.ccfs-ai-markdown blockquote { margin: 12px 0; padding: 6px 12px; border-left: 3px solid var(--accent); color: var(--muted); }
+.ccfs-ai-markdown a { color: var(--accent); overflow-wrap:anywhere; }
+.ccfs-ai-inline-code { padding: 2px 5px; border-radius: 5px; background: var(--accent-soft); color: var(--text); font-size: .93em; }
+.ccfs-ai-code { display: block; max-width: 100%; overflow-x: auto; white-space: pre; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 14px; margin: 12px 0; font-size: 12px; line-height: 1.6; }
+.ccfs-ai-code code { font: inherit; }
+.ccfs-ai-table-scroll { width: 100%; max-width: 100%; overflow-x: auto; margin: 13px 0; border: 1px solid var(--border); border-radius: 11px; }
+.ccfs-ai-table-scroll table { width: 100%; min-width: 360px; border-collapse: collapse; font-size: 12px; }
+.ccfs-ai-table-scroll th,.ccfs-ai-table-scroll td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.ccfs-ai-table-scroll th { background: var(--accent-soft); font-weight: 750; }
+.ccfs-ai-table-scroll tr:last-child td { border-bottom: 0; }
+.ccfs-ai-table-scroll tbody tr:nth-child(even) { background: var(--surface-soft); }
+.ccfs-ai-diagram { border: 1px solid var(--border); border-radius: 12px; margin: 14px 0; padding: 12px; min-width: 0; max-width: 100%; background: var(--surface); }
+.ccfs-ai-diagram-heading { font-size: 12px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; }
+.ccfs-ai-diagram-heading span { color: var(--muted); font-weight: 500; }
+.ccfs-ai-diagram-canvas { overflow-x: auto; text-align: center; }
+.ccfs-ai-diagram-canvas svg { max-width: 100%; height: auto; }
+.ccfs-ai-diagram p { color: var(--muted); }
+/* Override the previous generic chat paragraph rule without changing user messages. */
+.ccfs-ai-message.assistant .ccfs-ai-bubble .ccfs-ai-markdown p { white-space: normal; font-size: inherit; margin: 0 0 12px; }
+.ccfs-ai-message.assistant .ccfs-ai-bubble .ccfs-ai-markdown p:last-child { margin-bottom: 0; }
+.ccfs-ai-message.assistant .ccfs-ai-bubble { max-width: 100%; }
+@media(max-width: 650px) { .ccfs-ai-table-scroll table { min-width: 340px; } .ccfs-ai-diagram { padding: 9px; } }

@@ -4,7 +4,7 @@ import { AiProviderError, callProvider, publicProviders } from '../src/ai/provid
 const messages = [{role:'user',content:'Halo'}];
 test('Public provider status never exposes cloud key', () => {
   const status = publicProviders({OPENAI_API_KEY:'super-secret',CCFS_AI_OLLAMA_ENABLED:'1'});
-  assert.equal(status.length,2);
+  assert.equal(status.length, 4);
   assert.equal(status[1].configured,true);
   assert.equal(JSON.stringify(status).includes('super-secret'),false);
 });

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AiProviderError, callProvider, publicProviders } from './providers.mjs';
 
 const messageSchema = z.object({ role: z.enum(['user', 'assistant']), content: z.string().trim().min(1).max(4000) }).strict();
-export const chatSchema = z.object({ provider: z.enum(['ollama', 'openai']), messages: z.array(messageSchema).min(1).max(12) }).strict().refine(
+export const chatSchema = z.object({ provider: z.enum(['ollama', 'openai', 'openrouter', 'nvidia']), messages: z.array(messageSchema).min(1).max(12) }).strict().refine(
   value => value.messages.at(-1)?.role === 'user', { message: 'The last message must be from the user.' }
 );
 const limits = new Map();

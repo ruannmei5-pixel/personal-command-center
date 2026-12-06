@@ -37,7 +37,8 @@ export default function AIAssistantPage() {
   async function send(e) {
     e.preventDefault();
     const content = input.trim();
-    if (busy || !content || !selected?.configured) return;
+    if (busy || !content) return;
+    if (!selected?.configured) { setError('Provider belum dikonfigurasi. Aktifkan Ollama di backend/.env atau siapkan provider cloud, lalu klik Refresh status. Pesanmu tetap tersimpan di kolom chat.'); return; }
     const next = [...messages, { role: 'user', content }];
     setMessages(next); setInput(''); setBusy(true); setError('');
     try {
@@ -68,8 +69,8 @@ export default function AIAssistantPage() {
         </div>
         {error && <div className="ccfs-ai-error" role="alert">{error}</div>}
         <form className="ccfs-ai-compose" onSubmit={send}>
-          <textarea aria-label="AI prompt" rows={2} maxLength={4000} placeholder={selected?.configured ? 'Tulis pertanyaan untuk AI…' : 'Aktifkan provider di backend untuk memulai…'} value={input} onChange={e=>setInput(e.target.value)} disabled={busy || !selected?.configured}/>
-          <button type="submit" className="primary-button" disabled={busy || !input.trim() || !selected?.configured}><Send size={16}/> Send</button>
+          <textarea aria-label="AI prompt" rows={2} maxLength={4000} placeholder="Tulis pesan untuk AI di sini…" value={input} onChange={e=>setInput(e.target.value)} disabled={busy}/>
+          <button type="submit" className="primary-button" disabled={busy || !input.trim()}><Send size={16}/> Send</button>
         </form>
       </section>
       <aside className="panel ccfs-ai-side">
@@ -78,6 +79,7 @@ export default function AIAssistantPage() {
         <select id="ccfs-ai-provider" value={provider} onChange={e=>{setProvider(e.target.value);setMessages([welcome]);setError('');}} disabled={busy || loading}>
           {providers.length ? providers.map(p=><option key={p.id} value={p.id}>{p.label}{p.configured ? '' : ' · not configured'}</option>) : <option value="ollama">Not connected</option>}
         </select>
+        {!loading && !selected?.configured && <p className="ccfs-ai-setup" role="status">Provider belum aktif. Kamu tetap bisa mengetik, tetapi perlu mengaktifkan provider di backend sebelum mengirim pesan.</p>}
         <div className="ccfs-ai-provider-status"><span>{provider === 'ollama' ? <Server size={16}/> : <Cloud size={16}/>} {selected?.model || 'No model'}</span><strong>{loading ? 'Checking...' : selected?.configured ? 'Configured' : 'Unavailable'}</strong></div>
         <button type="button" className="secondary-button" onClick={refresh} disabled={busy || loading}><RefreshCw size={15}/> Refresh status</button>
         <div className="ccfs-ai-privacy"><ShieldCheck size={19}/><div><strong>Privacy controls</strong><p>Phase 5.1 mengirim hanya percakapan yang kamu tulis ke provider terpilih. Tasks, Notes, Knowledge Base, dan konfigurasi jaringan tidak dilampirkan otomatis.</p><p>Cloud provider memproses prompt di layanannya. Ollama lokal tetap opsional.</p></div></div>
