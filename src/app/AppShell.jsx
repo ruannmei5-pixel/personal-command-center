@@ -1,4 +1,5 @@
 import "../styles/grouped-navigation.css";
+import ConfigurationLibraryPage from "../features/engineering/config-library/ConfigurationLibraryPage.jsx";
 import TopologyPage from "../features/engineering/topology/TopologyPage.jsx";
 import NetworkToolkitPage from "../features/engineering/NetworkToolkitPage.jsx";
 import { Suspense, lazy, useEffect, useState } from "react";
@@ -183,6 +184,8 @@ export default function AppShell({ startup }) {
         return <NetworkToolkitPage />;
       case "Network Topology":
         return <TopologyPage />;
+      case "Configuration Library":
+        return <ConfigurationLibraryPage />;
       case "Quick Tools":
         return <QuickToolsPage settings={prefs} />;
       case "Settings":

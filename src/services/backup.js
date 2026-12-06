@@ -1,6 +1,6 @@
 import { STORAGE_KEYS, storageService } from "./storage/storageService.js";
 import { SCHEMA_VERSION } from "./storage/migrations/schemaMigrations.js";
-import { cleanList, isObj, isStr, normEvent, normNote, normTask, normActivity , normTopology } from "./storage/schemas.js";
+import { cleanList, isObj, isStr, normEvent, normNote, normTask, normActivity, normTopology, normConfig } from "./storage/schemas.js";
 import { sanitizeAppearance, sanitizeProfile, sanitizeNotifications, sanitizeDashboard } from "./preferences";
 
 export const BACKUP_APP = "command-center";
@@ -11,6 +11,7 @@ const ids = (list) => (Array.isArray(list) ? [...new Set(list.filter(isStr))].sl
 
 // What a backup contains. Timer and calculator history are session data and are deliberately left out.
 export const BACKUP_ITEMS = [
+  { key: "cc-configs", label: "User network configurations", kind: "list", clean: (r) => cleanList(r, normConfig) },
   { key: "cc-topologies", label: "Network topologies", kind: "list", clean: (r) => cleanList(r, normTopology) },
   { key: STORAGE_KEYS.tasks, label: "Tasks", kind: "list", clean: (r) => cleanList(r, normTask) },
   { key: STORAGE_KEYS.notes, label: "Notes", kind: "list", clean: (r) => cleanList(r, normNote) },
