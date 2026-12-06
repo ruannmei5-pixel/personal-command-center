@@ -40,9 +40,18 @@ export function normNote(n) {
 
 export function normEvent(e) {
   if (!isObj(e) || !isStr(e.id) || !isStr(e.title) || !isDateKey(e.date) || !isStr(e.type)) return null;
-  const time = e.time === undefined || e.time === "" ? "" : /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) ? e.time : null;
+  const time = e.time === undefined || e.time === '' ? '' : /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) ? e.time : null;
   if (time === null) return null;
-  return { id: e.id, title: e.title, date: e.date, time, type: e.type };
+  const description = isStr(e.description) ? e.description : '';
+  const project = isStr(e.project) ? e.project : '';
+  const repeat = e.repeat === undefined ? 'none' : e.repeat;
+  if (!['none', 'daily', 'weekly', 'monthly'].includes(repeat)) return null;
+  const repeatUntil = e.repeatUntil === undefined || e.repeatUntil === '' ? '' : isDateKey(e.repeatUntil) && e.repeatUntil >= e.date ? e.repeatUntil : null;
+  if (repeatUntil === null) return null;
+  const reminder = e.reminder === undefined || e.reminder === '' || e.reminder === null ? null : e.reminder;
+  if (reminder !== null && ![0, 5, 10, 15, 30, 60, 1440].includes(reminder)) return null;
+  return { id: e.id, title: e.title, date: e.date, time, type: e.type,
+    description, project, repeat, repeatUntil, reminder };
 }
 export function cleanList(raw, normalize) {
   if (!Array.isArray(raw)) return { value: null, dropped: 0 };

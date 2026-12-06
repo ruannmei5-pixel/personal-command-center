@@ -1,23 +1,34 @@
-# CCFS — Regression 3.6.5 Hotfix
+# CCFS Maintenance 3.6.5 — Corrective Core Hotfix
 
-Mengatasi error yang tercatat pada `npm test` pengguna (7 gagal / 130 berhasil):
+Berdasarkan test-results-new.txt: 150 tests, 141 pass, 9 fail.
 
-- Node ESM import `preferences.js` kehilangan ekstensi
-- file `engineeringAccuracy.test.js` berada di root, bukan `src/features/engineering/__tests__`
-- tes shortcut lama masih menganggap route hanya 7, padahal sidebar sekarang 17 halaman
-- Node unit-test command palette mengimpor file registry JSX React secara tidak langsung
-- agent ping menandai output tak dikenal dan proses timeout sebagai hasil no-reply
+Perbaikan hanya menyasar kode sumber (bukan file test atau data browser):
+- VLSM LAN/point-to-point dan validasi subnet
+- Topology path: interface down tidak boleh dianggap koneksi aktif; output menyebut NOT ICMP
+- Calendar event fields aman dalam normalisasi & backup (description, project, repeat, repeatUntil, reminder)
+- Backup mencakup cc-widgets
+- Input VLSM menerima kolom ketiga LAN/PTP bila UI masih versi sebelumnya
 
-Jalankan dari PowerShell di direktori berisi `install.py`:
+## Instalasi Windows
 
-```powershell
-py install.py "D:\Projects\Command Center\command-center"
-cd "D:\Projects\Command Center\command-center"
-npm test
-npm run lint
-npm run build
-```
+1. Ekstrak ZIP.
+2. Buka PowerShell di folder ekstraksi.
+3. Periksa kompatibilitas terlebih dulu:
 
-Installer memvalidasi struktur sebelum menulis, membuat backup semua file yang diganti di root proyek dengan awalan `.ccfs-regression-hotfix-backup-`, dan hanya menghapus **file test duplikat yang salah tempat** setelah membuat backup. Tidak mengubah browser data, diagrams, `agent/targets.json`, inventaris AP, atau data monitor.
+    py install.py "D:\Projects\Command Center\command-center" --check
 
-**Batasan:** Patch menggunakan struktur GitHub `main` yang telah diperiksa. Jika file di laptop berbeda, installer berhenti dengan aman. Setelah perbaikan awal, pengujian lain mungkin mulai berjalan yang sebelumnya tertahan oleh kegagalan impor; periksa output penuh. Jangan menganggap patch final lulus sebelum `npm test` memberi 0 fail.
+4. Terapkan:
+
+    py install.py "D:\Projects\Command Center\command-center"
+
+5. Verifikasi:
+
+    cd "D:\Projects\Command Center\command-center"
+    npm test
+    npm run lint
+    npm run build
+    py scripts/audit.py "D:\Projects\Command Center\command-center"
+
+Installer menyimpan cadangan kode di folder ccfs-hotfix-365-backup-* dalam root proyek, tidak mengubah localStorage/IndexedDB, topologies, agent/targets.json, dan tidak menghapus file test.
+
+Jika preflight --check gagal, jangan paksa memasang: file lokal mungkin berbeda dari versi yang ditinjau.

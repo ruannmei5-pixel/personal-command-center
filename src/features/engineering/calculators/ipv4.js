@@ -82,9 +82,13 @@ export function vlsm(baseCIDR, requests) {
   const sorted = requests.map((r, i) => {
     const hosts = Number(r.hosts);
     if (!Number.isSafeInteger(hosts) || hosts < 1 || hosts > 4294967294) throw new Error(`Host pada baris ${i+1} harus bilangan bulat positif.`);
-    // Conventional LAN subnetting: reserve network and broadcast for /30 or wider.
-    const prefix = hosts === 1 ? 32 : hosts === 2 ? 31 : 32 - Math.ceil(Math.log2(hosts + 2));
-    return { name: String(r.name || `LAN ${i+1}`), hosts, prefix, index: i };
+    // LAN counts usable host addresses; reserve network/broadcast.
+    // /31 is only selected explicitly for a two-endpoint point-to-point link.
+    const kind = String(r.kind ?? 'lan').trim().toLowerCase();
+    if (!['lan', 'ptp'].includes(kind)) throw new Error(`Jenis subnet pada baris ${i+1} harus LAN atau PTP.`);
+    if (kind === 'ptp' && hosts !== 2) throw new Error(`PTP pada baris ${i+1} membutuhkan tepat 2 endpoint.`);
+    const prefix = kind === 'ptp' ? 31 : 32 - Math.ceil(Math.log2(hosts + 2));
+    return { name: String(r.name || `LAN ${i+1}`), hosts, kind, prefix, index: i };
   }).sort((a,b) => a.prefix - b.prefix || a.index - b.index);
   let cursor = start;
   const result = sorted.map(item => {
