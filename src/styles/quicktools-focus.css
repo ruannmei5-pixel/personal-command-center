@@ -1,0 +1,16 @@
+/* CCFS Quick Tools focus-mode extension. Reuses the app theme variables. */
+.qtfs-directory-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:13px;margin-bottom:28px}
+.qtfs-directory-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:10px;min-height:178px;padding:20px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);transition:border-color .2s,transform .2s;cursor:pointer}
+.qtfs-directory-card:hover,.qtfs-directory-card:focus-visible{border-color:var(--accent);transform:translateY(-2px)}
+.qtfs-directory-card strong{font-size:14px}.qtfs-directory-card small{font-size:11px;line-height:1.55;color:var(--muted)}
+.qtfs-directory-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent)}
+.qtfs-open-label{margin-top:auto;font-size:11px;font-weight:700;color:var(--accent)}
+.qtfs-tool-overlay{position:fixed;inset:0;z-index:1100;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);color:var(--text);padding:clamp(16px,3vw,42px)}
+.qtfs-tool-header{max-width:1600px;margin:0 auto 24px;display:flex;align-items:flex-start;justify-content:space-between;gap:18px;border-bottom:1px solid var(--border);padding-bottom:20px}
+.qtfs-tool-heading h1{margin:7px 0;font-size:clamp(24px,3vw,34px)}.qtfs-tool-heading p{font-size:12px;color:var(--muted);line-height:1.6}
+.qtfs-close{display:flex;align-items:center;gap:10px;flex-shrink:0;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:11px 15px;font-weight:700;font-size:12px}
+.qtfs-close:hover{border-color:var(--accent);color:var(--accent)}
+.qtfs-tool-content{max-width:1600px;margin:0 auto;min-height:65vh;background:var(--surface);border:1px solid var(--border);border-radius:15px;padding:clamp(16px,2.5vw,32px)}
+.qtfs-tool-content .tool-form{max-width:none}.qtfs-tool-content .result-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+@media(max-width:650px){.qtfs-tool-header{align-items:stretch;flex-direction:column}.qtfs-close{align-self:flex-start}.qtfs-directory-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.qtfs-directory-card{transition:none}}
