@@ -1,0 +1,26 @@
+/* Phase 5.5.5 — scoped to Task Manager only. */
+.ccfs-workflow{border:1px solid var(--border);background:var(--surface);border-radius:12px;margin:14px 0;overflow:hidden;min-width:0}
+.ccfs-workflow>summary{padding:14px 16px;display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;font-size:13px}
+.ccfs-workflow>summary::-webkit-details-marker{display:none}
+.ccfs-workflow>summary>svg{color:var(--accent);flex-shrink:0}
+.ccfs-workflow>summary>span{font-size:11px;color:var(--muted);margin-left:auto}
+.ccfs-workflow-body{border-top:1px solid var(--border);padding:15px;display:grid;gap:12px;min-width:0}
+.ccfs-workflow-body p{font-size:12px;line-height:1.6;margin:0;color:var(--text)}
+.ccfs-workflow-body>p:first-child{display:flex;align-items:flex-start;gap:8px}
+.ccfs-workflow-body>p:first-child svg{color:var(--accent);flex-shrink:0}
+.ccfs-workflow-body>label{display:grid;gap:7px;font-size:12px;font-weight:600}
+.ccfs-workflow select{max-width:300px;width:100%;padding:9px;background:var(--surface-soft);color:var(--text);border:1px solid var(--border);border-radius:8px}
+.ccfs-workflow-meta,.ccfs-workflow-body>small{font-size:11px;color:var(--muted)}
+.ccfs-workflow-list{display:grid;gap:7px;max-height:300px;overflow:auto}
+.ccfs-workflow-item{display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface-soft);cursor:pointer;min-width:0}
+.ccfs-workflow-item>input{margin-top:3px;flex-shrink:0}
+.ccfs-workflow-item>span{min-width:0;overflow-wrap:anywhere}
+.ccfs-workflow-item strong,.ccfs-workflow-item small{display:block}
+.ccfs-workflow-item strong{font-size:12px}
+.ccfs-workflow-item small{margin-top:4px;font-size:11px;color:var(--muted);line-height:1.4}
+.ccfs-workflow-body>button{justify-self:start}
+.ccfs-workflow-confirm{border:1px solid var(--accent);border-radius:10px;padding:12px;display:grid;gap:9px}
+.ccfs-workflow-confirm>strong{font-size:13px}
+.ccfs-workflow-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ccfs-workflow .ccfs-workflow-notice{color:var(--accent)}
+@media(max-width:600px){.ccfs-workflow>summary{flex-wrap:wrap}.ccfs-workflow>summary>span{margin-left:0}}

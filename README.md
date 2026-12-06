@@ -1,40 +1,44 @@
-# CCFS Phase 5.5.4 — Smart Notifications
+# CCFS — Phase 5.5.5 Workflow Automation (Manual Approval)
 
-Scope: **Tasks & Projects** only. No changes to AI Assistant, AppShell, backend, PostgreSQL, or existing task data.
+## What it does
 
-## What is included
-- Collapsible Smart Notifications panel under the Tasks summary.
-- Overdue, due today, and approaching deadlines (0/1/3/7 days).
-- Optional system desktop notifications, **only after clicking Enable and Send digest**. No periodic popups, no secret browser permission prompts.
-- No background notifications when CCFS/Tasks page is closed. The page checks the local date every 60 seconds only while open.
-- Browser localStorage stores the small window/enable setting, never task content. No AI or network calls for reminders.
-- Read-only; no changes to tasks.
+A conservative, deterministic rule-engine **inside Tasks & Projects**, immediately under Smart Notifications.
 
-## Windows PowerShell installation
-From the **fully extracted installer directory**:
+- Proposes raising the priority of unfinished Low/Medium tasks with overdue or upcoming deadlines to High.
+- No selections by default. Select tasks, review changes, then confirm in a second dialog.
+- Rejects a batch if task fields have changed since preview (including concurrent updates).
+- Records an audit history event for each changed task through the existing task repository.
+- Never automatically marks tasks done, deletes tasks, creates tasks, uses AI providers, or runs in the background.
+- No database migration or new server endpoint.
+
+**Important:** This is a rule-based first step in Phase 5.5.5, not autonomous AI action execution. It does not call an LLM or schedule jobs. The familiar AI Assistant remains unchanged.
+
+## Install on Windows
+
+Extract the ZIP completely. In PowerShell enter the extracted directory `ccfs-phase5-5-5-safe`:
 
 ```powershell
 py .\install.py "D:\Projects\Command Center\command-center" --check
-py .\install.py "D:\Projects\Command Center\command-center"
 ```
 
-Run the second command **only after CHECK OK**. The first command makes no changes. An existing conflicting installation is refused. A copy of TasksPage.jsx is saved under `.ccfs-backups/smart-notifications-554-...` before edits.
-
-## Verify
+Proceed **only if** the response is `CHECK OK - no files modified`.
 
 ```powershell
+py .\install.py "D:\Projects\Command Center\command-center"
 cd "D:\Projects\Command Center\command-center"
-node --test checks/ai.smart-notifications.spec.mjs
+node --test checks/ai.workflow-automation.spec.mjs
 npm run build
 npm run lint
 ```
 
-Open `http://localhost:5173/#/tasks` and expand **Smart Notifications**. Try a task due today, a completed task, and a task due in a week. Choose the lookahead window and explicitly enable desktop notifications only if wanted.
+Go to **Tasks & Projects → Workflow Automation · Manual Approval**.
 
-## Limitations
-- Desktop delivery is one-time, manually triggered per task/deadline while Tasks is mounted. A digest does not expose task titles to OS notifications; it only states counts.
-- Browser permission and OS settings may prevent desktop delivery. No email, WhatsApp, FCM, service worker, or background push.
-- This is not a notification guarantee while the page is closed.
+## Safety and limitations
 
-## Rollback
-Copy the saved `TasksPage.jsx` from the printed `.ccfs-backups` directory back to `src/features/tasks/TasksPage.jsx`; the new component files can be left unused or deleted. Back up your working tree before installation when possible.
+- Installer changes only `src/features/tasks/TasksPage.jsx` (inserts import + mount); adds three feature files and a test. It does not overwrite other code.
+- Installer preflight refuses unknown prior setup and file collisions; never bypass `INSTALL BLOCKED`.
+- Backup of TasksPage.jsx is created under `.ccfs-backups/phase5-5-5-*` before editing.
+- Installer makes backups of code, NOT user data. Make a separate data backup from CCFS before trying actions.
+- App repository saves asynchronously; verify task priority and that there is no storage failure banner afterward.
+- Batch conflict prevention uses a functional state update and source fingerprints. It is not a cross-device transactional lock, and cannot guarantee protection against truly simultaneous backend edits from another device.
+- At most 30 suggestions; no opt-in selections persist between panel sessions.

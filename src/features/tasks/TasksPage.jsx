@@ -5,6 +5,7 @@ import { STATUSES, PRIORITIES, REPEAT, canComplete, completeTask, filterTasks, r
 import "./tasks-phase2.css";
 // CCFS_PHASE_5_5_4_SMART_NOTIFICATIONS
 import SmartNotifications from './SmartNotifications.jsx';
+import WorkflowAutomation from './WorkflowAutomation.jsx';
 
 const blank = (priority = "Medium") => ({ title: "", description: "", priority, deadline: "", project: "", section: "", status: "Todo", repeat: "none", labels: [], dependsOn: [], subtasks: [], checklist: [] });
 const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -65,6 +66,7 @@ export default function TasksPage({ tasks, setTasks, defaultPriority = "Medium" 
     <div className="page-title"><div><span className="eyebrow">PRODUCTIVITY / PHASE 2</span><h1>Advanced Task Manager</h1><p>Projects, priorities, dependencies and recurring work in one place.</p></div></div>
     <div className="task-summary"><div><strong>{tasks.length}</strong><span>Total tasks</span></div><div><strong>{tasks.filter((t) => t.done).length}</strong><span>Completed</span></div><div><strong>{projects.length}</strong><span>Projects</span></div></div>
     <SmartNotifications tasks={tasks} />
+    <WorkflowAutomation tasks={tasks} setTasks={setTasks} />
     {feedback && <p className="phase2-feedback" role="status">{feedback}</p>}
     <section className="panel task-form-panel"><div className="panel-heading"><div><h3>{editingId ? "Edit task" : "Create task"}</h3><p>Changes are saved using the existing task repository.</p></div></div>
       <form className="task-form" onSubmit={save}>
