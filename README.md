@@ -1,45 +1,15 @@
-# CCFS Phase 5.4.1 — Knowledge Access & Permissions
+# CCFS AI Knowledge Access — visibility fix
 
-This package adds **per-account permission preferences**, not retrieval. It does not send tasks, notes, configurations or topology data to providers.
+For CCFS Phase 5.4.1. Moves the **existing** `KnowledgeAccessPanel` out of the right AI-provider sidebar into a separate full-width panel above the chat layout. The permission API and database are unchanged.
 
-## Install (PowerShell)
+1. Extract the archive and open PowerShell in this directory.
+2. `py install.py "D:\Projects\Command Center\command-center" --check`
+3. `py install.py "D:\Projects\Command Center\command-center"`
+4. In the CCFS project root: `npm run build` then `npm run dev` (restart the existing server instead of starting duplicate Vite processes).
+5. Open `http://localhost:5173/#/ai-assistant` and hard reload (`Ctrl+Shift+R`).
 
-Extract zip, enter this folder, then:
+Expected: **Knowledge Access** with four switches and Save permissions appears right below the AI Assistant title and before the Chat History/chat/provider columns.
 
-```powershell
-py install.py "D:\Projects\Command Center\command-center" --check
-py install.py "D:\Projects\Command Center\command-center"
-```
+If the UI still does not show up, open browser DevTools > Console for errors and confirm you are visiting the Vite server for the modified directory. Running `npm run build` should reveal JSX errors if present.
 
-## Database migration (required)
-
-Keep `DATABASE_URL` set to the low-privilege `ccfs_runtime` account and `MIGRATION_DATABASE_URL` configured for the migration/admin account, as in your Phase 5.3 setup. Back up PostgreSQL first. Stop the backend, then:
-
-```powershell
-cd "D:\Projects\Command Center\command-center\backend"
-npm run migrate
-node --test checks/ai.permissions.spec.mjs
-npm run test:ai
-npm run start
-```
-
-In another terminal:
-
-```powershell
-cd "D:\Projects\Command Center\command-center"
-npm run build
-npm run lint
-npm test
-npm run dev
-```
-
-Open AI Assistant, sign in, look under **Knowledge Access** in the sidebar. All four switches should initially be OFF. Enable a source, click **Save permissions**, reload the page, and verify it remains saved. Use a second account to verify its switches are still OFF. Test concurrent edits from two browsers: the second outdated update should get HTTP 409.
-
-## Security / limitations
-
-- Permissions are stored per authenticated CCFS account in PostgreSQL with RLS. The route also filters by user ID.
-- No data access or retrieval feature is enabled by these settings in Phase 5.4.1. Cloud requests still contain only the conversation text already typed by the user.
-- A successful save uses a revision precondition to prevent silent overwrites.
-- API tokens remain in `backend/.env`. Never commit credentials.
-- `003_ai_knowledge_permissions.sql` grants `ccfs_runtime` table DML permissions when that role exists. The migration must be run with a migration user with CREATE rights.
-- The UI component is inserted within existing AI sidebar without replacing the conversation/history behavior.
+To undo, restore the two modified files from the printed `.ccfs-backups/knowledge-visibility-*` directory.

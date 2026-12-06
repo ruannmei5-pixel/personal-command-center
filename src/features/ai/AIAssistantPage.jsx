@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Send, RefreshCw, ShieldCheck, Server, Cloud, Trash2 } from 'lucide-react';
 import './ai-assistant.css';
+import KnowledgeAccessPanel from './KnowledgeAccessPanel.jsx';
 import './ai-renderer.css';
 import AiMessageRenderer from './components/AiMessageRenderer.jsx';
 
@@ -55,6 +56,9 @@ export default function AIAssistantPage() {
   }
   return <main className="page-content ccfs-ai-page">
     <div className="page-title"><span className="eyebrow">PHASE 5.1 · FOUNDATION</span><h1>AI Assistant</h1><p>Chat melalui backend CCFS dengan provider yang bisa dipilih. Tidak ada akses otomatis ke data pribadimu.</p></div>
+    <section className="panel ccfs-knowledge-visible" aria-label="AI Knowledge Access">
+      <KnowledgeAccessPanel />
+    </section>
     <div className="ccfs-ai-layout">
       <section className="panel ccfs-ai-main" aria-label="AI conversation">
         <div className="ccfs-ai-toolbar">
@@ -76,6 +80,7 @@ export default function AIAssistantPage() {
         </form>
       </section>
       <aside className="panel ccfs-ai-side">
+        
         <div className="ccfs-ai-side-heading"><Server size={18}/><h2>AI Provider</h2></div>
         <label htmlFor="ccfs-ai-provider">Choose provider</label>
         <select id="ccfs-ai-provider" value={provider} onChange={e=>{setProvider(e.target.value);setMessages([welcome]);setError('');}} disabled={busy || loading}>
