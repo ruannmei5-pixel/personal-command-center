@@ -1,83 +1,155 @@
-import { useEffect, useRef, useState } from "react";
-import { Cable, Download, FolderOpen, Plus, Save, Trash2, Upload } from "lucide-react";
-import { useDataLayer } from "../../../hooks/useDataLayer.js";
-import { useCollection } from "../../../hooks/useCollection.js";
-import { BOARD, DEVICE_LABELS, DEVICE_TYPES, TEMPLATES, addNode, connectNodes, createFromTemplate, deleteNode, exportDocument, normalizeTopology, updateLink, updateNode } from "./topologyModel.js";
-import "./topology.css";
-
-const TYPE_COLORS = { router: "#805cf3", switch: "#2c9bc7", server: "#df9256", pc: "#25a784", "access-point": "#d26ba2" };
-const escapeText = (value) => String(value ?? "");
-function DiagramContent({ diagram, selected, onChoose, onNodeDown, onNodeUp }) {
-  const nodes = new Map(diagram.nodes.map((n) => [n.id, n]));
+import { useEffect, useRef, useState } from 'react';
+import { Cable, Download, FolderOpen, Plus, Save, Trash2, Upload, Monitor } from 'lucide-react';
+import { useDataLayer } from '../../../hooks/useDataLayer.js';
+import { useCollection } from '../../../hooks/useCollection.js';
+import { DEVICE_TYPES, DEVICE_LABELS, BOARD, TEMPLATES, addNode, connectNodes, createFromTemplate, deleteNode, deleteLink, exportDocument, normalizeTopology, getFreePorts, updateNode, updateLink } from './topologyModel.js';
+import { DEFAULT_MODELS, modelsOfType, getModel, portsForNode } from './deviceCatalog.js';
+import { validIPSetting } from './simulation.js';
+import PcTerminal from './PcTerminal.jsx';
+import './topology.css';
+const COLORS={router:'#805cf3',switch:'#2c9bc7',server:'#df9256',pc:'#25a784','access-point':'#d26ba2',internet:'#5799fb'};
+const ICON_TEXT={router:'R',switch:'SW',server:'SV',pc:'PC','access-point':'AP',internet:'WAN'};
+const title=x=>String(x||'').slice(0,26);
+const safeName=x=>(x||'topology').replace(/[^a-z0-9_-]/gi,'-').slice(0,60);
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+function Diagram({doc,selected,choose,onDown,onUp}){
+  const nodes=new Map(doc.nodes.map(n=>[n.id,n]));
   return <>
-    <defs><pattern id="tp-grid" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#64748b" opacity="0.23"/></pattern></defs>
-    <rect x="0" y="0" width={BOARD.width} height={BOARD.height} fill="var(--tp-bg, #141b28)"/>
-    <rect x="0" y="0" width={BOARD.width} height={BOARD.height} fill="url(#tp-grid)"/>
-    {diagram.links.map((e) => { const a = nodes.get(e.from), b = nodes.get(e.to); if (!a || !b) return null; const midX = (a.x + b.x)/2, midY = (a.y + b.y)/2; const label = [e.label, e.vlan ? `VLAN ${e.vlan}` : ""].filter(Boolean).join(" · "); return <g key={e.id} className="tp-edge" onClick={(event) => { event.stopPropagation(); onChoose("link", e.id); }}>
-      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={selected?.type === "link" && selected.id === e.id ? "#f7bc53" : "#94a3b8"} strokeWidth="3"/>
-      <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth="24"/>
-      {e.sourceInterface && <text x={a.x + (b.x-a.x)*0.2} y={a.y+(b.y-a.y)*0.2 - 10} className="tp-link-label">{e.sourceInterface}</text>}
-      {e.targetInterface && <text x={a.x + (b.x-a.x)*0.8} y={a.y+(b.y-a.y)*0.8 - 10} className="tp-link-label">{e.targetInterface}</text>}
-      {label && <><rect x={midX - 65} y={midY - 15} width="130" height="25" rx="7" fill="#1f2937"/><text x={midX} y={midY + 2} textAnchor="middle" className="tp-link-label">{label.slice(0, 25)}</text></>}
-    </g>; })}
-    {diagram.nodes.map((node) => { const focused = selected?.type === "node" && selected.id === node.id; return <g key={node.id} className="tp-node" onPointerDown={(e) => { e.stopPropagation(); onNodeDown(e, node.id); }} onPointerUp={(e) => { e.stopPropagation(); onNodeUp(e, node.id); }} onClick={(e) => { e.stopPropagation(); onChoose("node", node.id); }} transform={`translate(${node.x} ${node.y})`}>
-      <rect x="-68" y="-39" width="136" height="78" rx="15" fill="#243044" stroke={focused ? "#f7bc53" : TYPE_COLORS[node.type]} strokeWidth={focused ? 4 : 2.5}/>
-      <circle cy="-11" r="17" fill={TYPE_COLORS[node.type]}/>
-      <text textAnchor="middle" y="-5" fontSize="13" fontWeight="800" fill="white">{node.type === "router" ? "R" : node.type === "switch" ? "SW" : node.type === "server" ? "SV" : node.type === "pc" ? "PC" : "AP"}</text>
-      <text y="23" textAnchor="middle" fontSize="13" fontWeight="700" fill="#eaf0fa">{node.name.slice(0, 18)}</text>
-      {node.ip && <text y="56" textAnchor="middle" fontSize="12" fill="#a5bad6">{node.ip.slice(0, 32)}</text>}
-      {node.vlan && <text y="72" textAnchor="middle" fontSize="11" fill="#c6b4ff">VLAN {node.vlan.slice(0, 24)}</text>}
-    </g>; })}
+    <defs><pattern id="tp-grid" width="27" height="27" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#64748b" opacity=".23"/></pattern></defs>
+    <rect width={BOARD.width} height={BOARD.height} fill="#141b28"/>
+    <rect width={BOARD.width} height={BOARD.height} fill="url(#tp-grid)"/>
+    {doc.links.map(link=>{const a=nodes.get(link.from),b=nodes.get(link.to);if(!a||!b)return null;
+      const chosen=selected?.kind==='link'&&selected.id===link.id,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      return <g className="tp-edge" key={link.id} role="button" tabIndex={0} aria-label={`Connection ${a.name} to ${b.name}`}
+        onClick={e=>{e.stopPropagation();choose('link',link.id);}}
+        onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();choose('link',link.id);}}}>
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={chosen?'#f7bc53':'#94a3b8'} strokeWidth={chosen?5:3}/>
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth="20"/>
+        <text x={a.x+(b.x-a.x)*.17} y={a.y+(b.y-a.y)*.17-11} className="tp-link-label">{link.sourceInterface}</text>
+        <text x={a.x+(b.x-a.x)*.83} y={a.y+(b.y-a.y)*.83-11} className="tp-link-label">{link.targetInterface}</text>
+        {(link.label||link.vlan)&&<><rect x={mx-65} y={my+3} width="130" height="22" rx="7" fill="#233248"/>
+          <text x={mx} y={my+18} className="tp-link-label">{title([link.label,link.vlan?`VLAN ${link.vlan}`:''].filter(Boolean).join(' · '))}</text></>}
+      </g>;})}
+    {doc.nodes.map(n=>{const chosen=selected?.kind==='node'&&selected.id===n.id;
+      return <g key={n.id} className="tp-node" role="button" tabIndex={0} aria-label={`Device ${n.name}`}
+      onPointerDown={e=>{e.stopPropagation();onDown(e,n.id);}} onPointerUp={e=>{e.stopPropagation();onUp(e,n.id);}}
+      onClick={e=>{e.stopPropagation();choose('node',n.id);}}
+      onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();choose('node',n.id);}}}
+      transform={`translate(${n.x} ${n.y})`}>
+        <rect x="-75" y="-40" width="150" height="80" rx="15" fill="#243044" stroke={chosen?'#f7bc53':COLORS[n.type]} strokeWidth={chosen?4:2.5}/>
+        <circle cy="-13" r="17" fill={COLORS[n.type]}/><text y="-8" textAnchor="middle" fontSize="12" fontWeight="800" fill="white">{ICON_TEXT[n.type]}</text>
+        <text y="22" textAnchor="middle" fontSize="13" fontWeight="700" fill="#eaf0fa">{title(n.name)}</text>
+        <text y="54" textAnchor="middle" fontSize="11" fill="#a5bad6">{title(getModel(n.modelId,n.type)?.name)}</text>
+        {n.ip&&<text y="70" textAnchor="middle" fontSize="11" fill="#b6d6ff">{title(n.ip)}</text>}
+      </g>;})}
   </>;
 }
-function saveBlob(blob, filename) { const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500); }
-function safeFileName(name) { return (name || "topology").replace(/[^\w-]+/g, "-").slice(0, 70); }
-
-export default function TopologyPage() {
-  const { layer } = useDataLayer();
-  const { items, setItems, status, error, saveError, persisted, retry } = useCollection(layer.repositories.topologies, []);
-  const [draft, setDraft] = useState(null);
-  const [selected, setSelected] = useState(null);
-  const [mode, setMode] = useState("select");
-  const [pending, setPending] = useState(null);
-  const [template, setTemplate] = useState("blank");
-  const [notice, setNotice] = useState("");
-  const [dirty, setDirty] = useState(false);
-  const svgRef = useRef(null); const dragRef = useRef(null); const inputRef = useRef(null);
-
-  useEffect(() => { function onKey(e) { if (e.key === "Escape") { setPending(null); setMode("select"); } } window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, []);
-  function change(fn) { setDraft((old) => old ? { ...fn(old), updatedAt: new Date().toISOString() } : old); setDirty(true); }
-  function chooseDocument(doc) { if (dirty && !window.confirm("Unsaved changes will be discarded. Continue?")) return; setDraft(normalizeTopology(doc)); setSelected(null); setMode("select"); setPending(null); setDirty(false); setNotice(""); }
-  function newDocument() { if (dirty && !window.confirm("Discard unsaved changes?")) return; const doc = createFromTemplate(template); setDraft(doc); setSelected(null); setPending(null); setMode("select"); setDirty(true); setNotice("New diagram. Press Save to keep it."); }
-  function save() { if (!draft) return; const result = normalizeTopology(draft); if (!result || !result.name.trim()) { setNotice("Diagram name is required."); return; } setItems((old) => old.some((d) => d.id === result.id) ? old.map((d) => d.id === result.id ? result : d) : [result, ...old]); setDraft(result); setDirty(false); setNotice("Diagram queued for repository storage. Check persistence status below."); }
-  function remove() { if (!draft || !window.confirm(`Delete saved diagram “${draft.name}”?`)) return; setItems((old) => old.filter((d) => d.id !== draft.id)); setDraft(null); setSelected(null); setDirty(false); setNotice("Diagram removed."); }
-  function add(type) { try { change((d) => addNode(d, type)); setNotice(""); } catch(e) { setNotice(e.message); } }
-  function choose(type, id) { if (mode === "connect" && type === "node") { if (!pending) { setPending(id); setSelected({ type, id }); return; } try { change((d) => connectNodes(d, pending, id)); setNotice("Devices connected. Select the line to edit interfaces."); } catch (e) { setNotice(e.message); } setPending(null); setMode("select"); } else setSelected({ type, id }); }
-  function position(e) { const rect = svgRef.current.getBoundingClientRect(); return { x: (e.clientX - rect.left) * BOARD.width / rect.width, y: (e.clientY - rect.top) * BOARD.height / rect.height }; }
-  function nodeDown(e,id) { if (mode === "connect") return; if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); const current = draft?.nodes.find((n) => n.id === id); if (!current) return; const p = position(e); dragRef.current = { id, dx: p.x - current.x, dy: p.y - current.y }; setSelected({ type: "node", id }); }
-  function nodeUp() { dragRef.current = null; }
-  function pointerMove(e) { if (!dragRef.current || !draft) return; const p = position(e); const { id, dx, dy } = dragRef.current; change((d) => updateNode(d, id, { x: Math.max(70,Math.min(BOARD.width - 70,p.x-dx)), y: Math.max(50,Math.min(BOARD.height - 85,p.y-dy)) })); }
-  function pointerUp() { dragRef.current = null; }
-  function exportSvgString() { if (!svgRef.current) return ""; const copy = svgRef.current.cloneNode(true); copy.setAttribute("xmlns", "http://www.w3.org/2000/svg"); copy.setAttribute("width", String(BOARD.width)); copy.setAttribute("height", String(BOARD.height)); const bg = copy.querySelector("rect"); if (bg) bg.setAttribute("fill", "#141b28"); copy.querySelectorAll(".tp-link-label").forEach((x) => { x.setAttribute("fill", "#dbeafe"); x.setAttribute("font-size", "12"); x.setAttribute("text-anchor", "middle"); }); return new XMLSerializer().serializeToString(copy); }
-  function exportSvg() { if (!draft) return; saveBlob(new Blob([exportSvgString()], { type: "image/svg+xml;charset=utf-8" }), safeFileName(draft.name) + ".svg"); }
-  async function exportPng() { if (!draft) return; try { const src = URL.createObjectURL(new Blob([exportSvgString()], { type: "image/svg+xml" })); const img = new Image(); img.src = src; await img.decode(); const canvas = document.createElement("canvas"); canvas.width=BOARD.width*2; canvas.height=BOARD.height*2; const ctx=canvas.getContext("2d"); ctx.drawImage(img,0,0,canvas.width,canvas.height); URL.revokeObjectURL(src); const blob = await new Promise((resolve) => canvas.toBlob(resolve,"image/png")); if (!blob) throw new Error("PNG encoding failed"); saveBlob(blob,safeFileName(draft.name)+".png"); } catch(e) { setNotice(`PNG export failed: ${e.message}. Try SVG.`); } }
-  async function importJson(e) { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; if (file.size > 1024*1024) { setNotice("JSON file exceeds 1 MB limit."); return; } try { const doc = normalizeTopology(JSON.parse(await file.text())); if (!doc) throw new Error("Invalid JSON topology"); if (dirty && !window.confirm("Discard unsaved changes to import this diagram?")) return; setDraft({ ...doc, id: crypto.randomUUID(), name: `${doc.name} (imported)` }); setSelected(null); setMode("select"); setPending(null); setDirty(true); setNotice("Imported. Press Save to persist."); } catch (err) { setNotice(`Import failed: ${err.message}`); } }
-  const activeNode = selected?.type === "node" ? draft?.nodes.find(n=>n.id === selected.id) : null;
-  const activeLink = selected?.type === "link" ? draft?.links.find(l=>l.id === selected.id) : null;
-  function editField(field,value) { if (activeNode) change((d) => updateNode(d,activeNode.id,{ [field]: value })); if (activeLink) change((d) => updateLink(d,activeLink.id,{ [field]:value })); }
-  function deleteSelection() { if (!selected) return; change((d) => selected.type === "node" ? deleteNode(d,selected.id) : { ...d, links:d.links.filter(l=>l.id !== selected.id) }); setSelected(null); }
+export default function TopologyPage(){
+  const {layer}=useDataLayer();
+  const {items,setItems,status,error,retry,persisted,saveError}=useCollection(layer.repositories.topologies,[]);
+  const [doc,setDoc]=useState(null),[dirty,setDirty]=useState(false),[notice,setNotice]=useState('');
+  const [template,setTemplate]=useState('lan'),[type,setType]=useState('router'),[modelId,setModelId]=useState(DEFAULT_MODELS.router);
+  const [mode,setMode]=useState('select'),[first,setFirst]=useState(null),[selected,setSelected]=useState(null),[pcId,setPcId]=useState(null);
+  const svgRef=useRef(null),fileRef=useRef(null),dragRef=useRef(null);
+  useEffect(()=>{const onKey=e=>{if(e.key==='Escape'){setMode('select');setFirst(null);setPcId(null);}};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey);},[]);
+  const activeNode=selected?.kind==='node'?doc?.nodes.find(n=>n.id===selected.id):null;
+  const activeLink=selected?.kind==='link'?doc?.links.find(l=>l.id===selected.id):null;
+  const pcNode=doc?.nodes.find(n=>n.id===pcId);
+  function change(fn){setDoc(old=>old?fn(old):old);setDirty(true);}
+  function makeNew(){if(dirty&&!window.confirm('Discard unsaved changes?'))return;
+    setDoc(createFromTemplate(template));setSelected(null);setMode('select');setFirst(null);setDirty(true);setNotice('Diagram created. Press Save to persist.');}
+  function load(other){if(dirty&&!window.confirm('Discard unsaved changes?'))return;setDoc(other);setSelected(null);setMode('select');setFirst(null);setDirty(false);setNotice('Saved diagram loaded.');}
+  function save(){if(!doc)return;const normalized=normalizeTopology(doc);if(!normalized){setNotice('Invalid data: check diagram name, IP/CIDR and gateway fields.');return;}
+    setItems(old=>old.some(d=>d.id===normalized.id)?old.map(d=>d.id===normalized.id?normalized:d):[normalized,...old]);
+    setDoc(normalized);setDirty(false);setNotice('Save requested through repository. Check persistence status.');}
+  function addDevice(){try{change(d=>addNode(d,type,crypto.randomUUID(),modelId));setNotice('');}catch(e){setNotice(e.message)}}
+  function choose(kind,id){
+    if(mode==='connect'&&kind==='node'){
+      if(!first){setFirst(id);setSelected({kind,id});setNotice('Select the second device to complete the cable.');return;}
+      try{change(d=>connectNodes(d,first,id));setNotice('Connected! Click the cable to choose other interfaces.');}
+      catch(e){setNotice(e.message);}
+      setFirst(null);setMode('select');setSelected(null);return;
+    }
+    setSelected({kind,id});
+  }
+  function point(e){const rect=svgRef.current.getBoundingClientRect();return{x:(e.clientX-rect.left)*BOARD.width/rect.width,y:(e.clientY-rect.top)*BOARD.height/rect.height};}
+  function down(e,id){if(mode==='connect'||e.button!==0)return;const n=doc?.nodes.find(n=>n.id===id);if(!n)return;
+    const p=point(e);dragRef.current={id,dx:p.x-n.x,dy:p.y-n.y};setSelected({kind:'node',id});e.currentTarget.setPointerCapture(e.pointerId);}
+  function move(e){const drag=dragRef.current;if(!drag)return;const p=point(e);
+    change(d=>updateNode(d,drag.id,{x:Math.min(BOARD.width-80,Math.max(80,p.x-drag.dx)),y:Math.min(BOARD.height-105,Math.max(75,p.y-drag.dy))}));}
+  function up(){dragRef.current=null;}
+  function editNode(k,value){try{change(d=>updateNode(d,activeNode.id,{[k]:value}));setNotice('');}catch(e){setNotice(e.message)}}
+  function editLink(k,value){try{change(d=>updateLink(d,activeLink.id,{[k]:value}));setNotice('');}catch(e){setNotice(e.message)}}
+  function removeSelected(){if(!selected)return;change(d=>selected.kind==='node'?deleteNode(d,selected.id):deleteLink(d,selected.id));setSelected(null);}
+  function removeDiagram(){if(!doc||!window.confirm(`Delete saved diagram "${doc.name}"?`))return;
+    setItems(list=>list.filter(d=>d.id!==doc.id));setDoc(null);setDirty(false);setSelected(null);setNotice('Deleted saved diagram.');}
+  async function importJson(e){const f=e.target.files?.[0];e.target.value='';if(!f)return;
+    if(f.size>1024*1024){setNotice('File exceeds 1 MB');return;}
+    try{const v=normalizeTopology(JSON.parse(await f.text()));if(!v)throw Error('Invalid topology or IP addresses');if(dirty&&!window.confirm('Discard unsaved changes?'))return;
+      setDoc({...v,id:crypto.randomUUID(),name:`${v.name} (imported)`});setDirty(true);setSelected(null);setNotice('Imported as a new diagram. Press Save.');}
+    catch(err){setNotice('Import failed: '+err.message)}}
+  function svgText(){if(!svgRef.current)return '';const copy=svgRef.current.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');copy.setAttribute('width',BOARD.width);copy.setAttribute('height',BOARD.height);copy.querySelectorAll('.tp-link-label').forEach(el=>{el.setAttribute('fill','#dbeafe');el.setAttribute('font-size','11');el.setAttribute('text-anchor','middle');});return new XMLSerializer().serializeToString(copy);}
+  function exportSvg(){download(new Blob([svgText()],{type:'image/svg+xml'}),safeName(doc.name)+'.svg');}
+  async function exportPng(){let url;try{url=URL.createObjectURL(new Blob([svgText()],{type:'image/svg+xml'}));const img=new Image();img.src=url;await img.decode();
+    const canvas=document.createElement('canvas');canvas.width=BOARD.width*2;canvas.height=BOARD.height*2;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob)throw Error('Canvas export failed');download(blob,safeName(doc.name)+'.png');}
+    catch(e){setNotice('PNG failed: '+e.message+'; try SVG.');}finally{if(url)URL.revokeObjectURL(url)}}
   return <main className="page-content tp-page">
-    <header className="page-title tp-top"><div><span className="eyebrow">ENGINEERING · PHASE 3.2</span><h1>Network Topology Designer</h1><p>Design network diagrams locally. No device connections or live monitoring.</p></div></header>
-    {status === "loading" && <section className="panel tp-banner">Loading diagrams…</section>}
-    {status === "error" && <section className="panel tp-banner" role="alert">Unable to load saved diagrams: {error?.message} <button className="secondary-button" onClick={retry}>Retry</button></section>}
-    {status === "ready" && <>
-      <div className="tp-commandbar panel"><label>Template<select value={template} onChange={e=>setTemplate(e.target.value)}>{Object.entries(TEMPLATES).map(([id,t])=><option key={id} value={id}>{t.name}</option>)}</select></label><button className="primary-button" onClick={newDocument}><Plus size={16}/> New diagram</button><label>Saved diagrams<select value={items.some(i=>i.id===draft?.id) ? draft.id : ""} onChange={e => { const target=items.find(i=>i.id===e.target.value); if(target) chooseDocument(target); }}><option value="">Choose saved diagram…</option>{items.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label><button className="secondary-button" onClick={()=>inputRef.current?.click()}><Upload size={15}/> Import JSON</button><input ref={inputRef} hidden type="file" accept=".json,application/json" onChange={importJson}/></div>
-      {!draft ? <section className="panel tp-welcome"><FolderOpen size={40}/><h2>No diagram open</h2><p>Choose a template and click New diagram, or open a saved topology.</p></section> : <>
-      <div className="tp-commandbar panel tp-toolbar"><label>Diagram name<input value={draft.name} onChange={e=>change(d=>({...d,name:e.target.value}))} maxLength={100}/></label><button className="primary-button" onClick={save}><Save size={16}/> Save</button><button className="secondary-button" onClick={()=>saveBlob(new Blob([exportDocument(draft)],{type:"application/json"}),safeFileName(draft.name)+".json")}><Download size={15}/> JSON</button><button className="secondary-button" onClick={exportSvg}>SVG</button><button className="secondary-button" onClick={exportPng}>PNG</button>{items.some(i=>i.id===draft.id) && <button className="secondary-button" onClick={remove}><Trash2 size={15}/> Delete</button>}<span className="tp-state">{dirty ? "● Unsaved changes" : "Saved in workspace"}</span></div>
-      <div className="tp-workspace"><div className="tp-editor panel"><div className="tp-devices"><span>Add:</span>{DEVICE_TYPES.map(type=><button key={type} className="secondary-button" onClick={()=>add(type)}><Plus size={14}/>{DEVICE_LABELS[type]}</button>)}<button className={mode==="connect"?"primary-button":"secondary-button"} onClick={()=>{setMode(mode==="connect"?"select":"connect");setPending(null);}}><Cable size={15}/>{mode === "connect" ? "Connecting…" : "Connect"}</button></div><div className="tp-instruction">{mode==="connect" ? pending ? "Click second device (Esc to cancel)." : "Click first device, then second." : "Drag devices to position them; select a device or connection to edit details."}</div><div className="tp-canvas-scroll"><svg ref={svgRef} viewBox={`0 0 ${BOARD.width} ${BOARD.height}`} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} onClick={()=>setSelected(null)} aria-label="Network topology canvas" role="img"><DiagramContent diagram={draft} selected={selected} onChoose={choose} onNodeDown={nodeDown} onNodeUp={nodeUp}/></svg></div></div>
-      <aside className="panel tp-properties"><h3>Properties</h3>{!activeNode && !activeLink ? <p className="tp-muted">Select a device or connection to edit its labels.</p> : <><p className="tp-muted">{activeNode?DEVICE_LABELS[activeNode.type]:"Connection"}</p>{(activeNode ? [["name","Device name"],["ip","IP / prefix"],["vlan","VLAN(s)"],["note","Notes"]] : [["label","Connection name"],["sourceInterface","Source interface"],["targetInterface","Target interface"],["vlan","VLAN label"]]).map(([field,title])=><label key={field}>{title}<input value={escapeText((activeNode||activeLink)[field])} onChange={e=>editField(field,e.target.value)} /></label>)}<button className="secondary-button tp-delete" onClick={deleteSelection}><Trash2 size={15}/> Remove selected</button></>}<div className="tp-divider"/><strong>Diagram</strong><p className="tp-muted">{draft.nodes.length} devices · {draft.links.length} connections</p><p className="tp-muted">Files are saved in CCFS repositories. Export JSON for portable editing.</p></aside></div></>}
-      {notice && <p role="status" className="tp-notice">{notice}</p>}{(!persisted || saveError) && <p role="alert" className="tp-notice">Storage write failed. Export JSON now; changes may not survive a reload. {saveError?.message}</p>}
+    <header className="page-title"><div><span className="eyebrow">ENGINEERING · PHASE 3.2+</span><h1>Topology Designer</h1><p>Visual network designer with device catalog, ports and simulated PC console. No real-device execution.</p></div></header>
+    {status==='loading'&&<section className="panel tp-banner">Loading diagrams…</section>}
+    {status==='error'&&<section className="panel tp-banner" role="alert">Repository error: {error?.message}<button onClick={retry} className="secondary-button">Retry</button></section>}
+    {status==='ready'&&<>
+      <div className="panel tp-commandbar"><label>Template<select value={template} onChange={e=>setTemplate(e.target.value)}>{Object.entries(TEMPLATES).map(([k,v])=><option key={k} value={k}>{v.name}</option>)}</select></label>
+        <button className="primary-button" onClick={makeNew}><Plus size={15}/> New Diagram</button>
+        <label>Saved<select value={items.some(i=>i.id===doc?.id)?doc.id:''} onChange={e=>{const item=items.find(d=>d.id===e.target.value);if(item)load(item);}}><option value="">Open saved diagram…</option>{items.map(x=><option value={x.id} key={x.id}>{x.name}</option>)}</select></label>
+        <button className="secondary-button" onClick={()=>fileRef.current?.click()}><Upload size={15}/> Import JSON</button>
+        <input ref={fileRef} hidden type="file" accept=".json,application/json" onChange={importJson}/>
+      </div>
+      {!doc?<section className="panel tp-welcome"><FolderOpen size={40}/><h2>No diagram open</h2><p>Pick a template and click New Diagram, or choose a saved topology.</p></section>:<>
+        <div className="panel tp-commandbar tp-toolbar"><label>Diagram name<input value={doc.name} onChange={e=>change(d=>({...d,name:e.target.value}))} maxLength={100}/></label>
+          <button className="primary-button" onClick={save}><Save size={15}/> Save</button>
+          <button className="secondary-button" onClick={()=>{try{download(new Blob([exportDocument(doc)],{type:'application/json'}),safeName(doc.name)+'.json')}catch(e){setNotice(e.message)}}}><Download size={15}/> JSON</button>
+          <button className="secondary-button" onClick={exportSvg}>SVG</button><button className="secondary-button" onClick={exportPng}>PNG</button>
+          {items.some(i=>i.id===doc.id)&&<button className="secondary-button tp-delete" onClick={removeDiagram}><Trash2 size={15}/> Delete</button>}
+          <span className="tp-state">{dirty?'● Unsaved changes':'Saved'}</span>
+        </div>
+        <div className="tp-workspace"><section className="panel tp-editor">
+          <div className="tp-devices"><label>Device type<select value={type} onChange={e=>{setType(e.target.value);setModelId(DEFAULT_MODELS[e.target.value]);}}>{DEVICE_TYPES.map(t=><option key={t} value={t}>{DEVICE_LABELS[t]}</option>)}</select></label>
+            <label>Brand / model<select value={modelId} onChange={e=>setModelId(e.target.value)}>{modelsOfType(type).map(m=><option key={m.id} value={m.id}>{m.brand} — {m.name}</option>)}</select></label>
+            <button className="primary-button" onClick={addDevice}><Plus size={15}/> Add device</button>
+            <button className={mode==='connect'?'primary-button':'secondary-button'} onClick={()=>{setMode(mode==='connect'?'select':'connect');setFirst(null);setNotice('');}}><Cable size={15}/>{mode==='connect'?'Cancel cable':'Connect devices'}</button>
+          </div>
+          <p className="tp-instruction">{mode==='connect'?(first?'Click second device now. Press Esc to cancel.':'Click first device, then second. Free interfaces are assigned automatically.'):'Drag nodes to move them. Click a node or cable for its properties. Double-click a PC to open its console.'}</p>
+          <div className="tp-canvas-scroll"><svg ref={svgRef} viewBox={`0 0 ${BOARD.width} ${BOARD.height}`} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={()=>setSelected(null)}
+            onDoubleClick={e=>{const g=e.target.closest?.('.tp-node');if(!g)return;const idx=[...g.parentElement.children].filter(el=>el.classList?.contains('tp-node')).indexOf(g);const node=doc.nodes[idx];if(node?.type==='pc')setPcId(node.id);}}
+            role="img" aria-label="Interactive network topology canvas"><Diagram doc={doc} selected={selected} choose={choose} onDown={down} onUp={up}/></svg></div>
+          <p className="tp-muted">Cable connections are logical diagram links. VLAN, routing, link speed and IP configuration are labels, not a protocol emulator.</p>
+        </section>
+        <aside className="panel tp-properties"><h3>Properties</h3>{!activeNode&&!activeLink?<p className="tp-muted">Select any device or connection to edit it.</p>:activeNode?<>
+          <strong>{DEVICE_LABELS[activeNode.type]}</strong>
+          <label>Name<input value={activeNode.name} maxLength={60} onChange={e=>editNode('name',e.target.value)}/></label>
+          <label>Vendor / model<select value={activeNode.modelId} onChange={e=>editNode('modelId',e.target.value)}>{modelsOfType(activeNode.type).map(m=><option value={m.id} key={m.id}>{m.brand} — {m.name}</option>)}</select></label>
+          <div className="tp-port-summary"><strong>Available ports ({getFreePorts(doc,activeNode.id).length}/{portsForNode(activeNode).length})</strong>
+          <p>{getFreePorts(doc,activeNode.id).join(', ')||'All ports occupied'}</p></div>
+          {[["ip","IPv4 / prefix"],["gateway","Default gateway"],["vlan","VLAN label"],["note","Notes"]].map(([k,label])=><label key={k}>{label}<input value={activeNode[k]||''} onChange={e=>editNode(k,e.target.value)} placeholder={k==='ip'?'192.168.1.10/24':''}/>{(k==='ip'||k==='gateway')&&!validIPSetting(activeNode[k])&&<small className="tp-error">Invalid IPv4/CIDR</small>}</label>)}
+          {activeNode.type==='pc'&&<button className="primary-button" onClick={()=>setPcId(activeNode.id)}><Monitor size={16}/> Open virtual PC</button>}
+          <button className="secondary-button tp-delete" onClick={removeSelected}><Trash2 size={15}/> Remove device</button>
+        </>:<>
+          <strong>Connection details</strong>
+          <p className="tp-muted">{doc.nodes.find(n=>n.id===activeLink.from)?.name} ↔ {doc.nodes.find(n=>n.id===activeLink.to)?.name}</p>
+          {[["sourceInterface",activeLink.from],["targetInterface",activeLink.to]].map(([field,id])=><label key={field}>{field==='sourceInterface'?'Source interface':'Destination interface'}<select value={activeLink[field]} onChange={e=>editLink(field,e.target.value)}>{getFreePorts(doc,id,activeLink.id).map(p=><option key={p} value={p}>{p}</option>)}</select></label>)}
+          <label>Link name<input value={activeLink.label||''} onChange={e=>editLink('label',e.target.value)}/></label>
+          <label>VLAN label<input value={activeLink.vlan||''} onChange={e=>editLink('vlan',e.target.value)}/></label>
+          <button className="secondary-button tp-delete" onClick={removeSelected}><Trash2 size={15}/> Remove cable</button>
+        </>}
+          <div className="tp-divider"/><strong>Diagram summary</strong><p className="tp-muted">{doc.nodes.length} devices · {doc.links.length} cables</p>
+          <p className="tp-muted">Internet Cloud is visual only. PC commands are simulated; no real ping/SSH/API connection.</p>
+        </aside></div>
+      </>}
+      {notice&&<p className="tp-notice" role="status">{notice}</p>}
+      {(!persisted||saveError)&&<p className="tp-error" role="alert">Repository persistence unavailable. Export JSON before closing. {saveError?.message}</p>}
     </>}
-    <footer className="footer"><span>Command Center For Yours Self</span><span>Phase 3 · Engineering Suite · Topology</span></footer>
+    {pcNode&&doc&&<PcTerminal doc={doc} node={pcNode} onClose={()=>setPcId(null)}/>}
+    <footer className="footer"><span>Command Center For Yours Self</span><span>Engineering · Topology Designer</span></footer>
   </main>;
 }
