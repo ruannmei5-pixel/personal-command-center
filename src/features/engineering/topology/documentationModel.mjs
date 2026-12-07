@@ -1,0 +1,12 @@
+import {inventory,connectedRoutes,staticRoute,cidr} from './labModel.mjs';
+export function buildReport(doc,drafts=[],at=new Date().toISOString()){
+ const nodes=doc.nodes||[], names=new Map(nodes.map(n=>[n.id,n.name]));
+ const ips=nodes.flatMap(n=>[{device:n.name,port:'Device label',ip:n.ip||'',gateway:n.gateway||'',state:'Label'},...Object.entries(n.interfaces||{}).map(([port,v])=>({device:n.name,port,ip:v.ip||'',gateway:'',state:v.enabled===false?'Disabled':'Configured'}))]).filter(r=>r.ip||r.gateway).map(r=>({...r,network:cidr(r.ip)?.text||''}));
+ const routes=nodes.filter(n=>n.type==='router').flatMap(n=>[...connectedRoutes(doc,n.id),...drafts.filter(r=>r.router===n.id).map(r=>staticRoute(r.destination,r.nextHop,r.metric)).filter(Boolean)].map(r=>({router:n.name,...r})));
+ return {name:doc.name,at,devices:nodes.map(n=>({name:n.name,type:n.type,model:n.modelId||'',note:n.note||''})),links:(doc.links||[]).map(l=>({from:names.get(l.from)||'?',sourcePort:l.sourceInterface,to:names.get(l.to)||'?',targetPort:l.targetInterface,vlan:l.vlan||'',label:l.label||''})),ips,vlans:inventory(doc).map(r=>({...r,status:r.id===null?'Invalid label':'Valid ID'})),routes};
+}
+export const tables=[['Devices','devices',['name','type','model','note']],['Links','links',['from','sourcePort','to','targetPort','vlan','label']],['IP addresses','ips',['device','port','ip','network','gateway','state']],['VLAN labels','vlans',['device','port','vlan','status']],['Routing plan','routes',['router','destination','nextHop','port','kind','metric']]];
+export function csvCell(value){let s=String(value??'');if(/^[\s\uFEFF]*[=+@-]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}
+export function csvReport(rows,keys){return '\uFEFF'+[keys.map(csvCell).join(','),...rows.map(r=>keys.map(k=>csvCell(r[k])).join(','))].join('\r\n');}
+const md=v=>String(v??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replaceAll('\\','\\\\').replaceAll('|','\\|').replace(/[\r\n]+/g,' ').replace(/[`*_\[\]#!]/g,c=>'\\'+c);
+export function markdownReport(r){return ['# Network Lab Report: '+md(r.name),'Generated: '+md(r.at),'Offline planning only. Device IPs and VLANs are diagram labels; static drafts are session-only and next hops are not verified. No live network measurements or VRRP runtime state.','',...tables.flatMap(([title,key,cols])=>['## '+title,'| '+cols.join(' | ')+' |','| '+cols.map(()=> '---').join(' | ')+' |',...r[key].map(row=>'| '+cols.map(k=>md(row[k])).join(' | ')+' |'),''])].join('\n');}
