@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Activity, CalendarDays, CheckCircle2, Clock3, Download, Layers3, ListTodo, RefreshCw, ShieldCheck, TrendingUp } from 'lucide-react';
 import { FILTERS, PERIODS, analyticsCsv, calculateAnalytics, localDate } from './analyticsModel.mjs';
 import './analytics.css';
+import '../../styles/ccfs-ui-polish.css'; // CCFS_UI_POLISH_77
 import IntelligentInsightsPanel from './IntelligentInsightsPanel.jsx'; // CCFS_PHASE_7_4_INSIGHTS
 
 function MeterGroup({ title, data, icon: Icon }) {
@@ -29,17 +30,16 @@ export default function AnalyticsPage({tasks=[],events=[],dataStatus='loading'})
   const [notice,setNotice]=useState('');
   const ready=dataStatus==='ready' && Array.isArray(tasks) && Array.isArray(events);
   const report=useMemo(()=>ready?calculateAnalytics(tasks,events,{today,period,filter}):null,[ready,tasks,events,today,period,filter]);
-  return <main className="page-content ccfs-an-page">
-    <header className="page-title ccfs-an-head"><div><span className="eyebrow">PHASE 6 · WORKSPACE INSIGHTS</span><h1>Analytics</h1><p>Statistik nyata dari Tasks dan Calendar yang sedang dimuat. Tidak menggunakan data buatan.</p></div><span className="ccfs-an-local"><ShieldCheck size={15}/> Data lokal</span></header>
+  return <main className="page-content ccfs-an-page ccfs-polish-analytics">
+    <header className="page-title ccfs-an-head"><div><h1>Analytics</h1><p>Tasks & Calendar · data lokal</p></div><span className="ccfs-an-local"><ShieldCheck size={15}/> Data lokal</span></header>
     <div className="ccfs-an-controls panel">
-      <label>Periode deadline <select value={period} onChange={e=>setPeriod(Number(e.target.value))}>{PERIODS.map(n=><option value={n} key={n}>{n} hari</option>)}</select></label>
+      <label>Deadline <select value={period} onChange={e=>setPeriod(Number(e.target.value))}>{PERIODS.map(n=><option value={n} key={n}>{n} hari</option>)}</select></label>
       <label>Status tugas <select value={filter} onChange={e=>setFilter(e.target.value)}>{FILTERS.map((v,i)=><option value={v} key={v}>{['Semua tugas','Belum selesai','Selesai'][i]}</option>)}</select></label>
-      <button type="button" className="secondary-button" onClick={()=>{setToday(localDate());setNotice('Periode dan tanggal evaluasi diperbarui.')}}><RefreshCw size={15}/> Refresh</button>
-      <button type="button" className="secondary-button" disabled={!report} onClick={()=>{download(report);setNotice('CSV dibuat dari tugas yang sesuai filter. Simpan file dengan aman.')}}><Download size={15}/> Export CSV</button>
+      <button type="button" className="secondary-button" onClick={()=>{setToday(localDate());setNotice('Data diperbarui.')}}><RefreshCw size={15}/> Refresh</button>
+      <button type="button" className="secondary-button" disabled={!report} onClick={()=>{download(report);setNotice('CSV siap. Simpan dengan aman.')}}><Download size={15}/> Export CSV</button>
     </div>
-    {dataStatus==='error'?<p role="alert" className="panel ccfs-an-alert">Data workspace gagal dimuat. Analytics tidak akan menampilkan angka sementara yang menyesatkan.</p>:!report?<p role="status" className="panel ccfs-an-alert">Memuat statistik workspace…</p>:<>
-      <IntelligentInsightsPanel report={report} tasks={tasks} events={events}/>
-      <div className="ccfs-an-hero"><div><span className="ccfs-an-eyebrow">WORKSPACE PULSE</span><h2>{report.summary.completion}%</h2><p>Progress penyelesaian dari {report.summary.total} tugas sesuai filter</p></div><div className="ccfs-an-orbit" aria-hidden="true"><div/><div/><div/></div></div>
+    {dataStatus==='error'?<p role="alert" className="panel ccfs-an-alert">Data gagal dimuat.</p>:!report?<p role="status" className="panel ccfs-an-alert">Memuat statistik…</p>:<>
+      <div className="ccfs-an-hero"><div><span className="ccfs-an-eyebrow">WORKSPACE PULSE</span><h2>{report.summary.completion}%</h2><p>{report.summary.complete} dari {report.summary.total} tugas selesai</p></div><div className="ccfs-polish-analytics-ring" aria-hidden="true" style={{"--ccfs-progress":`${report.summary.completion}%`}}><span>{report.summary.completion}%</span></div></div>
       <div className="ccfs-an-metrics">
         {[[ListTodo,'Total tugas',report.summary.total],[CheckCircle2,'Selesai',report.summary.complete],[Clock3,'Aktif',report.summary.open],[Activity,'Terlambat',report.summary.overdue],[TrendingUp,`Deadline ${period} hari`,report.summary.dueSoon],[CalendarDays,'Event terjadwal',report.summary.events]].map(([Icon,title,value])=><article key={title} className="panel ccfs-an-metric"><span><Icon size={18}/>{title}</span><strong>{value}</strong></article>)}
       </div>
@@ -49,8 +49,9 @@ export default function AnalyticsPage({tasks=[],events=[],dataStatus='loading'})
         <MeterGroup title="Sebaran Deadline" icon={Clock3} data={report.buckets}/>
         <MeterGroup title="Tugas per Project" icon={ListTodo} data={Object.fromEntries(report.projects.map(p=>[p.name,p.total]))}/>
       </div>
+      <IntelligentInsightsPanel report={report} tasks={tasks} events={events}/>
       {report.truncated&&<p role="status" className="ccfs-an-foot">Statistik dibatasi pada 20.000 item pertama per koleksi agar UI tetap responsif.</p>}
-      <p className="ccfs-an-foot">Dihitung {report.today} berdasarkan data saat ini. Angka bukan bukti sinkronisasi server atau laporan aktivitas historis. Event dihitung dalam {period} hari ke depan. File CSV mencakup judul dan project tugas.</p>
+      <details className="ccfs-polish-disclosure"><summary>Info data</summary><p className="ccfs-an-foot">Data per {report.today}; bukan bukti sinkronisasi atau histori. Event: {period} hari ke depan. CSV memuat judul dan project.</p></details>
     </>}
     {notice&&<p role="status" className="ccfs-an-foot">{notice}</p>}
   </main>;

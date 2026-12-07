@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import "./styles/ccfs-ui-polish.css"; // CCFS_UI_POLISH_77
 
 import {
   Network,
@@ -923,6 +924,8 @@ const GROUPS = ["Network", "Productivity"];
 
 function QuickToolsPage({ settings = {} }) {
   const [activeId, setActiveId] = useState("subnet");
+  const [toolQuery, setToolQuery] = useState("");
+  const visibleTools = TOOLS.filter(t => `${t.name} ${t.group}`.toLowerCase().includes(toolQuery.trim().toLowerCase()));
 
   const durations = {
     focus: settings.pomodoroFocus,
@@ -934,30 +937,34 @@ function QuickToolsPage({ settings = {} }) {
   const ActiveComponent = activeTool.Component;
 
   return (
-    <main className="page-content">
+    <main className="page-content ccfs-polish-tools">
       <div className="page-title">
         <div>
           <span className="eyebrow">UTILITIES</span>
           <h1>Quick Tools</h1>
-          <p>Network engineering and productivity utilities.</p>
+          <p>8 tools · local</p>
         </div>
       </div>
 
-      {GROUPS.map((group) => (
+      <div className="ccfs-polish-tools-layout">
+      <aside className="ccfs-polish-tool-nav panel" aria-label="Tool library">
+      <label className="search-box"><Search size={16}/><input aria-label="Search tools" value={toolQuery} onChange={e=>setToolQuery(e.target.value)} placeholder="Find a tool…" /></label>
+      {!visibleTools.length && <p className="empty-message">No tools found.</p>}
+      {GROUPS.filter(group=>visibleTools.some(t=>t.group===group)).map((group) => (
         <section className="tool-group" key={group}>
           <div className="tool-group-label">{group.toUpperCase()}</div>
 
           <div className="tools-grid">
-            {TOOLS.filter((tool) => tool.group === group).map((tool) => {
+            {visibleTools.filter((tool) => tool.group === group).map((tool) => {
               const Icon = tool.icon;
 
               return (
                 <button
                   key={tool.id}
                   className={`tool-tab ${activeId === tool.id ? "active" : ""}`}
-                  onClick={() => setActiveId(tool.id)}
+                  type="button" aria-pressed={activeId===tool.id} onClick={() => setActiveId(tool.id)}
                 >
-                  <Icon size={19} />
+                  <span className="ccfs-polish-tool-icon"><Icon size={19} /></span>
                   <span>{tool.name}</span>
                 </button>
               );
@@ -966,7 +973,8 @@ function QuickToolsPage({ settings = {} }) {
         </section>
       ))}
 
-      <section className="panel tool-panel">
+      </aside>
+      <section className="panel tool-panel" key={activeTool.id}>
         <div className="panel-heading">
           <div>
             <h3>{activeTool.name}</h3>
@@ -978,6 +986,7 @@ function QuickToolsPage({ settings = {} }) {
         <ActiveComponent key={activeTool.id} durations={durations} />
       </section>
 
+      </div>
       <footer className="footer">
         <span>Command Center For Yours Self</span>
         <span>Quick Tools · Runs in your browser</span>

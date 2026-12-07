@@ -10,7 +10,7 @@ export default function HostTelemetryPanel({agentConnected=false}) {
   const previous=useRef(null);
   const inFlight=useRef(false);
   useEffect(()=>{
-    if(!agentConnected) {previous.current=null;return;}
+    if(!agentConnected) {previous.current=null;setRates({});setReport({available:false,interfaces:[]});return;}
     let alive=true;
     async function refresh(){
       if(inFlight.current)return;
@@ -31,16 +31,16 @@ export default function HostTelemetryPanel({agentConnected=false}) {
     return ()=>{alive=false;clearInterval(timer);};
   },[agentConnected]);
   const adapter=report.interfaces.find(x=>x.name===selected)||report.interfaces[0];
-  const speed=adapter?rates[adapter.name]:null;
+  const speed=agentConnected&&adapter?rates[adapter.name]:null;
   const value=v=>typeof v==='number'?`${v.toFixed(3)} Mbps`:'—';
   return <section className="panel nm-cyber-telemetry" aria-label="Host interface traffic">
-    <header className="nm-cyber-section-head"><div><span className="nm-cyber-kicker">TELEMETRY / HOST PC</span><h2><Network size={18}/> Adapter RX / TX</h2><p>Kecepatan terukur dari perubahan counter adapter laptop. Bukan trafik perangkat AP yang dipilih atau hasil speed test internet.</p></div><span className="nm-cyber-safe"><ShieldCheck size={14}/> Local only</span></header>
+    <header className="nm-cyber-section-head"><div><h2><Network size={18}/> Host RX / TX</h2><p>Trafik adapter laptop, bukan speed test atau trafik AP.</p></div><span className="nm-cyber-safe"><ShieldCheck size={14}/> Local only</span></header>
     <div className="nm-cyber-tel-grid">
-      <div className="nm-cyber-rate nm-cyber-rx"><div><ArrowDownToLine size={18}/><span>RX • Received</span></div><strong>{value(speed?.rxMbps)}</strong><small>{speed?'Perubahan byte pada interval ±5 detik':'Menunggu dua sampel yang valid'}</small></div>
-      <div className="nm-cyber-rate nm-cyber-tx"><div><ArrowUpFromLine size={18}/><span>TX • Sent</span></div><strong>{value(speed?.txMbps)}</strong><small>{speed?'Dari adapter host Windows':'Tidak menggunakan angka estimasi'}</small></div>
+      <div className="nm-cyber-rate nm-cyber-rx"><div><ArrowDownToLine size={18}/><span>RX • Received</span></div><strong>{value(speed?.rxMbps)}</strong><small>{speed?'Interval ±5 detik':'Menunggu sampel'}</small></div>
+      <div className="nm-cyber-rate nm-cyber-tx"><div><ArrowUpFromLine size={18}/><span>TX • Sent</span></div><strong>{value(speed?.txMbps)}</strong><small>{speed?'Adapter Windows':'Menunggu sampel'}</small></div>
       <div className="nm-cyber-adapter"><label>Interface Windows<select value={adapter?.name||''} disabled={!report.available} onChange={e=>setSelected(e.target.value)}>{report.interfaces.length?report.interfaces.map(x=><option key={x.name} value={x.name}>{x.name}</option>):<option value="">Tidak tersedia</option>}</select></label>
       <span className="nm-cyber-tel-status">{agentConnected?(report.available?'<HOST COUNTERS ACTIVE>':notice||'Loading adapter counters…'):'Agent offline'}</span></div>
     </div>
-    <p className="nm-cyber-disclaimer"><RefreshCw size={13}/> Pembacaan hanya selama halaman terbuka. Tidak ada traffic generator, network scan, maupun deteksi ancaman.</p>
+    <p className="nm-cyber-disclaimer"><RefreshCw size={13}/> Diukur saat halaman terbuka.</p>
   </section>;
 }

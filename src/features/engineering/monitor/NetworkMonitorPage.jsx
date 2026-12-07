@@ -11,6 +11,7 @@ import HostTelemetryPanel from './HostTelemetryPanel.jsx';
 import DeepDiagnosticsPanel from './DeepDiagnosticsPanel.jsx';
 import {DEEP_TEST_WINDOW_MS,runDeepTest} from './deepTest.mjs';
 import './network-cyber.css'; // CCFS_PHASE_7_3_1_CYBER_CONSOLE
+import '../../../styles/ccfs-ui-polish.css'; // CCFS_UI_POLISH_77
 
 const EMPTY = [];
 const AGENT_PATH = '/api/monitor';
@@ -33,8 +34,8 @@ async function requestAgent(path, options={}) {
 function HealthBanner({ agent, refresh, loading }) {
   return <section className={`panel nm-agent ${agent.connected ? 'connected' : 'disconnected'}`}>
     <div className="nm-agent-icon">{agent.connected ? <Wifi size={23}/> : <WifiOff size={23}/>}</div>
-    <div className="nm-agent-text"><strong>{agent.connected ? 'Local Monitoring Agent · Connected' : 'Local Monitoring Agent · Offline'}</strong>
-      <p>{agent.connected ? 'Pengukuran ICMP berasal dari agent lokal di laptop, hanya untuk alamat yang telah disetujui.' : 'Tidak ada status live. Jalankan npm run monitor:agent, lalu periksa agent/targets.json.'}</p>
+    <div className="nm-agent-text"><strong>{agent.connected ? 'Agent connected' : 'Agent offline'}</strong>
+      <p>{agent.connected ? 'Target harus disetujui.' : 'Jalankan npm run monitor:agent.'}</p>
     </div>
     <button type="button" className="secondary-button" onClick={refresh} disabled={loading}><RefreshCw size={15}/>{loading?'Checking…':'Refresh agent'}</button>
   </section>;
@@ -113,7 +114,7 @@ export default function NetworkMonitorPage() {
           repo.setItems(old=>old.map(d=>d.id===device.id && d.address===device.address?addObservation(d,result):d));
         } catch(error){errors.push(`${device.name}: ${error.message}`);}
       }
-      setNotice(errors.length?errors.join(' · '):'Pengukuran ICMP selesai. Riwayat tersimpan melalui repository.');setNow(Date.now());
+      setNotice(errors.length?errors.join(' · '):'Pengukuran selesai.');setNow(Date.now());
     } finally {busy.current=false;setChecking(null);}
   }
   function cancelDeepCheck(){deepAbort.current?.abort();}
@@ -121,8 +122,9 @@ export default function NetworkMonitorPage() {
     if(busy.current||!device||!agent.connected||!agent.allowedIPv4.includes(device.address))return;
     busy.current=true;setChecking('deep');setDeepRunning(true);setNotice('');
     const controller=new AbortController();deepAbort.current=controller;
+    setSelectedId(device.id);
     const began=Date.now();
-    setDeepState({status:'running',attempt:0,phase:'Preparing',percent:0,elapsedMs:0,events:[],result:null});
+    setDeepState({targetId:device.id,targetAddress:device.address,status:'running',attempt:0,phase:'Preparing',percent:0,elapsedMs:0,events:[],result:null});
     const ticker=setInterval(()=>setDeepState(prev=>prev?.status==='running'?{
       ...prev,elapsedMs:Date.now()-began,percent:Math.min(99,Math.floor((Date.now()-began)/DEEP_TEST_WINDOW_MS*100))
     }:prev),200);
@@ -142,7 +144,7 @@ export default function NetworkMonitorPage() {
       });
       setDeepState(prev=>({...prev,status:'completed',percent:100,phase:'Completed',elapsedMs:result.durationMs,result,
         events:[...prev.events,{kind:result.status==='completed'?'success':'info',text:`Sesi selesai: ${result.measured}/${result.attempts} pengukuran valid. RX/TX dicatat terpisah dari adapter host.`}].slice(-8)}));
-      setNotice('Deep Test selesai. Periksa hasil ICMP dan status penyimpanan di repository.');
+      setNotice('Deep Test selesai.');
     } catch(error) {
       if(controller.signal.aborted||error?.name==='AbortError'){
         setDeepState(prev=>({...prev,status:'cancelled',phase:'Cancelled',events:[...prev.events,{kind:'info',text:'Dibatalkan. Sampel valid yang sudah diterima tetap berada di riwayat.'}].slice(-8)}));
@@ -156,36 +158,34 @@ export default function NetworkMonitorPage() {
   }
   if(repo.status==='loading')return <main className="page-content nm-page"><div className="panel nm-empty">Memuat inventaris jaringan…</div></main>;
   if(repo.status==='error')return <main className="page-content nm-page"><div className="panel nm-empty" role="alert"><AlertCircle/> Repository gagal dibaca: {repo.error?.message}<button className="secondary-button" onClick={repo.retry}>Retry</button></div></main>;
-  return <main className={`page-content nm-page ${checking !== null ? "nm-testing" : ""}`}>
-    <header className="page-title nm-heading"><div><span className="eyebrow">NETWORK OPERATIONS · PHASE 7.3.1</span><h1><Activity size={28}/> Network Monitor</h1><p>Real ICMP diagnostics, host adapter telemetry, and historical insights. All values are measured, never simulated.</p></div>
-      <button className="primary-button" type="button" onClick={()=>startForm()}><Plus size={17}/> Add device</button>
+  return <main className={`page-content nm-page ccfs-polish-monitor ${checking !== null ? "nm-testing" : ""}`}>
+    <header className="page-title nm-heading"><div><span className="eyebrow">NETWORK OPERATIONS</span><h1><Activity size={28}/> Network Monitor</h1><p>ICMP · Host telemetry</p></div>
+      <button className="primary-button" type="button" disabled={checking!==null} onClick={()=>startForm()}><Plus size={17}/> Add device</button>
     </header>
     <HealthBanner agent={agent} refresh={refreshAgent} loading={healthLoading}/>
-    {checking !== null && <div className="nm-test-indicator" role="status" aria-live="polite">
+    {checking !== null && checking !== 'deep' && <div className="nm-test-indicator" role="status" aria-live="polite">
       <strong><Activity size={16}/> Mengukur ICMP melalui agent lokal…</strong>
       <div className="nm-test-track" aria-hidden="true"/>
       <small>Animasi menandai proses berlangsung, bukan estimasi paket atau latency.</small>
     </div>}
     <div className="nm-stats">
-      <div className="panel"><span>Inventory</span><strong>{stats.total}</strong><small>Registered devices</small></div>
-      <div className="panel"><span>Responding</span><strong>{stats.up}</strong><small>Recent real ICMP replies</small></div>
-      <div className="panel"><span>No ICMP reply</span><strong>{stats.down}</strong><small>Last check within 2 minutes</small></div>
-      <div className="panel"><span>Not currently monitored</span><strong>{stats.notMonitored}</strong><small>Offline, unapproved, stale, or untested</small></div>
+      <div className="panel"><span>Inventory</span><strong>{stats.total}</strong><small>Devices</small></div>
+      <div className="panel"><span>Responding</span><strong>{stats.up}</strong><small>Recent replies</small></div>
+      <div className="panel"><span>No ICMP reply</span><strong>{stats.down}</strong><small>Within 2 min</small></div>
+      <div className="panel"><span>Not monitored</span><strong>{stats.notMonitored}</strong><small>No live reading</small></div>
     </div>
-    <HostTelemetryPanel agentConnected={agent.connected}/>
-    <DeepDiagnosticsPanel device={selected} agent={agent} running={deepRunning} onStart={runDeepCheck} onCancel={cancelDeepCheck} session={deepState}/>
-    <NetworkInsightsPanel devices={repo.items} agent={agent} now={now}/>
+    <DeepDiagnosticsPanel device={selected} agent={agent} running={deepRunning} busy={checking!==null||editingId!==null} onStart={runDeepCheck} onCancel={cancelDeepCheck} session={deepState?.targetId===selected?.id&&deepState?.targetAddress===selected?.address?deepState:null}/>
     {repo.saveError&&<p className="nm-message nm-error" role="alert">Penyimpanan gagal: {repo.saveError.message}. Jangan hapus data sebelum ekspor backup.</p>}
     {notice&&<p className="nm-message" role="status">{notice}</p>}
     <div className="nm-layout">
       <section className="panel nm-inventory">
-        <div className="nm-panel-head"><div><h2>Device Inventory</h2><p>Hanya perangkat yang ditambahkan manual, tanpa pemindaian IP otomatis.</p></div>
+        <div className="nm-panel-head"><div><h2>Device Inventory</h2><p>Perangkat terdaftar manual.</p></div>
           <button className="secondary-button" type="button" disabled={!agent.connected||checking!==null||!repo.items.some(d=>agent.allowedIPv4.includes(d.address))}
             onClick={()=>runCheck(repo.items.filter(d=>agent.allowedIPv4.includes(d.address)),true)}><RefreshCw size={15}/>{checking==='all'?'Checking…':'Check approved'}</button></div>
-        <label className="nm-search">Search devices<input type="search" placeholder="Name, private IPv4, type…" value={filter} onChange={e=>setFilter(e.target.value)}/></label>
+        <label className="nm-search">Search devices<input type="search" placeholder="Name, private IPv4, type…" value={filter} disabled={checking!==null} onChange={e=>setFilter(e.target.value)}/></label>
         {!visible.length?<div className="nm-empty"><Router size={28}/><strong>{filter?'Tidak ada hasil pencarian':'Inventaris masih kosong'}</strong><p>Tambahkan perangkat milikmu untuk memulai. Agent tidak akan mengukur alamat yang belum disetujui.</p></div>:
           <div className="nm-list">{visible.map(d=>{const s=deviceStatus(d,agent,now),last=d.history.at(-1);
-            return <button key={d.id} className={`nm-device ${selected?.id===d.id?'active':''}`} type="button" onClick={()=>setSelectedId(d.id)} aria-pressed={selected?.id===d.id}>
+            return <button key={d.id} className={`nm-device ${selected?.id===d.id?'active':''}`} type="button" disabled={checking!==null} onClick={()=>setSelectedId(d.id)} aria-pressed={selected?.id===d.id}>
               <div className="nm-device-main"><strong>{d.name}</strong><small>{d.type} · {d.address}</small></div>
               <div className="nm-device-metrics"><StatusBadge state={s.state} label={s.label}/><small>{s.state==='up'||s.state==='down'?`${latency(last)} · ${last?.packetLossPct}% loss`:'No current reading'}</small></div>
             </button>})}</div>}
@@ -204,15 +204,17 @@ export default function NetworkMonitorPage() {
           <div className="nm-panel-head"><div><h2>{selected.name}</h2><p>{selected.type} · {selected.address}</p></div><StatusBadge {...deviceStatus(selected,agent,now)}/></div>
           {selected.note&&<p className="nm-hint">{selected.note}</p>}
           <div className="nm-actions"><button className="primary-button" type="button" disabled={!agent.connected||!agent.allowedIPv4.includes(selected.address)||checking!==null} onClick={()=>runCheck([selected])}><RefreshCw size={15}/>{checking===selected.id?'Checking…':'Check now'}</button>
-            <button className="secondary-button" onClick={()=>startForm(selected)}><Pencil size={15}/> Edit</button><button className="secondary-button nm-delete" onClick={()=>deleteDevice(selected)}><Trash2 size={15}/> Delete</button></div>
+            <button className="secondary-button" disabled={checking!==null} onClick={()=>startForm(selected)}><Pencil size={15}/> Edit</button><button className="secondary-button nm-delete" disabled={checking!==null} onClick={()=>deleteDevice(selected)}><Trash2 size={15}/> Delete</button></div>
           <div className="nm-observation-summary"><div><span>Last measured</span><strong>{elapsed(selected.history.at(-1)?.at)}</strong></div><div><span>RTT</span><strong>{latency(selected.history.at(-1))}</strong></div><div><span>Packet loss</span><strong>{selected.history.length?`${selected.history.at(-1).packetLossPct}%`:'—'}</strong></div></div>
           <h3>Latency history</h3><LatencyChart history={selected.history}/>
-          <h3>Observation history</h3>
+          <details className="ccfs-polish-disclosure"><summary>Observation history</summary>
           {!selected.history.length?<div className="nm-chart-empty">Belum ada pengukuran. Klik Check now setelah agent aktif dan IP disetujui.</div>:
-            <div className="nm-history">{[...selected.history].reverse().slice(0,20).map((h,i)=><div key={`${h.at}:${i}`} className="nm-history-row"><span><Clock3 size={13}/> {formatDate(h.at)}</span><StatusBadge state={h.status} label="Historical measured ICMP observation"/><span>{latency(h)} · {h.packetLossPct}% loss</span></div>)}</div>}
+            <div className="nm-history">{[...selected.history].reverse().slice(0,20).map((h,i)=><div key={`${h.at}:${i}`} className="nm-history-row"><span><Clock3 size={13}/> {formatDate(h.at)}</span><StatusBadge state={h.status} label="Historical measured ICMP observation"/><span>{latency(h)} · {h.packetLossPct}% loss</span></div>)}</div>}</details>
         </>:<div className="nm-empty"><ShieldCheck size={28}/><strong>Pilih perangkat</strong><p>Pilih item dari daftar untuk melihat riwayat pengukurannya.</p></div>}
       </section>
     </div>
-    <footer className="nm-footnote"><ShieldCheck size={16}/> Status hanya dianggap terkini selama 2 menit setelah pengukuran, saat agent aktif. ICMP mungkin diblokir firewall meskipun perangkat menyala. Tidak ada scanning, ping dari browser, atau simulasi data.</footer>
+    <HostTelemetryPanel agentConnected={agent.connected}/>
+    <details className="ccfs-polish-disclosure ccfs-polish-network-insights"><summary>Historical Network Insights</summary><NetworkInsightsPanel devices={repo.items} agent={agent} now={now}/></details>
+    <footer className="nm-footnote"><ShieldCheck size={16}/> Status berlaku 2 menit saat agent aktif. Tidak ada balasan ICMP ≠ perangkat mati.</footer>
   </main>;
 }
