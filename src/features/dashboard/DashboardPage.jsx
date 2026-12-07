@@ -38,7 +38,7 @@ export default function DashboardPage({ tasks, setTasks, events, setActive, sett
     agenda: <section className="panel"><div className="panel-heading"><div><h3>Daily Agenda</h3><p>Today’s schedule</p></div><CalendarDays size={18}/></div>{agenda.length ? <div className="wm-agenda-list">{agenda.map(item=><div className="wm-agenda-row" key={item.id}>{item.title}<small>{item.detail}</small></div>)}</div> : <p className="empty-message">No events today.</p>}<button className="small-action" onClick={()=>setActive('Calendar')}>Open Calendar</button></section>,
     quick: <ModernShortcuts key={workspace.profile} initialHub={workspace.profile} navigate={setActive} showAI={state.config.quick.showAI}/>,
   };
-  return <main className="dashboard ccfs-polish-overview ov-modern">
+  return <main className={`dashboard ccfs-polish-overview ov-modern ${workspace.focus?"wp-focus":""}`}>
     <div className="wm-head" style={{marginBottom:16}}><span className="eyebrow">WORKSPACE</span><WidgetManager key={workspace.profile} widgetState={workspace.record} setWidgets={workspace.update}/></div>
     <WorkspaceControls workspace={workspace}/><DashboardLayout key={workspace.profile} state={state} cards={cards} setWidgets={workspace.update}/>
     {!state.order.some(id=>state.enabled[id]) && <div className="panel wm-empty"><LayoutDashboard size={28}/><p>All widgets are hidden. Use Customize widgets to turn them on.</p></div>}
