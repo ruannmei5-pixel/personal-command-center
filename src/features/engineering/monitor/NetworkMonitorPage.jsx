@@ -196,8 +196,10 @@ export default function NetworkMonitorPage() {
         </>:<div className="nm-empty"><ShieldCheck size={28}/><strong>Pilih perangkat</strong><p>Pilih item dari daftar untuk melihat riwayat pengukurannya.</p></div>}
       </section>
     </div>
-    <HostTelemetryPanel agentConnected={agent.connected}/>
+    <HostTelemetryPanel agentConnected={agent.connected} devices={repo.items}/>
     <details className="ccfs-polish-disclosure ccfs-polish-network-insights"><summary>Historical Network Insights</summary><NetworkInsightsPanel devices={repo.items} agent={agent} now={now}/></details>
     <footer className="nm-footnote"><ShieldCheck size={16}/> Status berlaku 2 menit saat agent aktif. Tidak ada balasan ICMP ≠ perangkat mati.</footer>
   </main>;
 }
+
+// CCFS_PHASE_8_1_3_TRAFFIC

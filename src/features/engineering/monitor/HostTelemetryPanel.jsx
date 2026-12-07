@@ -1,11 +1,14 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowDownToLine,ArrowUpFromLine,Network,RefreshCw,ShieldCheck} from 'lucide-react';
 import {calculateHostRates} from './hostTelemetryRates.mjs';
+import TrafficHistory from './TrafficHistory.jsx'; // CCFS_PHASE_8_1_3_TRAFFIC
+import {appendTraffic} from './trafficHistory.mjs';
 
-export default function HostTelemetryPanel({agentConnected=false}) {
+export default function HostTelemetryPanel({agentConnected=false,devices=[]}) {
   const [report,setReport]=useState({available:false,interfaces:[]});
   const [selected,setSelected]=useState('');
   const [rates,setRates]=useState({});
+  const [traffic,setTraffic]=useState([]);
   const [notice,setNotice]=useState('');
   const previous=useRef(null);
   const inFlight=useRef(false);
@@ -23,7 +26,8 @@ export default function HostTelemetryPanel({agentConnected=false}) {
         if(fresh.available!==true||fresh.source!=='windows-host-adapter-counters'||!Array.isArray(fresh.interfaces)){
           previous.current=null;setRates({});setReport({available:false,interfaces:[]});setNotice(fresh.reason||'Telemetry adapter tidak tersedia');return;
         }
-        setRates(calculateHostRates(previous.current,fresh));previous.current=fresh;setReport(fresh);setNotice('');
+        const nextRates=calculateHostRates(previous.current,fresh);
+        setRates(nextRates);setTraffic(old=>appendTraffic(old,fresh,nextRates));previous.current=fresh;setReport(fresh);setNotice('');
       }catch{if(alive){previous.current=null;setRates({});setReport({available:false,interfaces:[]});setNotice('Endpoint host telemetry tidak tersedia. Restart agent setelah update.');}}
       finally{inFlight.current=false;}
     }
@@ -42,5 +46,6 @@ export default function HostTelemetryPanel({agentConnected=false}) {
       <span className="nm-cyber-tel-status">{agentConnected?(report.available?'<HOST COUNTERS ACTIVE>':notice||'Loading adapter counters…'):'Agent offline'}</span></div>
     </div>
     <p className="nm-cyber-disclaimer"><RefreshCw size={13}/> Diukur saat halaman terbuka.</p>
+    <TrafficHistory rows={traffic} adapter={adapter?.name||""} connected={agentConnected} devices={devices} onClear={()=>setTraffic([])}/>
   </section>;
 }

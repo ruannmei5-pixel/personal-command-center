@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {appendTraffic,trafficSummary,trafficCsv,icmpCsv,LIMIT} from '../../src/features/engineering/monitor/trafficHistory.mjs';
+const report={available:true,source:'windows-host-adapter-counters',observedAt:'2026-12-07T00:00:00Z'};
+test('zero valid and invalid excluded',()=>{assert.equal(appendTraffic([],report,{a:{rxMbps:0,txMbps:1},b:{rxMbps:-1,txMbps:0}}).length,1)});
+test('reject other source',()=>assert.deepEqual(appendTraffic([],{...report,source:'other'},{a:{rxMbps:1,txMbps:1}}),[]));
+test('deduplicate',()=>{const r={a:{rxMbps:1,txMbps:2}};assert.equal(appendTraffic(appendTraffic([],report,r),report,r).length,1)});
+test('empty summary',()=>assert.equal(trafficSummary([]).avgRx,null));
+test('summary actual values',()=>assert.deepEqual(trafficSummary([{rx:0,tx:2},{rx:4,tx:6}]),{count:2,avgRx:2,avgTx:4,peakRx:4,peakTx:6}));
+test('bounded history',()=>{const rows=Array.from({length:LIMIT+2},(_,i)=>({at:new Date(i*5000).toISOString(),name:'a',rx:0,tx:0}));assert.equal(appendTraffic(rows,report,{}).length,LIMIT)});
+test('CSV escaping',()=>assert.ok(trafficCsv([{at:report.observedAt,name:'=bad',rx:0,tx:1}]).includes('"\'=bad"')));
+test('ICMP empty export',()=>assert.equal(icmpCsv([]).trim().split('\n').length,1));
