@@ -1,36 +1,37 @@
-# CCFS Phase 6.4 — Responsive & Accessibility Polish
+# CCFS Phase 6.4.1 — Mobile & Tablet Hotfix
 
-Incremental update tailored to `ruannmei5-pixel/personal-command-center`, using the Phase 6.3 repository structure reviewed on 2026-12-07. **Not a complete copy of the repository.**
+Targets the visible 400px Overview clipping and responsive spacing problems in CCFS Phase 6.4.
 
-## Install on Windows (PowerShell or Git Bash terminal)
+**Scope:** new CSS + one import in `src/main.jsx`. No data, migrations, APIs, Tasks, Notes or authentication modified. Based on the repository structure and screenshot, NOT browser-tested on your local running instance.
 
-1. Extract the ZIP anywhere outside the CCFS directory.
-2. Run from the extracted folder, replacing the project path if needed:
+## Installation (PowerShell)
 
-```powershell
-py .\install.py "D:\Projects\Command Center\command-center" --check
-py .\install.py "D:\Projects\Command Center\command-center"
-cd "D:\Projects\Command Center\command-center"
-npm run build
-npm run lint
-npm test
+1. Extract this zip.
+2. Run `py .\install.py "D:\Projects\Command Center\command-center" --check`.
+3. Proceed ONLY after `CHECK OK`:
+   `py .\install.py "D:\Projects\Command Center\command-center"`
+4. `cd "D:\Projects\Command Center\command-center"`
+5. `npm run build; npm run lint; npm test; npm run dev`
+6. Hard reload your browser with Ctrl+Shift+R.
+
+### QA
+
+At 360, 375, 400, 768, 900, and 1024px inspect Overview, Daily Focus, Tasks, Notes, AI Chat, Topology and Settings. Test sidebar open/close and document overflow:
+
+```js
+// DevTools Console — wide boxes still escaping viewport
+[...document.querySelectorAll('body *')].filter(el => {
+ const r = el.getBoundingClientRect();
+ return r.width && (r.right > innerWidth + 2 || r.left < -2) && getComputedStyle(el).position !== 'fixed';
+}).slice(0,30).map(el => ({tag:el.tagName, class:el.className, width:Math.round(el.getBoundingClientRect().width)}));
 ```
 
-**Only install when the preflight shows `CHECK OK`.** The installer edits exactly two files, adds a stylesheet and a QA document, creates a dated backup, and refuses unfamiliar file structures rather than guessing. It never modifies user data, backend, sync or PostgreSQL.
+This code is for diagnosis; offcanvas sidebar or intentionally horizontally scrolling boards may show up.
 
-## Rollback
+### Rollback
 
-Use the printed backup directory (example below; substitute the real folder):
+Take the exact backup folder printed by installer:
 
-```powershell
-py .\install.py "D:\Projects\Command Center\command-center" --rollback "D:\Projects\Command Center\command-center\.ccfs-backups\phase6-4-responsive-YYYYMMDD-HHMMSS-ffffff"
-```
+`py .\install.py "D:\Projects\Command Center\command-center" --rollback "D:\Projects\Command Center\command-center\.ccfs-backups\phase6-4-1-..."`
 
-Rollback checks that installed files are unchanged before reverting. If you made further edits, it refuses to overwrite them.
-
-## Included
-- `src/styles/phase6-4-responsive.css`: responsive layout, shared tokens, focus styling, reduced motion.
-- Keyboard Escape close + focus restoration for mobile navigation.
-- `docs/phase6/RESPONSIVE_POLISH.md`: QA checklist and explicit limitations.
-
-This package is additive and conservative. It is **not** a claim that all individual pages or accessibility requirements are automatically fixed; those require visual QA and feature-level work in the actual checkout.
+Rollback refuses changes made after installation. Your existing Phase 6.4 package remains installed.

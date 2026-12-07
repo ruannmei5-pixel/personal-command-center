@@ -1,0 +1,78 @@
+/* CCFS PHASE 6.4.1 — targeted responsive corrections.
+   Loaded AFTER feature styles; leaves specialty canvases/boards internally scrollable. */
+:root { --ccfs-mobile-gap: 12px; }
+html, body, #root { max-width: 100%; }
+#root, .app-shell { width: 100%; min-width: 0; }
+.main-area { min-width: 0 !important; width: 0; flex: 1 1 auto; max-width: 100%; }
+.ccfs-page-transition { min-width: 0; max-width: 100%; }
+.dashboard, .page-content { box-sizing: border-box; width: 100%; min-width: 0; max-width: 1500px; }
+.dashboard :where(.wm-head,.wm-card-grid,.wm-widget,.wm-stat-row,.ccfs-focus,.ccfs-focus-top,.ccfs-focus-heading,.ccfs-focus-body,.ccfs-focus-column),
+.page-content :where(.panel,.content-grid,.stats-grid) { min-width: 0; max-width: 100%; }
+.dashboard .wm-head > *, .ccfs-focus-heading > div, .ccfs-focus-top > *,
+.ccfs-focus-section-title > * { min-width: 0; }
+.dashboard :where(.wm-card-grid,.wm-stat-row,.ccfs-focus-metrics,.ccfs-focus-body) > * { min-width: 0; }
+.ccfs-focus :where(h2,h3,p,.eyebrow) { overflow-wrap: anywhere; }
+.dashboard :where(.wm-head,.ccfs-focus-top,.ccfs-focus-section-title) button { max-width: 100%; }
+/* Preserve scroll in widgets where wide content is intentional. */
+.dashboard :where(.panel,.wm-widget,.ccfs-focus) { box-sizing: border-box; }
+@media (min-width: 651px) and (max-width: 1023px) {
+  .app-shell > .ccfs-grouped-sidebar { flex: 0 0 210px; width: 210px; min-width: 210px; }
+  .dashboard,.page-content { padding-inline: 18px; }
+  .dashboard .wm-card-grid { grid-template-columns: minmax(0,1fr); }
+  .dashboard .wm-widget.wm-wide { grid-column: auto; }
+  .dashboard .ccfs-focus-body { grid-template-columns: minmax(0,1fr); }
+  .header { padding-inline: 16px; }
+  .header-actions { gap: 8px; }
+}
+@media (max-width: 650px) {
+  /* Keep the offcanvas sidebar outside layout sizing, including when opened. */
+  .app-shell > .ccfs-grouped-sidebar {
+    position: fixed; flex: none; top: 0; bottom: 0; left: 0;
+    width: min(86vw, 300px); min-width: 0; max-width: 100vw;
+    transform: translateX(-105%); transition: transform .2s ease;
+    z-index: 30;
+  }
+  .app-shell > .ccfs-grouped-sidebar.sidebar-open { left: 0; transform: translateX(0); }
+  .mobile-overlay { z-index: 29; }
+  .main-area { width: 100% !important; flex: 1 1 100%; min-width: 0; }
+  .ccfs-page-transition { width: 100%; }
+  .dashboard,.page-content { margin: 0; width: 100%; max-width: 100%; padding: 16px 12px; }
+  .dashboard .wm-head { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-start; align-items: center; }
+  .dashboard .wm-head .eyebrow { flex: 1 1 155px; min-width: 0; }
+  .dashboard .wm-head button { flex: 0 1 auto; white-space: normal; }
+  .dashboard .wm-card-grid,
+  .dashboard .wm-stat-row,
+  .dashboard .wm-quick-grid,
+  .dashboard .ccfs-focus-body { grid-template-columns: minmax(0,1fr); }
+  .dashboard .wm-widget.wm-wide { grid-column: auto; }
+  .dashboard .ccfs-focus { margin: 0 0 14px; padding: 13px 12px; width: 100%; }
+  .ccfs-focus-top { flex-wrap: wrap; align-items: flex-start; }
+  .ccfs-focus-heading { flex: 1 1 180px; gap: 9px; align-items: flex-start; }
+  .ccfs-focus-heading > div { flex: 1; }
+  .ccfs-focus-collapse { flex: 0 0 auto; }
+  .dashboard .ccfs-focus-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .ccfs-focus-metric { padding: 10px; }
+  .ccfs-focus-section-title { flex-wrap: wrap; align-items: center; }
+  .ccfs-focus-section-title h3 { flex: 1 1 130px; }
+  .ccfs-focus-select { flex-wrap: wrap; }
+  .ccfs-focus-select select { width: min(100%,190px); }
+  .wm-panel { left: 10px; right: 10px; top: 75px; width: auto; max-width: none; }
+  .header { padding: 9px 10px; gap: 6px; }
+  .header-left { min-width: 0; gap: 7px; }
+  .header-left > div { min-width: 0; }
+  .header-left .breadcrumb { display: none; }
+  .header-left strong { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .header-actions { gap: 5px; }
+  .header-actions .icon-button { width: 36px; height: 36px; }
+  .ccfs-account-header { max-width: 42px; overflow: hidden; }
+  .ccfs-account-header span { display: none; }
+  .mobile-menu { flex: 0 0 32px; }
+}
+@media (max-width: 380px) {
+  .dashboard,.page-content { padding-inline: 9px; }
+  .dashboard .ccfs-focus { padding: 11px 9px; }
+  .header-actions .icon-button { width: 34px; height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell > .ccfs-grouped-sidebar { transition: none !important; }
+}

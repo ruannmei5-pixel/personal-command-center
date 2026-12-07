@@ -9,6 +9,7 @@ import "./styles/settings.css";
 import "./styles/quick-tools.css";
 import "./styles/feedback.css";
 import "./pwa/pwa.css";
+import "./styles/phase6-4-mobile-hotfix.css"; // CCFS_PHASE_6_4_1_HOTFIX
 import { registerPwa } from "./pwa/registerPwa.js";
 import { registerSkipLink } from "./pwa/skipLink.js";
 
