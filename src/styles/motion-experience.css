@@ -1,0 +1,45 @@
+/* CCFS Motion Experience v1 - animated navigation, not decorative infinite loading. */
+:root[data-ccfs-motion="off"] { --ccfs-anim-duration:0ms; --ccfs-ui-duration:0ms; --ccfs-lift:0px; }
+:root[data-ccfs-motion="normal"] { --ccfs-anim-duration:145ms; --ccfs-ui-duration:150ms; --ccfs-lift:2px; }
+:root[data-ccfs-motion="smooth"] { --ccfs-anim-duration:330ms; --ccfs-ui-duration:270ms; --ccfs-lift:3px; }
+:root[data-ccfs-motion="modern"] { --ccfs-anim-duration:490ms; --ccfs-ui-duration:300ms; --ccfs-lift:5px; }
+@keyframes ccfs-page-enter { from{opacity:0;transform:translate3d(0,9px,0) scale(.992)} to{opacity:1;transform:translate3d(0,0,0) scale(1)} }
+@keyframes ccfs-spotlight {0%{background-position:0% 50%}100%{background-position:100% 50%}}
+@keyframes ccfs-pulse-ring {0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 20%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+@keyframes ccfs-card-reveal {from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+:root[data-ccfs-motion="normal"] .ccfs-page-transition,
+:root[data-ccfs-motion="smooth"] .ccfs-page-transition,
+:root[data-ccfs-motion="modern"] .ccfs-page-transition {animation:ccfs-page-enter var(--ccfs-anim-duration) cubic-bezier(.22,.77,.25,1) both;transform-origin:top center;min-width:0}
+:root[data-ccfs-motion="modern"] .ccfs-page-transition {animation-timing-function:cubic-bezier(.17,.85,.2,1.02)}
+:root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .dashboard .wm-widget,
+:root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .ccfs-an-page .ccfs-an-metric,
+:root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .ccfs-an-page .ccfs-an-panel {animation:ccfs-card-reveal var(--ccfs-anim-duration) cubic-bezier(.2,.8,.2,1) backwards}
+:root[data-ccfs-motion="modern"] .dashboard .wm-widget:nth-child(2),
+:root[data-ccfs-motion="modern"] .ccfs-an-metric:nth-child(2){animation-delay:70ms}
+:root[data-ccfs-motion="modern"] .dashboard .wm-widget:nth-child(3),
+:root[data-ccfs-motion="modern"] .ccfs-an-metric:nth-child(3){animation-delay:110ms}
+:root[data-ccfs-motion="modern"] .dashboard .wm-widget:nth-child(4),
+:root[data-ccfs-motion="modern"] .ccfs-an-metric:nth-child(4){animation-delay:150ms}
+:root[data-ccfs-motion="modern"] .dashboard .wm-widget:nth-child(5),
+:root[data-ccfs-motion="modern"] .ccfs-an-metric:nth-child(5){animation-delay:190ms}
+:root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .wm-widget .panel,
+:root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .dashboard .stat-card,
+:root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .ccfs-an-metric,
+:root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .ccfs-an-panel {
+  transition:transform var(--ccfs-ui-duration) cubic-bezier(.2,.7,.2,1),box-shadow var(--ccfs-ui-duration) ease,border-color var(--ccfs-ui-duration) ease;
+}
+@media(hover:hover){
+  :root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .wm-widget .panel:hover,
+  :root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .dashboard .stat-card:hover,
+  :root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .ccfs-an-metric:hover,
+  :root:is([data-ccfs-motion="smooth"],[data-ccfs-motion="modern"]) .ccfs-an-panel:hover {transform:translateY(calc(-1*var(--ccfs-lift)));box-shadow:0 15px 37px rgba(10,15,40,.12);border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
+}
+:root[data-ccfs-motion="modern"] .dashboard .welcome-section {position:relative;isolation:isolate;overflow:hidden}
+:root[data-ccfs-motion="modern"] .dashboard .welcome-section:after {content:"";position:absolute;pointer-events:none;inset:-65% -25%;z-index:-1;opacity:.13;background:linear-gradient(110deg,transparent 35%,var(--accent) 50%,transparent 65%);background-size:250% 250%;animation:ccfs-spotlight 9s ease-in-out infinite alternate}
+:root[data-ccfs-motion="modern"] .ccfs-an-orbit {animation:ccfs-pulse-ring 2.7s ease-out infinite}
+:root[data-ccfs-motion="off"] .ccfs-page-transition,
+:root[data-ccfs-motion="off"] .ccfs-page-transition *,
+:root[data-ccfs-motion="off"] .ccfs-an-orbit {animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){
+  .ccfs-page-transition,.ccfs-page-transition *,.ccfs-an-orbit {animation:none!important;transition-duration:.01ms!important}
+}

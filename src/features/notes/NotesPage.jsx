@@ -5,11 +5,12 @@ function TagEditor({ note, onUpdate }) {
   return <label className="kb-field">Tags (comma separated)<input value={draft} onChange={(e) => { setDraft(e.target.value); onUpdate({ tags: parseTags(e.target.value) }); }} placeholder="code, tutorial" /></label>;
 }
 
-import { BookOpen, FilePlus2, Search, Pin, PinOff, Trash2, Code2, FolderOpen, Link2 } from "lucide-react";
+import { BookOpen, FilePlus2, Search, Pin, PinOff, Trash2, Code2, FolderOpen, FolderPlus, Link2 } from "lucide-react";
 import { confirmDelete } from "../../settingsConfig.js";
 import MarkdownPreview from "./MarkdownPreview.jsx";
 import { NOTE_TEMPLATES, createNote, filterNotes, parseTags, extractWikiLinks, findWikiLink } from "./noteModel.js";
 import "./knowledge-base.css";
+import "./knowledge-polish.css"; // CCFS_UX_EXPERIENCE_610
 
 export default function NotesPage({ notes, setNotes }) {
   const [selectedId, setSelectedId] = useState(null);
@@ -18,16 +19,28 @@ export default function NotesPage({ notes, setNotes }) {
   const [tagFilter, setTagFilter] = useState("");
   const [projectFilter, setProjectFilter] = useState("");
   const [template, setTemplate] = useState("blank");
-  const [mode, setMode] = useState("split");
+  const [mode, setMode] = useState("edit");
   const selected = notes.find((note) => note.id === selectedId) ?? null;
-  const folders = useMemo(() => [...new Set(notes.map((n) => n.folder).filter(Boolean))].sort(), [notes]);
+  const folders = useMemo(() => [...new Set(notes.map((n) => n.folder || "Catatan"))].sort(), [notes]);
   const tags = useMemo(() => [...new Set(notes.flatMap((n) => n.tags || []))].sort(), [notes]);
   const projects = useMemo(() => [...new Set(notes.map((n) => n.project).filter(Boolean))].sort(), [notes]);
-  const visible = useMemo(() => filterNotes(notes, { search, folder: folderFilter, tag: tagFilter, project: projectFilter }), [notes, search, folderFilter, tagFilter, projectFilter]);
+  const visible = useMemo(() => filterNotes(notes, { search, folder: "", tag: tagFilter, project: projectFilter }).filter(n => !folderFilter || (n.folder || "Catatan") === folderFilter), [notes, search, folderFilter, tagFilter, projectFilter]);
 
   function addNote() {
-    const note = createNote(template);
+    const note = {...createNote(template), folder: folderFilter || "Catatan"};
     setNotes((items) => [note, ...items]);
+    setFolderFilter(note.folder);
+    setSelectedId(note.id);
+  }
+  function createFolder() {
+    const name = window.prompt("Nama folder baru (maks. 60 karakter):")?.trim();
+    if (!name) return;
+    if (name.length > 60 || /[\\/]/.test(name)) { window.alert("Nama folder tidak valid. Maksimal 60 karakter tanpa slash."); return; }
+    if (folders.includes(name)) { setFolderFilter(name); setSelectedId(null); return; }
+    // No empty folder schema; create its first blank note in the existing Notes repository.
+    const note = {...createNote("blank"), folder:name};
+    setNotes(items => [note, ...items]);
+    setFolderFilter(name);
     setSelectedId(note.id);
   }
   function updateNote(patch) {
@@ -63,6 +76,11 @@ export default function NotesPage({ notes, setNotes }) {
           <button className="primary-button" onClick={addNote}><FilePlus2 size={16}/> New note</button>
         </div>
         <label className="kb-field"><span>Search notes</span><span className="kb-search"><Search size={16}/><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Title, content, tag..." /></span></label>
+        <div className="kb-folder-strip" role="group" aria-label="Pilih folder catatan">
+          <button type="button" className={!folderFilter ? "active" : ""} onClick={() => { setFolderFilter(""); setSelectedId(null); }}>Semua <span>{notes.length}</span></button>
+          {folders.map(f => <button type="button" key={f} className={folderFilter === f ? "active" : ""} onClick={() => { setFolderFilter(f); setSelectedId(null); }}><FolderOpen size={15}/>{f}<span>{notes.filter(n => (n.folder || "Catatan") === f).length}</span></button>)}
+          <button type="button" className="kb-new-folder" onClick={createFolder}><FolderPlus size={15}/> Folder baru</button>
+        </div>
         <div className="kb-filter-row">
           <label className="kb-field">Folder<select value={folderFilter} onChange={(e) => setFolderFilter(e.target.value)}><option value="">All folders</option>{folders.map((folder) => <option key={folder}>{folder}</option>)}</select></label>
           <label className="kb-field">Tag<select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}><option value="">All tags</option>{tags.map((tag) => <option key={tag}>{tag}</option>)}</select></label>
@@ -77,7 +95,7 @@ export default function NotesPage({ notes, setNotes }) {
         </div>
       </aside>
       <section className="panel kb-editor-panel">
-        {!selected ? <div className="kb-welcome"><FolderOpen size={38}/><h2>Select a note</h2><p>Choose a note from the left, or create one using a template.</p></div> : <>
+        {!selected ? <div className="kb-welcome"><FolderOpen size={38}/><h2>Select a note</h2><p>Buka folder di atas, pilih catatan, atau buat catatan baru.</p></div> : <>
           <div className="kb-editor-header">
             <span className="kb-saving">Auto-save enabled</span>
             <div className="kb-editor-actions">
@@ -86,13 +104,13 @@ export default function NotesPage({ notes, setNotes }) {
             </div>
           </div>
           <label className="kb-field">Note title<input aria-label="Note title" value={selected.title} onChange={(e) => updateNote({ title: e.target.value })} placeholder="Untitled note" /></label>
-          <div className="kb-metadata">
+          <details className="kb-note-details"><summary>Detail catatan · folder, project, tag</summary><div className="kb-metadata">
             <label className="kb-field">Folder<input value={selected.folder || ""} onChange={(e) => updateNote({ folder: e.target.value })} placeholder="e.g. Networking" list="kb-folder-options" /><datalist id="kb-folder-options">{folders.map((f) => <option key={f} value={f}/>)}</datalist></label>
             <label className="kb-field">Project<input value={selected.project || ""} onChange={(e) => updateNote({ project: e.target.value })} placeholder="e.g. CCFS" list="kb-project-options" /><datalist id="kb-project-options">{projects.map((p) => <option key={p} value={p}/>)}</datalist></label>
             <TagEditor key={selected.id} note={selected} onUpdate={updateNote} />
-          </div>
+          </div></details>
           <div className="kb-toolbar">
-            <div className="kb-tabs" aria-label="Editor mode">{["edit", "split", "preview"].map((v) => <button key={v} type="button" className={mode === v ? "active" : ""} onClick={() => setMode(v)}>{v === "edit" ? "Edit" : v === "split" ? "Split" : "Preview"}</button>)}</div>
+            <div className="kb-tabs" aria-label="Editor mode">{["edit", "preview"].map((v) => <button key={v} type="button" className={mode === v ? "active" : ""} onClick={() => setMode(v)}>{v === "edit" ? "Edit" : v === "split" ? "Split" : "Preview"}</button>)}</div>
             <button type="button" className="secondary-button" onClick={insertSnippet}><Code2 size={15}/> Code block</button>
             <label className="kb-link-picker"><Link2 size={15}/><select aria-label="Insert internal note link" value="" onChange={(e) => insertWikiLink(e.target.value)}><option value="">Link a note...</option>{notes.filter((n) => n.id !== selected.id && n.title.trim()).map((n) => <option key={n.id} value={n.id}>{n.title}</option>)}</select></label>
           </div>

@@ -53,8 +53,8 @@ export default function AiHealthMonitor() {
     return () => clearInterval(interval);
   }, [auto, run]);
 
-  return <section className="ccfs-ai-health" aria-label="AI Health Monitor">
-    <div className="ccfs-ai-health-title"><Activity size={16}/><strong>AI Health Monitor</strong><span>5.5.1</span></div>
+  return <details className="ccfs-ai-health" aria-label="AI Health Monitor">
+    <summary className="ccfs-ai-health-title"><Activity size={16}/><strong>AI Health Monitor</strong><span>5.5.1 · buka detail</span></summary>
     <p className="ccfs-ai-health-help">Memeriksa backend CCFS dan konfigurasi provider. Tidak menghubungi layanan model AI atau memakai token.</p>
     <div className="ccfs-ai-health-actions">
       <button type="button" className="secondary-button" disabled={pending} onClick={run}><RefreshCw size={14}/>{pending?'Memeriksa…':'Periksa sekarang'}</button>
@@ -71,5 +71,5 @@ export default function AiHealthMonitor() {
       </ul>}
     </>}
     <p className="ccfs-ai-health-disclaimer">Status “terkonfigurasi” bukan jaminan API key valid, model tersedia, atau permintaan chat berhasil. Untuk menguji respons model diperlukan permintaan terpisah.</p>
-  </section>;
+  </details>; // CCFS_UX_EXPERIENCE_610
 }

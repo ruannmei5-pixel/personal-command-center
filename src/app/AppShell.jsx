@@ -1,5 +1,6 @@
 import "../styles/grouped-navigation.css";
 import "../styles/maintenance-364.css";
+import "../styles/motion-experience.css"; // CCFS_UX_EXPERIENCE_610
 import ConfigurationLibraryPage from "../features/engineering/config-library/ConfigurationLibraryPage.jsx";
 import TopologyPage from "../features/engineering/topology/TopologyPage.jsx";
 import NetworkToolkitPage from "../features/engineering/NetworkToolkitPage.jsx";
@@ -36,6 +37,7 @@ const CalendarPage = lazy(() => import("../features/calendar/CalendarPage.jsx"))
 const DeveloperToolsPage = lazy(() => import("../features/engineering/devtools/DeveloperToolsPage.jsx"));
 const QuickToolsPage = lazy(() => import("../QuickTools.jsx"));
 const AutomationCenterPage = lazy(() => import("../features/automation/AutomationCenterPage.jsx")); // ccfs-lazy-automation-v6
+const AnalyticsPage = lazy(() => import("../features/analytics/AnalyticsPage.jsx"));
 const SettingsPage = lazy(() => import("../Settings.jsx"));
 const AIAssistantPage = lazy(() => import("../features/ai/AIAssistantUnifiedPage.jsx"));
 
@@ -137,6 +139,11 @@ export default function AppShell({ startup }) {
     document.documentElement.classList.toggle("reduce-motion", prefs.reduceMotion);
   }, [prefs.reduceMotion]);
 
+  useEffect(() => {
+    const mode = ["off", "normal", "smooth", "modern"].includes(prefs.motionPreset) ? prefs.motionPreset : "smooth";
+    document.documentElement.dataset.ccfsMotion = prefs.reduceMotion ? "off" : mode;
+  }, [prefs.motionPreset, prefs.reduceMotion]);
+
   // Keyboard shortcuts: Alt + 1..7
   useEffect(() => {
     if (!prefs.shortcuts) return undefined;
@@ -191,6 +198,8 @@ export default function AppShell({ startup }) {
         return <DashboardPage tasks={tasks} setTasks={setTasks} events={events} setActive={navigate} settings={prefs} widgets={data.widgets.items} setWidgets={data.widgets.setItems} />;
       case "Tasks":
         return <TasksPage tasks={tasks} setTasks={setTasks} defaultPriority={prefs.defaultPriority} />;
+      case "Analytics":
+        return <AnalyticsPage tasks={tasks} events={events} dataStatus={data.status} />;
       case "Notes":
         return <NotesPage notes={notes} setNotes={setNotes} />;
       case "Activity":
@@ -290,7 +299,7 @@ export default function AppShell({ startup }) {
           persistentStorage={persistentStorage}
         />
 
-        <ErrorBoundary resetKey={route.id}>{content}</ErrorBoundary>
+        <ErrorBoundary resetKey={route.id}><div className="ccfs-page-transition" key={route.id}>{content}</div></ErrorBoundary>
       </div>
     </div>
   );

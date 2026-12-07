@@ -379,6 +379,19 @@ function SettingsPage({
           />
         </Row>
 
+        {/* CCFS_UX_EXPERIENCE_610 — animation settings, always respect OS reduced-motion. */}
+        <Row title="Animation style" description="Pilih efek perpindahan halaman. Reduce motion tetap lebih diutamakan.">
+          <Segmented
+            value={prefs.motionPreset || "smooth"}
+            onChange={(value) => updateSetting("motionPreset", value)}
+            options={[
+              { value: "off", label: "Off" },
+              { value: "normal", label: "Normal" },
+              { value: "smooth", label: "Smooth" },
+              { value: "modern", label: "Modern" },
+            ]}
+          />
+        </Row>
         <Row title="Reduce motion" description="Matikan animasi dan transisi.">
           <Toggle
             checked={prefs.reduceMotion}

@@ -1,0 +1,13 @@
+/* Indeterminate UI feedback for real ICMP probes; never pretends progress/latency. */
+@keyframes ccfs-nm-sweep{from{transform:translateX(-110%)}to{transform:translateX(410%)}}
+@keyframes ccfs-nm-beat{50%{opacity:.42}}
+.nm-page .nm-test-indicator{border:1px solid var(--border);border-radius:11px;padding:12px 15px;margin:12px 0 16px;background:var(--accent-soft);color:var(--text);display:grid;gap:9px}
+.nm-page .nm-test-indicator strong{display:flex;align-items:center;gap:8px;font-size:12px}
+.nm-page .nm-test-indicator strong svg{color:var(--accent);animation:ccfs-nm-beat 1.2s ease-in-out infinite}
+.nm-page .nm-test-track{height:5px;border-radius:8px;background:var(--surface-soft);overflow:hidden}
+.nm-page .nm-test-track::after{content:"";display:block;width:25%;height:100%;border-radius:inherit;background:var(--accent);animation:ccfs-nm-sweep 1.7s ease-in-out infinite}
+.nm-page.nm-testing .nm-agent{border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.nm-page.nm-testing .nm-stats>.panel{transition:border-color .3s ease;border-color:color-mix(in srgb,var(--accent) 15%,var(--border))}
+@media(prefers-reduced-motion:reduce){.nm-page .nm-test-indicator strong svg,.nm-page .nm-test-track::after{animation:none}.nm-page .nm-test-track::after{width:100%;opacity:.4}}
+:root[data-ccfs-motion="off"] .nm-page .nm-test-indicator strong svg,
+:root[data-ccfs-motion="off"] .nm-page .nm-test-track::after{animation:none}

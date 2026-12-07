@@ -1,37 +1,64 @@
-# CCFS Phase 6 — Release Candidate Hardening Package
+# CCFS Phase 6.1 — Motion & UX Experience Upgrade
 
-## Important
+**Safe, incremental installer for Command Center For Yours Self (CCFS).** This is an upgrade **before** continuing Phase 6 release hardening. It does not migrate databases or modify user Tasks/Notes/AI data itself.
 
-This package **does not certify CCFS production-ready**. It adds a production-only installable PWA static shell, update UI, skeleton/skip-link accessibility additions, documentation, and security example cleanup. It does not change workspace data storage, perform migrations, patch auth, or claim complete offline writes.
+## Changed UX
+- Settings → General → Appearance → **Animation style**: Off / Normal / Smooth / Modern. Reduce motion and OS preference have priority.
+- Overview: refined transition, staggered cards, subtle effects in Modern mode, and Quick Access to Analytics.
+- Analytics: real, interactive Tasks/Calendar statistics, time/status filters, CSV export. No fake progress or historic data.
+- AI: compact floating Chat History; collapsible AI Health Monitor (same checks, toggles, permissions).
+- Network Monitor: indeterminate status animation only while the **real, approved** local agent is probing.
+- Notes: folder navigation moved above notes; new notes auto-assigned to selected folder or **Catatan**, with new-folder action. Existing unfiled notes shown under Catatan without migrating them; editing begins in Edit, metadata folded, Preview only by choice.
+- All routed pages: appearance transitions tied to the selected animation setting.
 
-## Windows installation
+## Install on Windows (PowerShell)
 
-Extract ZIP. In PowerShell opened at `ccfs-phase6-release-safe`:
+1. Extract the ZIP in Downloads to a new directory.
+2. Open PowerShell in the extracted directory containing `install.py`.
+3. Perform preflight (no file writes):
 
 ```powershell
 py .\install.py "D:\Projects\Command Center\command-center" --check
-py .\install.py "D:\Projects\Command Center\command-center"
-cd "D:\Projects\Command Center\command-center"
-node --test checks/release.pwa.spec.mjs
-npm run build
-npm run lint
-npm test
-cd backend
-npm test
-npm run test:ai
 ```
 
-**Build:** After `npm run build`, check `dist/sw.js`, manifest and icons. Use `npm run preview` to test installation and offline shell; `npm run dev` deliberately will not register the SW.
+Only proceed if it prints `CHECK OK - no files modified`. If it prints `INSTALL BLOCKED`, do not force-edit source files; the local code differs and must be reconciled first.
 
-**Lint:** Past report had errors + warnings. This installer does not silently disable lints. If lint fails, release stays blocked; fix active source and move previous backup copies out of the lint scan area. `gitignore` alone does NOT limit Oxlint's file traversal.
+4. Install:
 
-**Security:** One reviewed `.env.example` included password-like DB credentials; installer replaces `DATABASE_URL` with a placeholder. Rotate real credentials if reused. Do not commit secrets.
+```powershell
+py .\install.py "D:\Projects\Command Center\command-center"
+```
 
-**Docs:** See `docs/phase6/RELEASE_GUIDE.md`, `docs/phase6/ARCHITECTURE.md`, `docs/phase6/FEATURES.md`, `docs/phase6/BACKUP_RESTORE.md`, `docs/phase6/DEPLOYMENT.md`, `docs/phase6/RESPONSIVE_QA.md`, and `docs/phase6/RELEASE_REPORT.md` after installing. Test on a disposable user and DB.
+A copy of each edited source file is stored in `.ccfs-backups/ux-experience-<timestamp>/` under the project. New files are created only if they do not already exist; different preexisting files block installation.
 
-**Release gate:** `py .\scripts\release_gate.py . --check` or, after dependencies are installed, `py .\scripts\release_gate.py . --run --out "$env:USERPROFILE\Downloads\ccfs-release-report.json"`. This does not run database migrations; the automated report always stays HOLD until manual acceptance tests are documented.
+5. Test:
 
+```powershell
+cd "D:\Projects\Command Center\command-center"
+node --test checks/ux.analytics.spec.mjs
+npm run build
+npm run lint
+```
 
-## Phase 6 — Release hardening
+`npm run lint` may still report **older, pre-existing issues**. Prior Phase 5 lint output included problems outside these upgrades; those are not hidden or auto-disabled.
 
-This project includes a production-only PWA static shell. **Not full offline functionality.** See [Phase 6 release guide](docs/phase6/RELEASE_GUIDE.md), [architecture](docs/phase6/ARCHITECTURE.md), [backup/restore](docs/phase6/BACKUP_RESTORE.md), [deployment](docs/phase6/DEPLOYMENT.md), and [release report](docs/phase6/RELEASE_REPORT.md).
+6. Open `http://localhost:5173/#/settings?tab=general`, choose **Animation style** and navigate around CCFS. Refresh/restart Vite if the CSS is not seen.
+
+## Verification checklist
+- Settings preset persists after refresh; Reduce motion turns off decor; OS reduced-motion works.
+- Overview route cards animate softly and links work.
+- Analytics shows zero when there are zero tasks; add/complete tasks to verify real values and CSV.
+- AI History is compact even with zero chats; manual/optional AI Health checks still operate.
+- Notes folder navigation at top; new note in selected folder; metadata and preview do not occupy persistent side columns; existing content intact.
+- Network Monitor scan indicator is visible **only during real checks** and no fabricated status appears.
+- Test keyboard, screen sizes ~390px/768px/desktop, dark/light, external backend, storage error banners and sync.
+
+## Boundaries / known limitations
+- **Not** a database schema migration, and **not** a full automated E2E or visual regression run.
+- Notes' folder list is derived from notes. Creating a folder also creates its first blank note because empty-folder entities are not present in the current repository schema.
+- Analytics uses current collection state; it is **not** a historic server audit log or evidence of sync success.
+- It does not add background AI tasks, ping scans, or new API calls.
+- The full Windows production build, actual mobile UI, backup/restore, and sync conflict tests still require local verification.
+- The original Phase 6 release report remains on HOLD until lint, critical workflows and data recovery are verified.
+
+See `payload/docs/phase6/UX_EXPERIENCE_UPGRADE.md` for detailed feature and manual QA guidance.

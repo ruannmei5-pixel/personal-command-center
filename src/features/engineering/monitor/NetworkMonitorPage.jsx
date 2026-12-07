@@ -4,6 +4,7 @@ import { useDataLayer } from '../../../hooks/useDataLayer.js';
 import { useCollection } from '../../../hooks/useCollection.js';
 import { DEVICE_TYPES, addObservation, createMonitorDevice, deviceStatus, normalizeMonitorDevice, overviewStats } from './monitorModel.js';
 import './network-monitor.css';
+import './monitor-motion.css'; // CCFS_UX_EXPERIENCE_610
 
 const EMPTY = [];
 const AGENT_PATH = '/api/monitor';
@@ -107,11 +108,16 @@ export default function NetworkMonitorPage() {
   }
   if(repo.status==='loading')return <main className="page-content nm-page"><div className="panel nm-empty">Memuat inventaris jaringan…</div></main>;
   if(repo.status==='error')return <main className="page-content nm-page"><div className="panel nm-empty" role="alert"><AlertCircle/> Repository gagal dibaca: {repo.error?.message}<button className="secondary-button" onClick={repo.retry}>Retry</button></div></main>;
-  return <main className="page-content nm-page">
+  return <main className={`page-content nm-page ${checking !== null ? "nm-testing" : ""}`}>
     <header className="page-title nm-heading"><div><span className="eyebrow">ENGINEERING · PHASE 3.5</span><h1><Activity size={28}/> Network Monitor</h1><p>Device inventory, actual ICMP observations, latency, packet loss, and saved history. No fabricated live status.</p></div>
       <button className="primary-button" type="button" onClick={()=>startForm()}><Plus size={17}/> Add device</button>
     </header>
     <HealthBanner agent={agent} refresh={refreshAgent} loading={healthLoading}/>
+    {checking !== null && <div className="nm-test-indicator" role="status" aria-live="polite">
+      <strong><Activity size={16}/> Mengukur ICMP melalui agent lokal…</strong>
+      <div className="nm-test-track" aria-hidden="true"/>
+      <small>Animasi menandai proses berlangsung, bukan estimasi paket atau latency.</small>
+    </div>}
     <div className="nm-stats">
       <div className="panel"><span>Inventory</span><strong>{stats.total}</strong><small>Registered devices</small></div>
       <div className="panel"><span>Responding</span><strong>{stats.up}</strong><small>Recent real ICMP replies</small></div>

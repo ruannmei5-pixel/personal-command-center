@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS = {
   accent: "default",
   zoom: 100,
   reduceMotion: false,
+  motionPreset: "smooth", // CCFS_UX_EXPERIENCE_610
 
   // Workspace
   startPage: "Overview",

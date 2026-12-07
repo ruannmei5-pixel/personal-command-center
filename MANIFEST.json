@@ -1,0 +1,18 @@
+{
+  "package": "CCFS Phase 6.1 Motion & UX Experience Upgrade",
+  "installer_version": "1.0",
+  "generated_on": "2026-12-07",
+  "files": {
+    "README.md": "46d234c44ad37827ffef5a881e5c074a51d19191c83df451ffed0b5dcaf82f88",
+    "install.py": "01c8688e093d06f1aa7147d7defcee12a4155472b2bee8ebcb5bfdb77d06b4bb",
+    "payload/checks/ux.analytics.spec.mjs": "35c5d3c085f64a976a65d9744a36af76953d2736546f469cfae020421af39b15",
+    "payload/docs/phase6/UX_EXPERIENCE_UPGRADE.md": "4f14d7f39b4d1a2e75b470f705a4658da0f0dd60ba6eec05560c2745d90db8a9",
+    "payload/src/features/ai/ai-focus-overrides.css": "10524c0834700703b71cd78b88f1cd69cf7ad98c0e56bf81f5aa5ecaeab5c665",
+    "payload/src/features/analytics/AnalyticsPage.jsx": "54012fdc408220389e1b5a1a67d6ca7370e84316d6745376efcd4117c24e27d7",
+    "payload/src/features/analytics/analytics.css": "f2c6806f31f833df027b2a27d6119b90cffc617a23ba19cb58847ed10179eed2",
+    "payload/src/features/analytics/analyticsModel.mjs": "3643c76598024af4152f3fdbbf2c17200d67a14927db0c89d9d3c5569654fd31",
+    "payload/src/features/engineering/monitor/monitor-motion.css": "82203357b7cbfa854ff9ae797915613a2d9b5d3bca05478b6ca6120dfa5de5b8",
+    "payload/src/features/notes/knowledge-polish.css": "a7668da883b3ef440e3d6b992673749707b3b5029f3ed767fc9916048d26656e",
+    "payload/src/styles/motion-experience.css": "a72c5e1a38da0bb8723350337afcaa826169e32697f5ce10f6cf7818eb44c6dc"
+  }
+}

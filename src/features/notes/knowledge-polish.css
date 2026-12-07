@@ -1,0 +1,34 @@
+/* Phase 6 UX: folder-first, editor-first Knowledge Base. Original editor features retained. */
+.kb-page .kb-layout{display:flex;flex-direction:column;gap:14px}
+.kb-page .kb-sidebar,.kb-page .kb-editor-panel{width:100%;position:static;min-width:0}
+.kb-page .kb-sidebar{display:grid;grid-template-columns:1fr;gap:12px;padding:17px 19px}
+.kb-page .kb-sidebar-top{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0}
+.kb-page .kb-sidebar-top>select{flex:1 1 200px;max-width:360px}
+.kb-page .kb-sidebar-top .primary-button{flex:0 0 auto}
+.kb-page .kb-folder-strip{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0}
+.kb-page .kb-folder-strip button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--border);background:var(--surface-soft);color:var(--text);font-size:12px;font-weight:650;padding:9px 12px;min-height:38px;border-radius:10px;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.kb-page .kb-folder-strip button.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.kb-page .kb-folder-strip button span{font-size:10px;color:var(--muted)}
+.kb-page .kb-folder-strip button:hover{border-color:var(--accent)}
+.kb-page .kb-folder-strip .kb-new-folder{border-style:dashed}
+.kb-page .kb-note-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px;max-height:255px;overflow-y:auto;margin:0;padding:2px}
+.kb-page .kb-note-item{display:grid;gap:7px;align-content:center;padding:14px 15px;border:1px solid var(--border);border-radius:11px;background:var(--surface-soft);min-height:78px;text-align:left;transition:border-color .2s,transform .2s}
+.kb-page .kb-note-item:hover{border-color:var(--accent)}
+.kb-page .kb-note-item .kb-note-description:last-child{display:none}
+.kb-page .kb-note-item .kb-note-title{font-size:12px}
+.kb-page .kb-note-item .kb-note-description{font-size:11px}
+.kb-page .kb-search{max-width:600px}
+.kb-page .kb-filter-row,.kb-page .kb-sidebar>.kb-field:last-of-type{display:none}
+.kb-page .kb-welcome{min-height:210px}
+.kb-page .kb-editor-panel{padding:22px}
+.kb-page .kb-note-details{border:1px solid var(--border);border-radius:9px;margin:13px 0;overflow:hidden}
+.kb-page .kb-note-details>summary{cursor:pointer;padding:12px 14px;font-size:12px;font-weight:650;list-style:revert;color:var(--muted)}
+.kb-page .kb-note-details[open]>summary{border-bottom:1px solid var(--border);background:var(--surface-soft)}
+.kb-page .kb-note-details .kb-metadata{padding:14px;margin:0}
+.kb-page .kb-workspace{grid-template-columns:1fr}
+.kb-page .kb-page-note-help{font-size:11px;color:var(--muted);margin:0}
+.kb-page .kb-preview-panel{min-height:230px}
+.kb-page .kb-editor-panel textarea{min-height:320px}
+@media(max-width:650px){.kb-page .kb-sidebar{padding:13px}.kb-page .kb-note-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:240px}.kb-page .kb-note-item{min-width:0}.kb-page .kb-editor-panel{padding:14px}.kb-page .kb-metadata{grid-template-columns:1fr}.kb-page .kb-sidebar-top>select{width:100%;max-width:none}}
+@media(max-width:410px){.kb-page .kb-note-list{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.kb-page .kb-folder-strip button,.kb-page .kb-note-item{transition:none}}

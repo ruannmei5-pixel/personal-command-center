@@ -22,6 +22,7 @@ import './ai-knowledge-unified.css';
 import './ai-assistant.css';
 import './ai-renderer.css';
 import './ai-history.css';
+import './ai-focus-overrides.css'; // CCFS_UX_EXPERIENCE_610
 
 const BASE = '/api/sync/ai';
 const intro = 'Halo! Saya CCFS AI Assistant. Riwayat percakapan disimpan di akunmu. Saya belum membaca Tasks, Notes atau konfigurasi CCFS secara otomatis.';
@@ -339,10 +340,10 @@ export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady
     </div>
     <div className={`ccfs-ai-history-layout ccfs-ai-focus-grid ${showHistory ? 'show-history' : ''} ${showProvider ? 'show-provider' : ''}`}>
       {showHistory && <aside className="panel ccfs-ai-sessions" aria-label="Saved conversations">
-        <div className="ccfs-ai-session-top"><strong><History size={17}/> Chat history</strong><button type="button" className="secondary-button" disabled={busy} onClick={newChat}><Plus size={15}/> New</button></div>
+        <div className="ccfs-ai-session-top"><strong><History size={17}/> Chat history</strong><button type="button" className="ccfs-ai-history-close" aria-label="Tutup Chat History" onClick={() => setShowHistory(false)}>×</button><button type="button" className="secondary-button" disabled={busy} onClick={newChat}><Plus size={15}/> New</button></div>
         {loading ? <p className="ccfs-ai-session-empty">Memuat riwayat…</p> : sessions.length === 0 ? <p className="ccfs-ai-session-empty">Belum ada percakapan tersimpan.</p> : <div className="ccfs-ai-session-list">
           {sessions.map(s => <div className={`ccfs-ai-session ${activeId === s.id ? 'is-active' : ''}`} key={s.id}>
-            <button type="button" className="ccfs-ai-session-open" disabled={busy} onClick={() => openSession(s.id)} title={s.title}><strong>{s.title}</strong><small>{new Date(s.updated_at).toLocaleString('id-ID')}</small></button>
+            <button type="button" className="ccfs-ai-session-open" disabled={busy} onClick={() => { openSession(s.id); setShowHistory(false); }} title={s.title}><strong>{s.title}</strong><small>{new Date(s.updated_at).toLocaleString('id-ID')}</small></button>
             <button type="button" className="ccfs-ai-session-action" aria-label={`Rename ${s.title}`} title="Rename" disabled={busy} onClick={() => renameSession(s)}><Pencil size={13}/></button>
             <button type="button" className="ccfs-ai-session-action" aria-label={`Delete ${s.title}`} title="Delete" disabled={busy} onClick={() => deleteSession(s)}><Trash2 size={13}/></button>
           </div>)}
