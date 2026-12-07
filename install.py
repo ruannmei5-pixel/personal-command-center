@@ -1,145 +1,96 @@
 #!/usr/bin/env python3
-"""CCFS 6.5 additive-only fail-closed installer. No database or app source writes."""
-import argparse, datetime as dt, hashlib, json, os, shutil, sys
+"""CCFS Phase 7.2 incremental installer. --check before apply; --rollback BACKUP_DIR."""
+import argparse, datetime, hashlib, json, os, shutil, sys, tempfile
 from pathlib import Path
-
 HERE=Path(__file__).resolve().parent
 PAYLOAD=HERE/'payload'
-MANIFEST=json.loads((HERE/'manifest.json').read_text(encoding='utf-8'))
-class Blocked(Exception): pass
-
-def digest(raw):return hashlib.sha256(raw).hexdigest()
-def repository_ok(root):
-    required=MANIFEST['required']
-    for p, token in required.items():
-        f=root/p
-        if not f.is_file():raise Blocked(f'Missing required file: {p}')
-        try:s=f.read_text(encoding='utf-8-sig')
-        except UnicodeError:raise Blocked(f'Invalid text encoding: {p}')
-        if token not in s:raise Blocked(f'Unexpected source signature: {p}')
+TARGET='src/features/automation/AutomationCenterPage.jsx'
+MARK='CCFS_PHASE_7_2_WORKFLOW_QUEUE'
+ADDS=['src/features/automation/workflowQueue.mjs','src/features/automation/WorkflowQueuePanel.jsx','src/features/automation/workflow-queue.css','checks/phase7_2/workflowQueue.spec.mjs','docs/phase7/PHASE_7_2.md']
+IMPORT="import WorkflowQueuePanel from './WorkflowQueuePanel.jsx'; // "+MARK
+ANCHOR_IMPORT="import AutomationMonitorPanel from './AutomationMonitorPanel.jsx'; // CCFS_PHASE_5_6_5_MONITOR_RECOVERY"
+ANCHOR_RENDER="    <AutomationAuditPanel tasks={tasks} dataStatus={dataStatus} />"
+INSERT_RENDER="    <WorkflowQueuePanel tasks={tasks} setTasks={setTasks} dataStatus={dataStatus} />\n"
+class Blocked(Exception):pass
+def digest(v):return hashlib.sha256(v).hexdigest()
+def atomic(path,content):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    fd,tmp=tempfile.mkstemp(prefix='.ccfs-',dir=path.parent)
     try:
-        pkg=json.loads((root/'package.json').read_text(encoding='utf-8'))
-        backend=json.loads((root/'backend/package.json').read_text(encoding='utf-8'))
-    except (ValueError, OSError) as e:raise Blocked(f'Cannot read package metadata: {e}')
-    if pkg.get('name')!='command-center' or backend.get('name')!='ccfs-sync-backend':
-        raise Blocked('Repository package names do not match CCFS')
-    if not (root/'src/styles/phase6-4-responsive.css').exists():
-        raise Blocked('Phase 6.4 core stylesheet missing; install Phase 6.4 first')
-
-def app_patch(root):
-    """Wire the already-existing Phase 6.4 stylesheet after other global CSS imports."""
-    path=root/'src/main.jsx'
-    raw=path.read_bytes()
-    try:s=raw.decode('utf-8-sig')
-    except UnicodeError:raise Blocked('main.jsx is not UTF-8')
-    if 'phase6-4-responsive.css' in s:return None
-    anchor='import "./pwa/pwa.css";'
-    if s.count(anchor)!=1:raise Blocked('Unexpected main.jsx CSS anchor; manual review needed')
-    nl='\r\n' if b'\r\n' in raw else '\n'
-    new=s.replace(anchor,anchor+'\nimport "./styles/phase6-4-responsive.css"; // CCFS_PHASE_6_5_WIRE_RESPONSIVE',1)
-    if nl=='\r\n':new=new.replace('\n','\r\n')
-    return raw,new.encode('utf-8-sig' if raw.startswith(b'\xef\xbb\xbf') else 'utf-8')
-
-def files():
-    items=[]
-    for rel,sha in MANIFEST['payload_sha256'].items():
-        f=PAYLOAD/rel
-        if not f.is_file() or digest(f.read_bytes())!=sha:raise Blocked(f'Package checksum mismatch: {rel}')
-        items.append(rel)
-    return items
-
-def install(root, check=False):
-    if not root.is_dir():raise Blocked(f'Project directory not found: {root}')
-    if root==HERE or HERE in root.parents:raise Blocked('Choose actual CCFS project, not installer directory')
-    repository_ok(root)
-    paths=files()
-    patch=app_patch(root)
-    create=[];same=[];conflict=[]
-    for rel in paths:
-        dest=root/rel
-        if dest.is_symlink():raise Blocked(f'Symlink destination refused: {rel}')
+        with os.fdopen(fd,'wb') as f:f.write(content);f.flush();os.fsync(f.fileno())
+        os.replace(tmp,path)
+    finally:
+        if os.path.exists(tmp):os.unlink(tmp)
+def prepare(root):
+    if root == HERE or HERE in root.parents or root in HERE.parents:raise Blocked('Installer and project must be in separate folders')
+    if not (root/'package.json').is_file() or not (root/'backend/package.json').is_file():raise Blocked('Not a CCFS frontend/backend project')
+    try:pkg=json.loads((root/'package.json').read_text(encoding='utf-8'))
+    except Exception as e:raise Blocked('Invalid package.json: '+str(e))
+    if pkg.get('name')!='command-center':raise Blocked('Unexpected package name')
+    p=root/TARGET
+    if not p.is_file():raise Blocked('Missing '+TARGET)
+    orig=p.read_bytes();s=orig.decode('utf-8-sig');nl='\r\n' if b'\r\n' in orig else '\n';s=s.replace('\r\n','\n')
+    if MARK in s:
+        if s.count(MARK)!=1 or INSERT_RENDER.strip() not in s:raise Blocked('Partial 7.2 installation')
+        edited=orig
+    else:
+        if s.count(ANCHOR_IMPORT)!=1 or s.count(ANCHOR_RENDER)!=1:raise Blocked('Source anchors differ; inspect upstream changes manually')
+        s=s.replace(ANCHOR_IMPORT,ANCHOR_IMPORT+'\n'+IMPORT,1).replace(ANCHOR_RENDER,INSERT_RENDER+ANCHOR_RENDER,1)
+        if nl=='\r\n':s=s.replace('\n','\r\n')
+        edited=s.encode('utf-8-sig' if orig.startswith(b'\xef\xbb\xbf') else 'utf-8')
+    changes={TARGET:edited} if edited!=orig else {}
+    for rel in ADDS:
+        psource=PAYLOAD/rel;dest=root/rel
+        if not psource.is_file():raise Blocked('Missing package payload '+rel)
+        content=psource.read_bytes()
         if dest.exists():
-            if not dest.is_file() or dest.read_bytes()!=(PAYLOAD/rel).read_bytes():conflict.append(rel)
-            else:same.append(rel)
-        else:create.append(rel)
-    if conflict:raise Blocked('Existing files differ (no overwrite): '+', '.join(conflict))
-    print(f'CCFS Phase 6.5 — {len(create)} new files, {len(same)} matching; main.jsx responsive CSS patch: {bool(patch)}; no database changes')
-    print('Phase 6.4.1 presence: NOT ASSUMED. Verify locally with browser QA.')
+            if not dest.is_file() or dest.read_bytes()!=content:raise Blocked('Existing file differs: '+rel)
+        else:changes[rel]=content
+    return changes
+def install(root,check):
+    changes=prepare(root)
+    print('Files to change:', ', '.join(changes) if changes else 'none (already installed)')
     if check:print('CHECK OK — no changes made');return
-    if not create and not patch:print('INSTALL OK — already installed');return
-    backup=root/'.ccfs-backups'/('phase6-5-'+dt.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+    if not changes:print('INSTALL OK — already installed');return
+    backup=root/'.ccfs-backups'/('phase7-2-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
     backup.mkdir(parents=True,exist_ok=False)
-    created=[]
-    original_main=patch[0] if patch else None
+    records=[];written=[]
     try:
-        if patch:
-            backup_main=backup/'original-src-main.jsx'
-            backup_main.write_bytes(patch[0])
-            target=root/'src/main.jsx'
-            staged=target.parent/(f'.main.jsx.ccfs-stage-{os.getpid()}')
-            try:
-                with staged.open('xb') as f:
-                    f.write(patch[1]);f.flush();os.fsync(f.fileno())
-                os.replace(staged,target)
-            finally:staged.unlink(missing_ok=True)
-        for rel in create:
-            dest=root/rel
-            dest.parent.mkdir(parents=True,exist_ok=True)
-            tmp=dest.parent/(f'.{dest.name}.ccfs-stage-{os.getpid()}')
-            if tmp.exists():raise Blocked(f'Temporary path exists: {tmp}')
-            try:
-                with tmp.open('xb') as f:
-                    f.write((PAYLOAD/rel).read_bytes());f.flush();os.fsync(f.fileno())
-                os.replace(tmp,dest)
-            finally:tmp.unlink(missing_ok=True)
-            created.append(rel)
-        record={'phase':'6.5','created':created,'sha256':{rel:digest((root/rel).read_bytes()) for rel in created},'patched_main_sha256':digest((root/'src/main.jsx').read_bytes()) if patch else None,'original_main_sha256':digest(original_main) if patch else None}
-        (backup/'install-record.json').write_text(json.dumps(record,indent=2),encoding='utf-8')
+        for rel,data in changes.items():
+            target=root/rel;existed=target.exists();old=target.read_bytes() if existed else None
+            if existed:
+                b=backup/rel;b.parent.mkdir(parents=True,exist_ok=True);b.write_bytes(old)
+            records.append({'path':rel,'existed':existed,'before':digest(old) if existed else None,'after':digest(data)})
+        (backup/'manifest.json').write_text(json.dumps({'phase':'7.2','records':records},indent=2),encoding='utf-8')
+        for rel,data in changes.items():atomic(root/rel,data);written.append(rel)
     except Exception:
-        for rel in reversed(created):(root/rel).unlink(missing_ok=True)
-        if original_main is not None:(root/'src/main.jsx').write_bytes(original_main)
+        for record in reversed(records):
+            if record['path'] not in written:continue
+            target=root/record['path']
+            if record['existed']:atomic(target,(backup/record['path']).read_bytes())
+            else:target.unlink(missing_ok=True)
         raise
-    print('INSTALL OK')
-    print('Install record / rollback directory:',backup)
-    print('Run: py checks/phase6_5/audit.py --project .')
-    print('Run: node --test checks/phase6_5/regression.spec.mjs')
-
-def rollback(root, record_path):
-    record_path=record_path.resolve()
-    expected=root/'.ccfs-backups'
-    if expected not in record_path.parents or record_path.name!='install-record.json':
-        raise Blocked('Rollback record must belong to .ccfs-backups in target project')
-    record=json.loads(record_path.read_text(encoding='utf-8'))
-    if record.get('phase')!='6.5':raise Blocked('Not a phase 6.5 record')
-    paths=record.get('created',[])
-    if not isinstance(paths,list):raise Blocked('Invalid rollback manifest')
-    for rel in paths:
-        if rel not in MANIFEST['payload_sha256']:raise Blocked('Unknown path in rollback record')
-        p=root/rel
-        if not p.is_file() or digest(p.read_bytes())!=record['sha256'][rel]:
-            raise Blocked(f'Rollback refused, file modified or missing: {rel}')
-    if record.get('patched_main_sha256'):
-        target=root/'src/main.jsx'
-        original=record_path.parent/'original-src-main.jsx'
-        if not original.is_file() or digest(original.read_bytes())!=record.get('original_main_sha256') or not target.is_file() or digest(target.read_bytes())!=record['patched_main_sha256']:
-            raise Blocked('main.jsx changed after install: cannot rollback safely')
-    for rel in reversed(paths):(root/rel).unlink()
-    if record.get('patched_main_sha256'):(root/'src/main.jsx').write_bytes((record_path.parent/'original-src-main.jsx').read_bytes())
-    print('ROLLBACK OK — restored original main.jsx and removed unchanged files created by installer')
-
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('project',help='Path to existing CCFS root')
-    group=parser.add_mutually_exclusive_group()
-    group.add_argument('--check',action='store_true',help='Dry-run compatibility and payload checks')
-    group.add_argument('--rollback',metavar='INSTALL_RECORD',help='Path to generated install-record.json')
-    args=parser.parse_args()
-    root=Path(args.project).expanduser().resolve()
+    print('INSTALL OK\nBackup:',backup)
+def rollback(root,folder):
+    backup=Path(folder).resolve()
+    if backup.parent != (root/'.ccfs-backups').resolve():raise Blocked('Backup must be an immediate child of project .ccfs-backups')
+    data=json.loads((backup/'manifest.json').read_text(encoding='utf-8'))
+    if data.get('phase')!='7.2':raise Blocked('Not a Phase 7.2 backup')
+    records=data['records']
+    for rec in records:
+        rel=rec['path'];target=root/rel
+        if rel not in [TARGET,*ADDS] or not target.is_file() or digest(target.read_bytes())!=rec['after']:raise Blocked('Rollback blocked: file changed after installation: '+rel)
+        if rec['existed'] and digest((backup/rel).read_bytes())!=rec['before']:raise Blocked('Backup checksum mismatch: '+rel)
+    for rec in reversed(records):
+        dest=root/rec['path']
+        if rec['existed']:atomic(dest,(backup/rec['path']).read_bytes())
+        else:dest.unlink()
+    print('ROLLBACK OK')
+if __name__=='__main__':
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('project');ap.add_argument('--check',action='store_true');ap.add_argument('--rollback',metavar='BACKUP_DIR')
+    args=ap.parse_args();root=Path(args.project).resolve()
     try:
-        if args.rollback:rollback(root,Path(args.rollback))
+        if args.rollback:rollback(root,args.rollback)
         else:install(root,args.check)
-    except (Blocked, OSError, ValueError, KeyError) as e:
-        print('INSTALL BLOCKED:',e,file=sys.stderr)
-        return 2
-    return 0
-if __name__=='__main__':sys.exit(main())
+    except (Blocked,OSError,ValueError,UnicodeError) as e:print('INSTALL BLOCKED:',e);sys.exit(2)
