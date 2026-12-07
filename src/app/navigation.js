@@ -1,3 +1,4 @@
+import { ShieldCheck } from "lucide-react";
 import {
   LayoutDashboard, ListTodo, BookOpenText, CalendarDays, ChartNoAxesCombined,
   Network, Workflow, FileCode2, Braces, Activity, Bot, Zap, Command,
@@ -16,6 +17,7 @@ const ICONS = {
   "Configuration Library": FileCode2,
   "Developer Tools": Braces,
   "Network Monitor": Activity,
+  "Security Posture": ShieldCheck,
   "AI Assistant": Bot,
   "Automation Center": Zap,
   "Command Palette": Command,

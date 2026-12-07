@@ -18,6 +18,7 @@ export const ROUTES = [
   { id: "Configuration Library", path: "/configuration-library", group: "engineering", needsData: false, label: "Configuration Library" },
   { id: "Developer Tools", path: "/developer-tools", group: "engineering", needsData: false, label: "Developer Tools" },
   { id: "Network Monitor", path: "/network-monitor", group: "engineering", needsData: false, label: "Network Monitor" },
+  { id: "Security Posture", path: "/security-posture", group: "engineering", needsData: true, label: "Security Posture" },
   { id: "AI Assistant", path: "/ai-assistant", group: "intelligence", needsData: false, label: "AI Assistant", badge: "AI" },
   { id: "Automation Center", path: "/automation-center", group: "intelligence", needsData: false, label: "Automation Center" },
   { id: "Command Palette", path: "/command-palette", group: "intelligence", needsData: false, label: "Command Palette" },

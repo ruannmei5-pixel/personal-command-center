@@ -1,3 +1,4 @@
+import SecurityPosturePage from "../features/engineering/security/SecurityPosturePage.jsx";
 import "../styles/grouped-navigation.css";
 import "../styles/maintenance-364.css";
 import "../styles/motion-experience.css"; // CCFS_UX_EXPERIENCE_610
@@ -225,6 +226,8 @@ export default function AppShell({ startup }) {
         return <ConfigurationLibraryPage />;
       case "Developer Tools":
         return <DeveloperToolsPage />;
+      case "Security Posture":
+        return <SecurityPosturePage />;
       case "Network Monitor":
         return <NetworkMonitorPage />;
       case "Quick Tools":
