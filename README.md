@@ -1,44 +1,51 @@
-# CCFS — Phase 5.5.5 Workflow Automation (Manual Approval)
+# CCFS Phase 5.6.2 — Workflow Templates & Rule Builder
 
-## What it does
+## Scope
+Adds a **Workflow Templates & Rule Builder** panel below Phase 5.6.1 Automation Overview.
 
-A conservative, deterministic rule-engine **inside Tasks & Projects**, immediately under Smart Notifications.
+- Three built-in templates: urgent deadlines → High; overdue → High; Low with nearby deadlines → Medium.
+- Save up to 15 custom configurations in this browser's localStorage.
+- Conditions: source priority, deadline window (0/1/3/7/14 days), include overdue, optional exact project name.
+- Outcome: priority → Medium or High **only**. No completion, deletion, or creation.
+- Preview (max 30 proposals); checkbox selection; review; explicit browser confirm.
+- Revalidate every selected task against the latest Tasks collection and reject the entire batch on conflict.
+- Record each approved priority change in Task History through the existing `setTasks` collection setter.
+- No background scheduling, no AI calls, no new backend endpoint, no PostgreSQL migrations.
 
-- Proposes raising the priority of unfinished Low/Medium tasks with overdue or upcoming deadlines to High.
-- No selections by default. Select tasks, review changes, then confirm in a second dialog.
-- Rejects a batch if task fields have changed since preview (including concurrent updates).
-- Records an audit history event for each changed task through the existing task repository.
-- Never automatically marks tasks done, deletes tasks, creates tasks, uses AI providers, or runs in the background.
-- No database migration or new server endpoint.
+**Important:** Saving rules does NOT activate background automation or modify Tasks. Rules are browser-local and not automatically synced to other devices. Before applying approved changes, back up CCFS data as well as the installer-managed code backup.
 
-**Important:** This is a rule-based first step in Phase 5.5.5, not autonomous AI action execution. It does not call an LLM or schedule jobs. The familiar AI Assistant remains unchanged.
-
-## Install on Windows
-
-Extract the ZIP completely. In PowerShell enter the extracted directory `ccfs-phase5-5-5-safe`:
+## Install from extracted ZIP (Windows)
 
 ```powershell
 py .\install.py "D:\Projects\Command Center\command-center" --check
 ```
 
-Proceed **only if** the response is `CHECK OK - no files modified`.
+Only if `CHECK OK - no files modified`:
 
 ```powershell
 py .\install.py "D:\Projects\Command Center\command-center"
+```
+
+The installer adds 4 files and changes ONLY:
+- `src/app/AppShell.jsx`
+- `src/features/automation/AutomationCenterPage.jsx`
+
+The original source files are backed up under `.ccfs-backups/phase-5-6-2-<timestamp>/`.
+If you see `INSTALL BLOCKED`, do not bypass it. It means your local Phase 5.6.1 integration diverges from the verified baseline. Contact the developer with the exact error. It never overwrites unknown destination files.
+
+## Verify
+
+```powershell
 cd "D:\Projects\Command Center\command-center"
-node --test checks/ai.workflow-automation.spec.mjs
+node --test checks/automation.rule-builder.spec.mjs
 npm run build
 npm run lint
 ```
 
-Go to **Tasks & Projects → Workflow Automation · Manual Approval**.
+Open `http://localhost:5173/#/automation-center` and scroll below **Snapshot Tugas**. Use a sample task with a deadline in the configured window to verify proposals. Changes only occur after two confirmations. Verify the Task History and storage/sync status afterwards.
 
-## Safety and limitations
+## Constraints
 
-- Installer changes only `src/features/tasks/TasksPage.jsx` (inserts import + mount); adds three feature files and a test. It does not overwrite other code.
-- Installer preflight refuses unknown prior setup and file collisions; never bypass `INSTALL BLOCKED`.
-- Backup of TasksPage.jsx is created under `.ccfs-backups/phase5-5-5-*` before editing.
-- Installer makes backups of code, NOT user data. Make a separate data backup from CCFS before trying actions.
-- App repository saves asynchronously; verify task priority and that there is no storage failure banner afterward.
-- Batch conflict prevention uses a functional state update and source fingerprints. It is not a cross-device transactional lock, and cannot guarantee protection against truly simultaneous backend edits from another device.
-- At most 30 suggestions; no opt-in selections persist between panel sessions.
+- Only tests of the module and a simulated Phase 5.6.1 integration were performed for this bundle; a full build of your local CCFS cannot be claimed until you run it on Windows.
+- Unlike account-synced Tasks, custom rule configurations are stored only on this browser. Clearing site data may remove them.
+- The workflow engine is deterministic; despite appearing under Automation Center, it is not yet a background agent or an autonomous AI action tool.

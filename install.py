@@ -1,102 +1,106 @@
 #!/usr/bin/env python3
-"""Fail-closed Phase 5.5.5 installer. Only Task Manager integration; no data writes."""
-from __future__ import annotations
+"""CCFS Phase 5.6.2 — fail-closed, atomic installer with backup."""
 import argparse
 from datetime import datetime
 from pathlib import Path
+import os
 import shutil
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parent
-SOURCE = ROOT / 'payload'
-TARGET = Path('src/features/tasks/TasksPage.jsx')
-NEW_FILES = [
-    Path('src/features/tasks/workflowRules.mjs'),
-    Path('src/features/tasks/WorkflowAutomation.jsx'),
-    Path('src/features/tasks/workflow-automation.css'),
-    Path('checks/ai.workflow-automation.spec.mjs'),
-]
-IMPORT = "import WorkflowAutomation from './WorkflowAutomation.jsx';"
-RENDER = '    <WorkflowAutomation tasks={tasks} setTasks={setTasks} />'
-EXISTING = "    <SmartNotifications tasks={tasks} />"
+FILES = ROOT/'files'
+APP = Path('src/app/AppShell.jsx')
+PAGE = Path('src/features/automation/AutomationCenterPage.jsx')
+NEW = [Path('src/features/automation/RuleBuilderPanel.jsx'), Path('src/features/automation/ruleBuilder.mjs'), Path('src/features/automation/rule-builder.css'), Path('checks/automation.rule-builder.spec.mjs')]
+MARK = 'CCFS_PHASE_5_6_2_RULE_BUILDER'
+ORIGINAL_CALL = '<AutomationCenterPage tasks={tasks} dataStatus={data.status} />'
+NEW_CALL = '<AutomationCenterPage tasks={tasks} setTasks={setTasks} dataStatus={data.status} />'
+PAGE_FUNCTION = "export default function AutomationCenterPage({ tasks = [], dataStatus = 'loading' })"
+NEW_FUNCTION = "export default function AutomationCenterPage({ tasks = [], setTasks, dataStatus = 'loading' })"
+IMPORT = "import './automation-center.css';"
+NEW_IMPORT = "import RuleBuilderPanel from './RuleBuilderPanel.jsx'; // "+MARK
+PANEL = '    <RuleBuilderPanel tasks={tasks} setTasks={setTasks} dataStatus={dataStatus} />'
 
-class Blocked(Exception): pass
+class Block(Exception): pass
 
-def find_unique(text, token, name):
-    n = text.count(token)
-    if n != 1: raise Blocked(f'{name}: expected one anchor, found {n}.')
+def single(text, anchor, name):
+    n=text.count(anchor)
+    if n!=1: raise Block(f'{name}: expected 1 matching anchor; found {n}. Refusing to alter local changes.')
 
-def plan(project):
-    target = project / TARGET
-    if not target.is_file(): raise Blocked(f'No Task Manager: {target}')
-    original = target.read_bytes()
-    try: text = original.decode('utf-8-sig')
-    except UnicodeError as e: raise Blocked('TasksPage.jsx is not UTF-8.') from e
-    if 'export default function TasksPage({ tasks, setTasks' not in text:
-        raise Blocked('TasksPage signature differs; not safe to mount workflow.')
-    if 'import SmartNotifications' not in text: raise Blocked('Phase 5.5.4 notification import missing.')
-    find_unique(text, EXISTING, 'Smart Notifications mount')
-    if IMPORT in text or RENDER in text:
-        if text.count(IMPORT)==1 and text.count(RENDER)==1 and all((project / x).is_file() and (project / x).read_bytes()==(SOURCE / x).read_bytes() for x in NEW_FILES):
-            return None, 'ALREADY INSTALLED - no files modified'
-        raise Blocked('Partial installation or local edits detected. No overwrite.')
-    for x in NEW_FILES:
-        if not (SOURCE / x).is_file(): raise Blocked(f'Package payload missing: {x}')
-        if (project / x).exists(): raise Blocked(f'File already exists: {x}')
-    # One known import, preserve other imports and all local user modifications.
-    token = "import SmartNotifications from './SmartNotifications.jsx';"
-    find_unique(text, token, 'Smart Notifications import')
-    text = text.replace(token,token+'\n'+IMPORT,1)
-    text = text.replace(EXISTING,EXISTING+'\n'+RENDER,1)
-    # Match existing Windows newline and BOM exactly.
-    if b'\r\n' in original and original.count(b'\n') == original.count(b'\r\n'):
-        text = text.replace('\r\n','\n').replace('\n','\r\n')
-    else: text = text.replace('\r\n','\n')
-    encoded = (b'\xef\xbb\xbf' if original.startswith(b'\xef\xbb\xbf') else b'') + text.encode('utf-8')
-    return {TARGET:encoded, **{x:(SOURCE / x).read_bytes() for x in NEW_FILES}}, 'CHECK OK - no files modified'
+def read(root,rel):
+    p=root/rel
+    if not p.is_file() or p.is_symlink(): raise Block(f'Required file missing or symlink: {rel}')
+    raw=p.read_bytes()
+    try: return raw.decode('utf-8').replace('\r\n','\n'), ('\r\n' if b'\r\n' in raw else '\n')
+    except UnicodeDecodeError: raise Block(f'Not UTF-8: {rel}')
+
+def plan(root):
+    if not root.is_dir() or not (root/'package.json').is_file(): raise Block('CCFS project root not found.')
+    app,an=read(root,APP)
+    page,pn=read(root,PAGE)
+    if MARK in page or NEW_IMPORT in page or NEW_CALL in app or 'RuleBuilderPanel' in page:
+        if page.count(MARK)!=1 or page.count(NEW_IMPORT)!=1 or page.count(PANEL)!=1 or app.count(NEW_CALL)!=1 or NEW_FUNCTION not in page or ORIGINAL_CALL in app:
+            raise Block('Phase 5.6.2 found partially installed or edited; refusing.')
+        for f in NEW:
+            if not (root/f).is_file(): raise Block(f'Phase 5.6.2 component missing: {f}')
+        return {},True
+    for rel in [Path('src/features/tasks/workflowRules.mjs'),Path('src/features/tasks/smartNotificationRules.mjs')]: read(root,rel)
+    single(app,ORIGINAL_CALL,'Automation Center route')
+    single(page,PAGE_FUNCTION,'Automation Center function')
+    single(page,IMPORT,'Automation Center CSS import')
+    single(page,'  </main>;','Automation Center closing')
+    if '<SmartNotifications' not in (root/'src/features/tasks/TasksPage.jsx').read_text(encoding='utf-8') or '<WorkflowAutomation' not in (root/'src/features/tasks/TasksPage.jsx').read_text(encoding='utf-8'):
+        raise Block('Phase 5.5.4/5.5.5 UI integration is missing.')
+    if 'const setTasks = data.tasks.setItems;' not in app: raise Block('Live setTasks setter missing.')
+    for rel in NEW:
+        if (root/rel).exists() or (root/rel).is_symlink(): raise Block(f'File would be overwritten: {rel}')
+        if not (FILES/rel).is_file(): raise Block(f'Installer payload incomplete: {rel}. Re-extract the ZIP.')
+    patched_app=app.replace(ORIGINAL_CALL,NEW_CALL,1)
+    patched_page=page.replace(IMPORT,IMPORT+'\n'+NEW_IMPORT,1).replace(PAGE_FUNCTION,NEW_FUNCTION,1).replace('  </main>;',PANEL+'\n  </main>;',1)
+    changes={APP:patched_app.replace('\n',an).encode('utf-8'),PAGE:patched_page.replace('\n',pn).encode('utf-8')}
+    for rel in NEW: changes[rel]=(FILES/rel).read_bytes()
+    return changes,False
+
+def atomic(path,data):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    fd,p=tempfile.mkstemp(prefix='.ccfs-562-',dir=path.parent)
+    try:
+        with os.fdopen(fd,'wb') as f:f.write(data)
+        os.replace(p,path)
+    finally:
+        if os.path.exists(p): os.unlink(p)
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('project',type=Path)
-    p.add_argument('--check',action='store_true')
-    args=p.parse_args()
-    project=args.project.expanduser().resolve()
-    if not (project / 'package.json').is_file(): raise Blocked('Not a CCFS project: package.json missing.')
-    if (project / 'package.json').read_text(encoding='utf-8').find('"name": "command-center"')<0:
-        raise Blocked('package.json does not identify CCFS command-center.')
-    outputs, message = plan(project)
-    if outputs is None: print(message);return
-    if args.check: print(message);return
-    stamp=datetime.now().strftime('%Y%m%d-%H%M%S-%f')
-    backup=project/'.ccfs-backups'/f'phase5-5-5-{stamp}'
-    backup.mkdir(parents=True,exist_ok=False)
-    original=(project/TARGET).read_bytes()
-    (backup / TARGET).parent.mkdir(parents=True,exist_ok=True)
-    (backup/TARGET).write_bytes(original)
-    created=[]
+    cli=argparse.ArgumentParser(description='CCFS Phase 5.6.2 Workflow Rule Builder')
+    cli.add_argument('project');cli.add_argument('--check',action='store_true')
+    a=cli.parse_args();root=Path(a.project).expanduser().resolve()
     try:
-        for dest, contents in outputs.items():
-            path=project/dest
-            path.parent.mkdir(parents=True,exist_ok=True)
-            if dest!=TARGET:
-                if path.exists(): raise Blocked(f'New file created concurrently: {dest}')
-                created.append(path)
-            tmp=path.with_name(path.name+'.ccfs555tmp')
-            if tmp.exists(): raise Blocked(f'Temporary file already exists: {tmp}')
-            try:
-                tmp.write_bytes(contents)
-                tmp.replace(path)
-            finally:
-                if tmp.exists(): tmp.unlink()
-        print(f'INSTALL OK - backup: {backup}')
-    except BaseException:
-        (project / TARGET).write_bytes(original)
-        for path in created:
-            if path.is_file(): path.unlink()
-        raise
+        changes,already=plan(root)
+        if already: print('ALREADY INSTALLED - no files modified');return 0
+        if a.check:
+            print('CHECK OK - no files modified')
+            print('Will update AppShell.jsx + AutomationCenterPage.jsx and add 4 files. No database migration.')
+            return 0
+        backup=root/'.ccfs-backups'/('phase-5-6-2-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+        backup.mkdir(parents=True,exist_ok=False)
+        for rel in [APP,PAGE]:
+            dest=backup/rel;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(root/rel,dest)
+        added=[]
+        try:
+            for rel,data in changes.items():
+                atomic(root/rel,data)
+                if rel in NEW:added.append(root/rel)
+        except Exception:
+            for rel in [APP,PAGE]:atomic(root/rel,(backup/rel).read_bytes())
+            for f in added:
+                if f.is_file():f.unlink()
+            raise
+        print('INSTALL OK - Phase 5.6.2 Workflow Templates & Rule Builder installed.')
+        print('Backup: '+str(backup))
+        print('Verify: node --test checks/automation.rule-builder.spec.mjs && npm run build && npm run lint')
+        return 0
+    except (OSError,Block) as e:
+        print('INSTALL BLOCKED: '+str(e));return 2
 
-if __name__=='__main__':
-    try: main()
-    except (Blocked,OSError,UnicodeError) as e:
-        print(f'INSTALL BLOCKED: {e}',file=sys.stderr)
-        sys.exit(2)
+if __name__=='__main__':sys.exit(main())

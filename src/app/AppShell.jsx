@@ -15,6 +15,7 @@ import LoadingState from "../components/feedback/LoadingState.jsx";
 
 import DashboardPage from "../features/dashboard/DashboardPage.jsx";
 import TasksPage from "../features/tasks/TasksPage.jsx";
+import AutomationCenterPage from "../features/automation/AutomationCenterPage.jsx"; // CCFS_PHASE_5_6_1_AUTOMATION_OVERVIEW
 import NotesPage from "../features/notes/NotesPage.jsx";
 import ComingSoon from "../features/placeholder/ComingSoon.jsx";
 import ActivityTracker from "../features/activity-center/ActivityTracker.jsx";
@@ -208,6 +209,8 @@ export default function AppShell({ startup }) {
         return <NetworkMonitorPage />;
       case "Quick Tools":
         return <QuickToolsPage settings={prefs} />;
+      case "Automation Center":
+        return <AutomationCenterPage tasks={tasks} setTasks={setTasks} dataStatus={data.status} />;
       case "AI Assistant":
         return <AIAssistantPage tasks={tasks} setTasks={setTasks} dataReady={data.status === "ready"} />;
       case "Settings":

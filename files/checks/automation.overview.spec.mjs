@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildAutomationOverview, OVERVIEW_WINDOWS } from '../src/features/automation/automationOverview.mjs';
+const TODAY='2026-12-07';
+const task=(id,deadline,extra={})=>({id,title:`Task ${id}`,deadline,priority:'Medium',status:'Todo',done:false,...extra});
+
+test('safe range options',()=>assert.deepEqual(OVERVIEW_WINDOWS,[0,1,3,7]));
+test('empty Tasks yields zeros',()=>{const x=buildAutomationOverview([],TODAY);assert.deepEqual([x.total,x.active,x.overdue,x.proposals],[0,0,0,0]);});
+test('overdue task counted',()=>{const x=buildAutomationOverview([task('a','2026-12-06')],TODAY);assert.equal(x.overdue,1);assert.equal(x.proposals,1);});
+test('today counted as approaching',()=>{const x=buildAutomationOverview([task('a',TODAY)],TODAY);assert.equal(x.approaching,1);assert.equal(x.overdue,0);});
+test('finished task omitted from alerts and proposals',()=>{const x=buildAutomationOverview([task('a',TODAY,{done:true,status:'Done'})],TODAY);assert.equal(x.alertCount,0);assert.equal(x.suggestionCount,0);});
+test('high-priority task generates no proposal',()=>{const x=buildAutomationOverview([task('a',TODAY,{priority:'High'})],TODAY);assert.equal(x.alertCount,1);assert.equal(x.suggestionCount,0);});
+test('future task outside window excluded',()=>{const x=buildAutomationOverview([task('a','2026-12-15')],TODAY);assert.equal(x.alertCount,0);assert.equal(x.suggestionCount,0);});
+test('window 7 includes week but window 3 does not',()=>{const t=[task('a','2026-12-12')];assert.equal(buildAutomationOverview(t,TODAY,3).alertCount,0);assert.equal(buildAutomationOverview(t,TODAY,7).alertCount,1);});
+test('invalid range rejected',()=>assert.throws(()=>buildAutomationOverview([],TODAY,14)));
+test('non-array Tasks rejected',()=>assert.throws(()=>buildAutomationOverview({},TODAY)));
+test('snapshot does not mutate task data',()=>{const t=[task('a',TODAY)];const before=JSON.stringify(t);buildAutomationOverview(t,TODAY,3);assert.equal(JSON.stringify(t),before);});
+test('preview limits to eight rows',()=>{const t=Array.from({length:18},(_,i)=>task('a'+i,TODAY));const x=buildAutomationOverview(t,TODAY);assert.equal(x.alerts.length,8);assert.equal(x.suggestions.length,8);assert.equal(x.alertCount,18);});
+test('duplicate ids cannot generate duplicate workflow proposals',()=>{const t=[task('a',TODAY),task('a',TODAY)];const x=buildAutomationOverview(t,TODAY);assert.equal(x.suggestionCount,1);});
+test('invalid deadline cannot appear in reminders',()=>{const x=buildAutomationOverview([task('a','2026-02-30')],TODAY);assert.equal(x.alertCount,0);assert.equal(x.suggestionCount,0);});
