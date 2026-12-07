@@ -7,6 +7,7 @@ import { DEFAULT_MODELS, modelsOfType, getModel, portsForNode } from './deviceCa
 import { validIPSetting } from './simulation.js';
 import DeviceTerminal from './DeviceTerminal.jsx';
 import './topology.css';
+import NetworkLab from './NetworkLab.jsx'; // CCFS_PHASE_8_2_1_LAB
 const COLORS={router:'#805cf3',switch:'#2c9bc7',server:'#df9256',pc:'#25a784','access-point':'#d26ba2',internet:'#5799fb'};
 const ICON_TEXT={router:'R',switch:'SW',server:'SV',pc:'PC','access-point':'AP',internet:'WAN'};
 const title=x=>String(x||'').slice(0,26);
@@ -207,6 +208,7 @@ export default function TopologyPage(){
       {notice&&<p className="tp-notice" role="status">{notice}</p>}
       {(!persisted||saveError)&&<p className="tp-error" role="alert">Repository persistence unavailable. Export JSON before closing. {saveError?.message}</p>}
     </>}
+    {doc&&status==='ready'&&<NetworkLab key={doc.id} doc={doc}/>}
     {terminalNode&&doc&&<DeviceTerminal doc={doc} node={terminalNode} onConfigure={configureDevice} onClose={()=>setTerminalId(null)}/>}
     <footer className="footer"><span>Command Center For Yours Self</span><span>Engineering · Topology Designer</span></footer>
   </main>;
