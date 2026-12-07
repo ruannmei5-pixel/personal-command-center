@@ -28,7 +28,7 @@ export default function AutomationCenterPage({ tasks = [], setTasks, dataStatus 
     <section className="panel ccfs-auto-hero">
       <div className="ccfs-auto-hero-symbol"><Zap size={23}/></div>
       <div><h2>Automation Overview</h2><p>Pengingat deadline dan usulan workflow menggunakan aturan lokal. Semua perubahan tugas membutuhkan konfirmasi di Tasks & Projects.</p></div>
-      <span className="ccfs-auto-mode"><ShieldCheck size={14}/> Manual approval</span>
+      <span className="ccfs-auto-mode"><ShieldCheck size={14}/> Manual approval</span>{/* CCFS_MOTION_V34 */}<div className="m34-workflow" aria-label="Alur persetujuan manual, bukan status eksekusi"><span>Review</span><i aria-hidden="true">→</i><span>Approve</span><i aria-hidden="true">→</i><span>Apply</span><small>Illustrative workflow</small></div>
     </section>
     <div className="ccfs-auto-grid">
       <StatusCard name="Smart Notifications" tag="5.5.4 · Opsional" icon={Bell} link="#/tasks" description="Tinjau deadline. Notifikasi desktop hanya dikirim setelah izin dan tindakan manual." />

@@ -1,0 +1,43 @@
+/* CCFS_MOTION_V34. Decorative effects only; no execution or chat data changes. */
+.m34-orb-wrap{display:inline-flex;flex:none;flex-direction:column;align-items:center;gap:3px;max-width:110px;color:var(--accent)}
+.m34-orb{display:grid;place-items:center;position:relative;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,currentColor 19%,var(--surface)) 0%,var(--surface) 76%);border:1px solid currentColor}
+.m34-orb-core{display:grid;place-items:center;width:30px;height:30px;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:50%}
+.m34-orb-ring{position:absolute;inset:3px;border:1px dashed currentColor;border-radius:50%;opacity:.55;pointer-events:none}
+.m34-orb-dot{position:absolute;inset:1px;border:2px solid transparent;border-top-color:currentColor;border-radius:50%;pointer-events:none}
+.m34-orb-label{font-size:9px;line-height:1.2;color:var(--muted);text-align:center;overflow-wrap:anywhere}
+.m34-orb-wrap[data-m34-state="error"]{color:#e36d75}.m34-orb-wrap[data-m34-state="loading"]{color:var(--muted)}
+.m34-workflow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;margin:8px 0;color:var(--muted)}
+.m34-workflow>span{padding:5px 9px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text);font-size:11px}
+.m34-workflow>i{font-style:normal;color:var(--accent)}.m34-workflow>small{font-size:10px;flex-basis:100%}
+@keyframes m34-fade{from{opacity:.5}to{opacity:1}}
+@keyframes m34-orbit{to{transform:rotate(360deg)}}
+@keyframes m34-breathe{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 16px color-mix(in srgb,currentColor 32%,transparent)}}
+@keyframes m34-message{from{opacity:.48;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes m34-step{0%{opacity:.55}60%{color:var(--accent);opacity:1}100%{opacity:1}}
+@keyframes m34-result{from{box-shadow:inset 3px 0 var(--accent);opacity:.65}to{box-shadow:inset 0 0 transparent;opacity:1}}
+@keyframes m34-command{from{opacity:.55;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="ai-assistant"]:is([data-motion-mode="normal"],[data-motion-mode="smooth"],[data-motion-mode="modern"]) .m34-orb{animation:m34-fade 190ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="ai-assistant"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .m34-orb-wrap:is([data-m34-state="processing"],[data-m34-state="loading"]) .m34-orb-dot{animation:m34-orbit 2s linear infinite}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="ai-assistant"][data-motion-mode="modern"] .m34-orb-wrap[data-m34-state="processing"] .m34-orb{animation:m34-breathe 2s ease-in-out infinite}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="ai-assistant"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .ccfs-ai-message:last-of-type .ccfs-ai-bubble{animation:m34-message 340ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="ai-assistant"][data-motion-mode="modern"] .ccfs-ai-message:last-of-type .ccfs-ai-bubble{animation-duration:510ms}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="automation-center"]:is([data-motion-mode="normal"],[data-motion-mode="smooth"],[data-motion-mode="modern"]) .m34-workflow>span{animation:m34-step 220ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="automation-center"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .m34-workflow>span{animation-duration:400ms}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="automation-center"][data-motion-mode="modern"] .m34-workflow>span:nth-of-type(2){animation-delay:100ms}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="automation-center"][data-motion-mode="modern"] .m34-workflow>span:nth-of-type(3){animation-delay:200ms}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="automation-center"][data-motion-mode="modern"] .ccfs-auto-module-icon{animation:m34-fade 450ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="developer-tools"]:is([data-motion-mode="normal"],[data-motion-mode="smooth"],[data-motion-mode="modern"]) .dt-result{animation:m34-result 240ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="developer-tools"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .dt-result{animation-duration:480ms}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]):is([data-ccfs-motion-command="normal"],[data-ccfs-motion-command="smooth"],[data-ccfs-motion-command="modern"]) .cp-dialog .cp-brand{animation:m34-fade 190ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]):is([data-ccfs-motion-command="smooth"],[data-ccfs-motion-command="modern"]) .cp-dialog .cp-result-icon{animation:m34-command 300ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"])[data-ccfs-motion-command="modern"] .cp-dialog .cp-result:nth-child(2) .cp-result-icon{animation-delay:45ms}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"])[data-ccfs-motion-command="modern"] .cp-dialog .cp-result:nth-child(3) .cp-result-icon{animation-delay:90ms}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"])[data-ccfs-motion-command="modern"] .cp-dialog .cp-result:nth-child(4) .cp-result-icon{animation-delay:135ms}
+}
+:root[data-m32-hidden] :is(.m34-orb,.m34-orb-dot,.m34-workflow>span,.ccfs-ai-bubble,.cp-result-icon,.dt-result){animation-play-state:paused!important}
+:root:is(.reduce-motion,[data-ccfs-motion-global="off"]) :is(.m34-orb,.m34-orb-dot,.m34-workflow>span,.ccfs-ai-bubble,.ccfs-auto-module-icon,.dt-result,.cp-brand,.cp-result-icon),
+.ccfs-page-transition[data-motion-mode="off"] :is(.m34-orb,.m34-orb-dot,.m34-workflow>span,.ccfs-ai-bubble,.ccfs-auto-module-icon,.dt-result),
+:root[data-ccfs-motion-command="off"] .cp-dialog :is(.cp-brand,.cp-result-icon){animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.m34-orb,.m34-orb-dot,.m34-workflow>span,.ccfs-ai-bubble,.ccfs-auto-module-icon,.dt-result,.cp-brand,.cp-result-icon{animation:none!important;transition:none!important}}
+@media(max-width:600px){.m34-orb{width:36px;height:36px}.m34-orb-core{width:26px;height:26px}.m34-orb-label{max-width:65px}}

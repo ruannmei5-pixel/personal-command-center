@@ -1,3 +1,5 @@
+import IntelligenceOrb from '../motion/IntelligenceOrb.jsx'; // CCFS_MOTION_V34
+import {chatScrollBehavior} from '../motion/intelligenceMotion.mjs';
 // CCFS_PHASE_5_4_5 — opt-in, draft-only AI task planning.
 // CCFS_PHASE_5_4_4 — source review and attachment receipts
 import { useEffect, useRef, useState } from 'react';
@@ -118,7 +120,7 @@ export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady
     })();
     return () => { live = false; };
   }, []);
-  useEffect(() => { bottom.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }); }, [messages, busy]);
+  useEffect(() => { const el=bottom.current; if(el) el.scrollIntoView({ block: 'end', behavior: chatScrollBehavior(el) }); }, [messages, busy]);
 
   async function openSession(id) {
     if (busy) return;
@@ -351,7 +353,7 @@ export default function AIAssistantUnifiedPage({ tasks = [], setTasks, dataReady
         <p className="ccfs-ai-session-empty">Maksimal 50 chat per akun dan 100 pesan per chat. Chat tersinkron lewat backend akun.</p>
       </aside>}
       <section className="panel ccfs-ai-main" aria-label="AI conversation">
-        <div className="ccfs-ai-toolbar"><div className="ccfs-ai-toolbar-title"><Bot size={21}/><div><strong>{current?.title || 'New conversation'}</strong><small>{current ? 'Saved to your CCFS account' : 'Chat baru · tersimpan setelah pesan pertama'}</small></div></div><button type="button" className="secondary-button" onClick={newChat} disabled={busy}><Plus size={15}/> New chat</button></div>
+        <div className="ccfs-ai-toolbar"><div className="ccfs-ai-toolbar-title"><IntelligenceOrb busy={busy} loading={loading} error={Boolean(error)}><Bot size={21}/></IntelligenceOrb><div><strong>{current?.title || 'New conversation'}</strong><small>{current ? 'Saved to your CCFS account' : 'Chat baru · tersimpan setelah pesan pertama'}</small></div></div><button type="button" className="secondary-button" onClick={newChat} disabled={busy}><Plus size={15}/> New chat</button></div>
         <div className="ccfs-ai-messages" aria-live="polite">
           {!messages.length && <div className="ccfs-ai-message assistant"><div className="ccfs-ai-avatar"><Bot size={16}/></div><div className="ccfs-ai-bubble"><div className="ccfs-ai-role">CCFS Assistant</div><p>{intro}</p></div></div>}
           {messages.map((message, i) => <div className={`ccfs-ai-message ${message.role}`} key={i}><div className="ccfs-ai-avatar">{message.role === 'assistant' ? <Bot size={16}/> : 'You'}</div><div className="ccfs-ai-bubble"><div className="ccfs-ai-role">{message.role === 'assistant' ? 'CCFS Assistant' : 'You'}</div>{message.role === 'assistant' ? <><AiMessageRenderer content={message.content}/><ContextSourceReceipt sources={contextReceipts[i]}/></> : <p>{message.content}</p>}</div></div>)}
