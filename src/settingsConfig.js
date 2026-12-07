@@ -24,6 +24,10 @@ export const DEFAULT_SETTINGS = {
   zoom: 100,
   reduceMotion: false,
   motionPreset: "smooth", // CCFS_UX_EXPERIENCE_610
+  sidebarFavorites: [], // CCFS_PHASE_6_3_NAVIGATION
+  sidebarCompact: false,
+  sidebarShowFavorites: true,
+  sidebarShowRecent: true,
 
   // Workspace
   startPage: "Overview",

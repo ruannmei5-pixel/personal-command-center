@@ -1,0 +1,22 @@
+/* Phase 6.3: sidebar navigation polish, scoped to grouped sidebar. */
+.ccfs-grouped-sidebar .ccfs-nav-search{display:flex;align-items:center;gap:8px;margin:10px 13px 4px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;background:var(--surface-soft);color:var(--muted);flex:0 0 auto}
+.ccfs-grouped-sidebar .ccfs-nav-search:focus-within{border-color:var(--accent)}
+.ccfs-grouped-sidebar .ccfs-nav-search input{width:100%;min-width:0;outline:0;border:0;background:transparent;color:var(--text);font:inherit;font-size:12px}
+.ccfs-grouped-sidebar .ccfs-nav-search input::placeholder{color:var(--muted)}
+.ccfs-grouped-sidebar .ccfs-nav-search button{border:0;background:transparent;color:var(--muted);padding:2px;cursor:pointer;display:grid;place-items:center}
+.ccfs-grouped-sidebar .ccfs-nav-entry{display:flex;align-items:center;min-width:0;border-radius:10px}
+.ccfs-grouped-sidebar .ccfs-nav-entry>.nav-item{min-width:0;flex:1;margin-bottom:0!important}
+.ccfs-grouped-sidebar .ccfs-nav-entry>.ccfs-nav-pin{flex:0 0 auto;width:30px;height:32px;margin-right:1px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;opacity:.6}
+.ccfs-grouped-sidebar .ccfs-nav-entry>.ccfs-nav-pin:hover,.ccfs-grouped-sidebar .ccfs-nav-entry>.ccfs-nav-pin[aria-pressed="true"]{color:var(--accent);opacity:1;background:var(--accent-soft)}
+.ccfs-grouped-sidebar .ccfs-nav-entry>.ccfs-nav-pin:focus-visible{opacity:1;outline:2px solid var(--accent);outline-offset:1px}
+.ccfs-grouped-sidebar .ccfs-nav-shortcuts{margin-bottom:9px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.ccfs-grouped-sidebar .ccfs-nav-shortcuts .nav-label{display:flex;align-items:center;gap:6px}
+.ccfs-grouped-sidebar .ccfs-nav-shortcuts .ccfs-nav-entry>.nav-item{min-height:36px;padding-top:7px;padding-bottom:7px}
+.ccfs-grouped-sidebar .ccfs-nav-empty{margin:8px 6px;padding:11px;border:1px dashed var(--border);border-radius:9px;font-size:11px;line-height:1.5;color:var(--muted)}
+.ccfs-grouped-sidebar.ccfs-nav-compact .ccfs-grouped-nav{padding-top:8px}
+.ccfs-grouped-sidebar.ccfs-nav-compact .ccfs-nav-group{margin-bottom:8px}
+.ccfs-grouped-sidebar.ccfs-nav-compact .ccfs-nav-group .nav-label{padding:5px 8px;font-size:10px}
+.ccfs-grouped-sidebar.ccfs-nav-compact .ccfs-nav-entry>.nav-item{min-height:33px;padding-top:6px;padding-bottom:6px}
+.ccfs-grouped-sidebar.ccfs-nav-compact .ccfs-brand{min-height:72px;padding-top:15px;padding-bottom:13px}
+@media(max-width:650px){.ccfs-grouped-sidebar .ccfs-nav-entry>.ccfs-nav-pin{opacity:1;width:36px;height:36px}.ccfs-grouped-sidebar .ccfs-nav-search{min-height:42px}}
+@media(prefers-reduced-motion:reduce){.ccfs-grouped-sidebar .ccfs-nav-entry,.ccfs-grouped-sidebar .ccfs-nav-pin{transition:none!important}}

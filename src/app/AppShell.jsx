@@ -23,6 +23,7 @@ import ActivityPage from "../features/activity-center/ActivityPage.jsx";
 import CommandPalette from "../features/command-palette/CommandPalette.jsx";
 
 import { NAV_ITEMS } from "./navigation.js";
+import {normalizeFavorites,toggleFavorite,recordRecent,readRecents,saveRecents} from "../features/navigation/navigationPrefs.mjs"; // CCFS_PHASE_6_3_NAVIGATION
 import { routeForShortcut } from "./routes.js";
 import { ACCENTS, DEFAULT_SETTINGS } from "../settingsConfig.js";
 import { useLocalStorage } from "../hooks/useLocalStorage.js";
@@ -87,6 +88,16 @@ export default function AppShell({ startup }) {
   const data = useWorkspaceData();
   const { route, navigate } = useHashRoute(prefs.startPage);
   const [persistentStorage] = useState(() => storageService.isPersistent());
+  const navIds=NAV_ITEMS.map(item=>item.id);
+  const navStorage=()=>{try{return window.sessionStorage;}catch{return null;}};
+  const [recentPages,setRecentPages]=useState(()=>readRecents(navStorage(),navIds));
+  useEffect(()=>{
+    const current=readRecents(navStorage(),navIds);
+    const next=recordRecent(current,route.id,navIds);
+    saveRecents(navStorage(),next,navIds);
+    setRecentPages(next);
+  },[route.id]);
+
 
   const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -281,6 +292,12 @@ export default function AppShell({ startup }) {
         open={menuOpen}
         setOpen={setMenuOpen}
         profileName={prefs.displayName}
+        favorites={normalizeFavorites(prefs.sidebarFavorites,navIds)}
+        onToggleFavorite={id=>updateSetting('sidebarFavorites',toggleFavorite(prefs.sidebarFavorites,id,navIds))}
+        recentPages={recentPages}
+        compact={prefs.sidebarCompact === true}
+        showRecent={prefs.sidebarShowRecent !== false}
+        showFavorites={prefs.sidebarShowFavorites !== false}
       />
 
       <div id="ccfs-main" tabIndex={-1} className="main-area">

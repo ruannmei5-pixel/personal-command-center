@@ -5,6 +5,7 @@ import { toDateKey } from '../calendar/calendarUtils.js';
 import WidgetManager from './WidgetManager.jsx';
 import { normalizeWidgets } from './widgetModel.js';
 import './widget-manager.css';
+import DailyFocusPanel from './DailyFocusPanel.jsx'; // CCFS_PHASE_6_2_DAILY_FOCUS
 
 export default function DashboardPage({ tasks, setTasks, events, setActive, settings, widgets, setWidgets }) {
   const state = normalizeWidgets(widgets?.find(x => x.id === 'dashboard'));
@@ -34,6 +35,7 @@ export default function DashboardPage({ tasks, setTasks, events, setActive, sett
   };
   return <main className="dashboard">
     <div className="wm-head" style={{marginBottom:16}}><span className="eyebrow">PHASE 2.6 · WIDGET MANAGER</span><WidgetManager widgetState={widgets?.find(x=>x.id==='dashboard')} setWidgets={setWidgets}/></div>
+    <DailyFocusPanel tasks={tasks} events={events} onNavigate={setActive} />
     <div className="wm-card-grid">{state.order.filter(id=>state.enabled[id]).map(id=><div key={id} className={`wm-widget ${['welcome','stats','quick'].includes(id)?'wm-wide':''}`}>{cards[id]}</div>)}</div>
     {!state.order.some(id=>state.enabled[id]) && <div className="panel wm-empty"><LayoutDashboard size={28}/><p>All widgets are hidden. Use Customize widgets to turn them on.</p></div>}
     <footer className="footer"><span>Command Center For Yours Self</span><span>Widget layout · Repository-backed</span></footer>

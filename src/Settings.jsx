@@ -409,6 +409,19 @@ function SettingsPage({
         title="Workspace"
         description="Atur perilaku halaman dan fitur."
       >
+        {/* CCFS_PHASE_6_3_NAVIGATION: preference-only controls; favorites managed with stars in sidebar. */}
+        <Row title="Compact sidebar" description="Perkecil jarak antarhalaman tanpa menyembunyikan nama fitur.">
+          <Toggle checked={prefs.sidebarCompact === true} onChange={v=>updateSetting('sidebarCompact',v)} label="Compact sidebar" />
+        </Row>
+        <Row title="Favorite pages" description="Tampilkan halaman berbintang di atas navigasi. Kelola favorit dengan ikon bintang di sidebar.">
+          <Toggle checked={prefs.sidebarShowFavorites !== false} onChange={v=>updateSetting('sidebarShowFavorites',v)} label="Show favorite pages" />
+        </Row>
+        <Row title="Recently visited" description="Tampilkan maksimal lima halaman terakhir dalam sesi tab ini. Tidak disinkronkan ke akun.">
+          <Toggle checked={prefs.sidebarShowRecent !== false} onChange={v=>updateSetting('sidebarShowRecent',v)} label="Show recently visited" />
+        </Row>
+        <Row title="Reset favorites" description="Menghapus hanya daftar favorit, tidak mengubah data workspace.">
+          <button className="secondary-button" type="button" onClick={()=>updateSetting('sidebarFavorites',[])}>Kosongkan favorit</button>
+        </Row>
         <Row title="Start page" description="Halaman yang dibuka pertama kali.">
           <select
             className="setting-input"
