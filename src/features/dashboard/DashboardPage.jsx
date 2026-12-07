@@ -1,3 +1,4 @@
+import {useWorkspaceProfiles,WorkspaceControls} from './WorkspaceProfiles.jsx';
 import { ModernGreeting, ModernStats, ModernShortcuts } from './ModernOverview.jsx';
 import DashboardLayout from './DashboardLayout.jsx';
 import { useState } from 'react';
@@ -11,7 +12,8 @@ import '../../styles/ccfs-ui-polish.css'; // CCFS_UI_POLISH_77
 import DailyFocusPanel from './DailyFocusPanel.jsx'; // CCFS_PHASE_6_2_DAILY_FOCUS
 
 export default function DashboardPage({ tasks, setTasks, events, setActive, settings, widgets, setWidgets }) {
-  const state = normalizeWidgets(widgets?.find(x => x.id === 'dashboard'));
+  const workspace = useWorkspaceProfiles(widgets,setWidgets);
+  const state = normalizeWidgets(workspace.record);
   const { time, date } = useClock({ lang: settings.greetingLang, hour12: settings.hour12, showSeconds: settings.showSeconds });
   const [quickTitle, setQuickTitle] = useState('');
   const today = toDateKey(new Date());
@@ -34,11 +36,11 @@ export default function DashboardPage({ tasks, setTasks, events, setActive, sett
     stats: <ModernStats total={tasks.length} completed={completed}/>,
     tasks: <section className="panel"><div className="panel-heading"><div><h3>Tasks</h3><p>Recent tasks</p></div><button className="small-action" onClick={() => setActive('Tasks')}>Manage</button></div>{upcomingTasks.length ? upcomingTasks.map(t => <div className={`wm-task-row ${t.done?'done':''}`} key={t.id}><button onClick={() => toggleTask(t)} aria-label={`Toggle ${t.title}`}>{t.done ? <CheckCircle2 size={18}/> : <Circle size={18}/>}</button><span>{t.title}</span><small>{t.priority}</small></div>) : <p className="empty-message">No tasks here yet.</p>}<form className="search-box" onSubmit={addTask} style={{marginTop:14,marginBottom:0}}><Plus size={17}/><input value={quickTitle} onChange={e=>setQuickTitle(e.target.value)} placeholder="Add a task…" /></form></section>,
     agenda: <section className="panel"><div className="panel-heading"><div><h3>Daily Agenda</h3><p>Today’s schedule</p></div><CalendarDays size={18}/></div>{agenda.length ? <div className="wm-agenda-list">{agenda.map(item=><div className="wm-agenda-row" key={item.id}>{item.title}<small>{item.detail}</small></div>)}</div> : <p className="empty-message">No events today.</p>}<button className="small-action" onClick={()=>setActive('Calendar')}>Open Calendar</button></section>,
-    quick: <ModernShortcuts navigate={setActive} showAI={state.config.quick.showAI}/>,
+    quick: <ModernShortcuts key={workspace.profile} initialHub={workspace.profile} navigate={setActive} showAI={state.config.quick.showAI}/>,
   };
   return <main className="dashboard ccfs-polish-overview ov-modern">
-    <div className="wm-head" style={{marginBottom:16}}><span className="eyebrow">WORKSPACE</span><WidgetManager widgetState={widgets?.find(x=>x.id==='dashboard')} setWidgets={setWidgets}/></div>
-    <DashboardLayout state={state} cards={cards} setWidgets={setWidgets}/>
+    <div className="wm-head" style={{marginBottom:16}}><span className="eyebrow">WORKSPACE</span><WidgetManager key={workspace.profile} widgetState={workspace.record} setWidgets={workspace.update}/></div>
+    <WorkspaceControls workspace={workspace}/><DashboardLayout key={workspace.profile} state={state} cards={cards} setWidgets={workspace.update}/>
     {!state.order.some(id=>state.enabled[id]) && <div className="panel wm-empty"><LayoutDashboard size={28}/><p>All widgets are hidden. Use Customize widgets to turn them on.</p></div>}
     <DailyFocusPanel tasks={tasks} events={events} onNavigate={setActive} />
     <footer className="footer"><span>Command Center For Yours Self</span><span>Widget layout · Repository-backed</span></footer>
