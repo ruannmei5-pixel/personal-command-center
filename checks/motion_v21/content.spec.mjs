@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {MOTION_PAGES,effectiveMotion} from '../../src/features/motion/motionModel.mjs';
+const css=readFileSync(new URL('../../src/styles/motion-v2.css',import.meta.url),'utf8').split('CCFS_MOTION_V21')[1];
+const settings=readFileSync(new URL('../../src/features/motion/MotionSettings.jsx',import.meta.url),'utf8');
+test('all 18 pages have content and preview rules',()=>{assert.equal(MOTION_PAGES.length,18);for(const p of MOTION_PAGES){assert.ok(css.includes(`data-motion-page="${p.key}"`));assert.ok(css.includes(`.mx-preview[data-motion-page="${p.key}"]`));}});
+test('all modes resolve; off and reduce motion win',()=>{for(const p of MOTION_PAGES){for(const mode of ['off','normal','smooth','modern'])assert.equal(effectiveMotion({motionPreset:mode},p.id),mode);assert.equal(effectiveMotion({motionPreset:'off',motionOverrides:{[p.key]:'modern'}},p.id),'off');assert.equal(effectiveMotion({motionPreset:'modern',reduceMotion:true},p.id),'off');assert.equal(effectiveMotion({motionPreset:'modern'},p.id,true),'off');}});
+test('motion never transforms wrapper or SVG node geometry',()=>{assert.match(css,/ccfs-page-transition\[data-motion-page\]\{transform:none!important;animation:none!important/);assert.doesNotMatch(css,/@keyframes m21-[^{]+\{[^@]*transform:/);assert.doesNotMatch(css,/animation:[^;{}]*infinite/);});
+test('focus mode and reduced motion guards',()=>{assert.match(css,/:not\(:has\(\.wp-focus\)\)/);assert.match(css,/prefers-reduced-motion: no-preference/);});
+test('settings preview has content replay and full route list',()=>{assert.match(settings,/m21-preview-grid/);assert.match(settings,/Semua 18 halaman/);assert.match(settings,/cards-\$\{page\}-\$\{mode\}-\$\{replay\}/);});

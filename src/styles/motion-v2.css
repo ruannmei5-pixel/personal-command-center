@@ -79,3 +79,164 @@
 .ccfs-page-transition[data-motion-mode="off"] *::before,.ccfs-page-transition[data-motion-mode="off"] *::after,
 :root[data-ccfs-motion-command="off"] :is(.cp-dialog,.cp-dialog *){animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){.app-shell,.app-shell *,.app-shell *::before,.app-shell *::after{animation:none!important;transition:none!important}}
+
+@media (prefers-reduced-motion: no-preference) {
+/* CCFS_MOTION_V21 — decorative content entry, no transformed layout ancestors.
+   All animations finite; no timers, network activity, data or geometry changes. */
+[data-motion-mode="normal"]{--m21-time:190ms;--m21-delay:0ms;--m21-alpha:.84;--m21-edge:1px;--m21-ink:12%;--m21-step:3px}
+[data-motion-mode="smooth"]{--m21-time:380ms;--m21-delay:36ms;--m21-alpha:.68;--m21-edge:2px;--m21-ink:24%;--m21-step:8px}
+[data-motion-mode="modern"]{--m21-time:560ms;--m21-delay:64ms;--m21-alpha:.52;--m21-edge:4px;--m21-ink:42%;--m21-step:13px}
+/* The page wrapper and parent layouts are never translated, clipped or scaled. */
+.ccfs-page-transition[data-motion-page]{transform:none!important;animation:none!important;filter:none!important;opacity:1!important}
+
+/* overview */
+.ccfs-page-transition[data-motion-page="overview"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ov-hero,.ov-stat,.ov-hub,.ov-links>button,.wm-widget>.panel):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-rise var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="overview"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ov-stat-icon,.ov-link-icon,.ov-hero-copy>p):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* tasks */
+.ccfs-page-transition[data-motion-page="tasks"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.task-summary>*,.task-form-panel,.task-manager-panel,.phase2-kanban-card,.phase2-task-card):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-rise var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="tasks"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.task-meta,.phase2-label):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* notes */
+.ccfs-page-transition[data-motion-page="notes"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.kb-sidebar,.kb-editor-panel,.kb-note-list>button,.kb-preview-panel):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-left var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="notes"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.kb-note-title,.kb-note-description):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* calendar */
+.ccfs-page-transition[data-motion-page="calendar"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.task-summary>*,.ac-panel,.ac-daycol,.ac-agenda-day):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-top var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="calendar"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ac-day-heading,.ac-daylabel,.ac-cell-items>*):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* analytics */
+.ccfs-page-transition[data-motion-page="analytics"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ccfs-an-hero,.ccfs-an-metric,.ccfs-an-panel,.ccfs-an-bar):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-bottom var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+:root[data-ccfs-motion]:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="analytics"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ccfs-an-panel,.ccfs-an-metric):nth-child(-n+8){animation:m21-bottom var(--m21-time) var(--mx-ease,ease-out) backwards!important;animation-delay:calc(var(--m21-delay)*var(--m21-order,0))!important;}
+.ccfs-page-transition[data-motion-page="analytics"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ccfs-an-bar-top,.ccfs-an-eyebrow):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* network-toolkit */
+.ccfs-page-transition[data-motion-page="network-toolkit"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.eng-stack>.panel,.eng-result,.eng-tabs,.eng-page> .panel):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-left var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="network-toolkit"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.eng-result strong,.eng-field>label):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* network-topology */
+.ccfs-page-transition[data-motion-page="network-topology"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.tp-commandbar,.tp-editor,.tp-properties,.tp-cable-guide,.tp-view-tools,.tp-welcome):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-right var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="network-topology"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.tp-guide-steps>div,.tp-port-summary):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* configuration-library */
+.ccfs-page-transition[data-motion-page="configuration-library"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.cl-summary>*,.cl-sidebar,.cl-detail,.cl-editor,.cl-results-list>button):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-right var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="configuration-library"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.cl-item-head,.cl-item-sub,.cl-tag-line):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* developer-tools */
+.ccfs-page-transition[data-motion-page="developer-tools"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.dt-tool-card,.dt-workspace,.dt-result,.dt-empty):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-left var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="developer-tools"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.dt-icon,.dt-heading-icon,.dt-tool-group):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* network-monitor */
+.ccfs-page-transition[data-motion-page="network-monitor"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.nm-inventory,.nm-detail,.nm-cyber-telemetry,.noc-unified-controls,.noc-unified-summary,.nm-observation-summary>*,.nm-history-row,.nm-cyber-rate,.nm-page>.panel):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-pulse var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="network-monitor"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.nm-agent-icon,.nm-device-metrics,.nm-panel-head h2):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* security-posture */
+.ccfs-page-transition[data-motion-page="security-posture"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.sp-metrics>*,.sp-risk,.sp-workspace,.sp-check,.sp-finding,.sp-page>.panel):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-pulse var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="security-posture"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.sp-risk-head>div,.sp-risk-legend>*,.sp-tabs>button):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* ai-assistant */
+.ccfs-page-transition[data-motion-page="ai-assistant"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ccfs-ai-main,.ccfs-ai-side,.ccfs-ai-sessions,.ccfs-ai-bubble,.ccfs-knowledge-unified):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-rise var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="ai-assistant"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ccfs-ai-avatar,.ccfs-ai-role,.ccfs-ai-toolbar-title):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* automation-center */
+.ccfs-page-transition[data-motion-page="automation-center"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ccfs-auto-hero,.ccfs-auto-snapshot,.ccfs-auto-module,.ccfs-auto-metrics>*):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-left var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="automation-center"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ccfs-auto-module-icon,.ccfs-auto-hero-symbol):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* command-palette */
+.ccfs-page-transition[data-motion-page="command-palette"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.placeholder-page):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-pulse var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="command-palette"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.placeholder-icon):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* quick-tools */
+.ccfs-page-transition[data-motion-page="quick-tools"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ccfs-polish-tool-nav,.tool-panel,.tools-grid>button,.result-item):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-bottom var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="quick-tools"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.ccfs-polish-tool-icon,.result-label):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* activity */
+.ccfs-page-transition[data-motion-page="activity"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.acenter-page>.panel,.acenter-row,.task-summary>*):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-left var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="activity"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.acenter-row-body>strong,.acenter-row-body>small):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* integrations */
+.ccfs-page-transition[data-motion-page="integrations"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.placeholder-page):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-right var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="integrations"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.placeholder-icon):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+/* settings */
+.ccfs-page-transition[data-motion-page="settings"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.settings-section,.setting-row,.mx-settings):nth-child(-n+8):not(:has([aria-modal="true"],.tp-pc-backdrop,.wm-panel,.ac-modal-backdrop)){animation:m21-top var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+.ccfs-page-transition[data-motion-page="settings"][data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(.section-icon,.setting-info>strong):nth-child(-n+8){animation:m21-detail var(--m21-time) var(--mx-ease,ease-out) backwards;}
+
+.ccfs-page-transition[data-motion-mode]:not([data-motion-mode="off"]) :nth-child(1){--m21-order:0}
+.ccfs-page-transition[data-motion-mode]:not([data-motion-mode="off"]) :nth-child(2){--m21-order:1}
+.ccfs-page-transition[data-motion-mode]:not([data-motion-mode="off"]) :nth-child(3){--m21-order:2}
+.ccfs-page-transition[data-motion-mode]:not([data-motion-mode="off"]) :nth-child(4){--m21-order:3}
+.ccfs-page-transition[data-motion-mode]:not([data-motion-mode="off"]) :nth-child(n+5){--m21-order:4}
+@keyframes m21-rise{0%{opacity:var(--m21-alpha);box-shadow:inset calc(0 * var(--m21-edge)) calc(1 * var(--m21-edge)) 0 0 color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}70%{opacity:1;box-shadow:inset calc(0 * var(--m21-edge)) calc(1 * var(--m21-edge)) 0 0 color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}100%{opacity:1;box-shadow:inset 0 0 0 0 transparent}}
+@keyframes m21-top{0%{opacity:var(--m21-alpha);box-shadow:inset calc(0 * var(--m21-edge)) calc(-1 * var(--m21-edge)) 0 0 color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}70%{opacity:1;box-shadow:inset calc(0 * var(--m21-edge)) calc(-1 * var(--m21-edge)) 0 0 color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}100%{opacity:1;box-shadow:inset 0 0 0 0 transparent}}
+@keyframes m21-bottom{0%{opacity:var(--m21-alpha);box-shadow:inset calc(0 * var(--m21-edge)) calc(1 * var(--m21-edge)) 0 0 color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}70%{opacity:1;box-shadow:inset calc(0 * var(--m21-edge)) calc(1 * var(--m21-edge)) 0 0 color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}100%{opacity:1;box-shadow:inset 0 0 0 0 transparent}}
+@keyframes m21-left{0%{opacity:var(--m21-alpha);box-shadow:inset calc(1 * var(--m21-edge)) calc(0 * var(--m21-edge)) 0 0 color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}70%{opacity:1;box-shadow:inset calc(1 * var(--m21-edge)) calc(0 * var(--m21-edge)) 0 0 color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}100%{opacity:1;box-shadow:inset 0 0 0 0 transparent}}
+@keyframes m21-right{0%{opacity:var(--m21-alpha);box-shadow:inset calc(-1 * var(--m21-edge)) calc(0 * var(--m21-edge)) 0 0 color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}70%{opacity:1;box-shadow:inset calc(-1 * var(--m21-edge)) calc(0 * var(--m21-edge)) 0 0 color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}100%{opacity:1;box-shadow:inset 0 0 0 0 transparent}}
+@keyframes m21-pulse{0%{opacity:var(--m21-alpha);box-shadow:inset 0 0 0 var(--m21-edge) color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}70%{opacity:1;box-shadow:inset 0 0 0 var(--m21-edge) color-mix(in srgb,var(--accent) var(--m21-ink),transparent)}100%{opacity:1;box-shadow:inset 0 0 0 0 transparent}}
+@keyframes m21-detail{from{opacity:var(--m21-alpha)}to{opacity:1}}
+@keyframes m21-trace{from{stroke-opacity:.30}to{stroke-opacity:1}}
+/* SVG: never animate transform on the topology nodes or analog clock hands. */
+.ccfs-page-transition[data-motion-page="network-topology"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]):not(:has(.wp-focus)) .tp-edge:nth-child(-n+18) > :is(path,line):not([stroke="transparent"]){animation:m21-trace var(--m21-time) ease-out backwards}
+.ccfs-page-transition[data-motion-page="network-topology"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .tp-node:nth-child(-n+24)>rect:first-child{animation:m21-detail var(--m21-time) ease-out backwards}
+/* Dialogs may open independently of routing. Paint only, do not create a transformed containing block. */
+.ccfs-page-transition:is([data-motion-mode="normal"],[data-motion-mode="smooth"],[data-motion-mode="modern"]) :is(.wm-panel,.tp-pc-window,.ac-modal,.dt-workspace[role="dialog"]){animation:m21-detail var(--m21-time) ease-out backwards}
+/* Short micro-interactions; no hover displacement of card layouts. */
+@media(hover:hover){
+.ccfs-page-transition:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) :is(.ov-links>button,.dt-tool-card,.quick-item,.cl-results-list>button,.kb-note-list>button,.sp-tabs>button){transition:border-color 180ms ease,background-color 180ms ease,box-shadow 180ms ease}
+.ccfs-page-transition:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) :is(.ov-links>button,.dt-tool-card,.quick-item,.cl-results-list>button,.kb-note-list>button,.sp-tabs>button):hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent);border-color:var(--accent)}
+}
+/* Rich settings preview, exact same timing variables and surface animations. */
+.m21-preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;grid-column:1/-1;width:100%}
+.m21-preview-card{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-soft);min-width:0;display:grid;gap:8px}
+.m21-preview-card>i{height:6px;background:var(--accent);opacity:.55;border-radius:8px;width:70%}
+.m21-preview-card>i:last-child{width:45%;opacity:.25}
+.m21-preview-card span{font-size:12px;color:var(--text);overflow-wrap:anywhere}
+.mx-preview:not([data-motion-mode="off"]) .m21-preview-card{animation:var(--m21-preview,m21-rise) var(--m21-time) var(--mx-ease,ease-out) backwards}
+.mx-preview:not([data-motion-mode="off"]) .m21-preview-card:nth-child(2){animation-delay:var(--m21-delay)}
+.mx-preview:not([data-motion-mode="off"]) .m21-preview-card:nth-child(3){animation-delay:calc(2 * var(--m21-delay))}
+.m21-page-list{margin-top:10px}.m21-page-list summary{padding:8px 0}.m21-page-list>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+.m21-page-list button{display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;min-width:0;font-size:12px;white-space:normal}.m21-page-list button small{flex:none}
+@media(max-width:650px){.m21-page-list>div,.m21-preview-grid{grid-template-columns:1fr}}
+/* Off wins even over earlier Analytics !important rules; reduced motion also covers pseudo-elements. */
+:root[data-ccfs-motion-global="off"] .app-shell *, :root.reduce-motion .app-shell *,
+.ccfs-page-transition[data-motion-mode="off"] *, .ccfs-page-transition[data-motion-mode="off"] *::before,.ccfs-page-transition[data-motion-mode="off"] *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){:root .app-shell *,:root .app-shell *::before,:root .app-shell *::after{animation:none!important;transition:none!important}}
+.mx-preview[data-motion-page="overview"]{--m21-preview:m21-rise}
+.mx-preview[data-motion-page="tasks"]{--m21-preview:m21-rise}
+.mx-preview[data-motion-page="notes"]{--m21-preview:m21-left}
+.mx-preview[data-motion-page="calendar"]{--m21-preview:m21-top}
+.mx-preview[data-motion-page="analytics"]{--m21-preview:m21-bottom}
+.mx-preview[data-motion-page="network-toolkit"]{--m21-preview:m21-left}
+.mx-preview[data-motion-page="network-topology"]{--m21-preview:m21-right}
+.mx-preview[data-motion-page="configuration-library"]{--m21-preview:m21-right}
+.mx-preview[data-motion-page="developer-tools"]{--m21-preview:m21-left}
+.mx-preview[data-motion-page="network-monitor"]{--m21-preview:m21-pulse}
+.mx-preview[data-motion-page="security-posture"]{--m21-preview:m21-pulse}
+.mx-preview[data-motion-page="ai-assistant"]{--m21-preview:m21-rise}
+.mx-preview[data-motion-page="automation-center"]{--m21-preview:m21-left}
+.mx-preview[data-motion-page="command-palette"]{--m21-preview:m21-pulse}
+.mx-preview[data-motion-page="quick-tools"]{--m21-preview:m21-bottom}
+.mx-preview[data-motion-page="activity"]{--m21-preview:m21-left}
+.mx-preview[data-motion-page="integrations"]{--m21-preview:m21-right}
+.mx-preview[data-motion-page="settings"]{--m21-preview:m21-top}
+
+}
+
+.m21-preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;grid-column:1/-1;width:100%}
+.m21-preview-card{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-soft);min-width:0;display:grid;gap:8px}
+.m21-preview-card>i{height:6px;background:var(--accent);opacity:.55;border-radius:8px;width:70%}
+.m21-preview-card>i:last-child{width:45%;opacity:.25}
+.m21-preview-card span{font-size:12px;color:var(--text);overflow-wrap:anywhere}
+.m21-page-list{margin-top:10px}.m21-page-list summary{padding:8px 0}.m21-page-list>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+.m21-page-list button{display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;min-width:0;font-size:12px;white-space:normal}.m21-page-list button small{flex:none}
+@media(max-width:650px){.m21-page-list>div,.m21-preview-grid{grid-template-columns:1fr}}
+
+/* Additional visible motion on small, isolated text and icon elements only. */
+@media (prefers-reduced-motion: no-preference) {
+.ccfs-page-transition:is([data-motion-mode="smooth"],[data-motion-mode="modern"]):not(:has(.wp-focus)) :is(.ov-stat-icon,.ov-link-icon,.dt-icon,.ccfs-auto-module-icon,.nm-agent-icon,.ccfs-ai-avatar,.section-icon,.ccfs-polish-tool-icon,.kb-note-title,.ac-day-heading,.task-meta,.sp-risk-legend>span,.cl-item-head,.acenter-row-body>strong,.eng-result strong){animation:var(--mx-enter,mx-generic) var(--m21-time) var(--mx-ease,ease-out) backwards;animation-delay:calc(var(--m21-delay)*var(--m21-order,0));}
+:root:not(.reduce-motion):not([data-ccfs-motion-global="off"]):is([data-ccfs-motion-command="smooth"],[data-ccfs-motion-command="modern"]) .cp-result:nth-child(-n+6) {animation:m21-command-row 320ms ease-out backwards;}
+:root[data-ccfs-motion-command="modern"] .cp-result:nth-child(2){animation-delay:35ms}
+:root[data-ccfs-motion-command="modern"] .cp-result:nth-child(3){animation-delay:70ms}
+:root[data-ccfs-motion-command="modern"] .cp-result:nth-child(4){animation-delay:105ms}
+@keyframes m21-command-row{from{opacity:.56}to{opacity:1}}
+}
