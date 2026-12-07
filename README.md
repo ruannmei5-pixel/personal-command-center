@@ -1,37 +1,34 @@
-# CCFS Phase 5.6.3 — Workflow Execution History & Audit Trail
+# CCFS Phase 5.6.4 — Workflow Review Scheduling & Execution Safety
 
-**Read-only**, memakai `task.history` yang sudah ada: tidak ada tabel database baru, tidak ada perubahan fungsi `setTasks`, dan tidak ada panggilan AI.
+## Scope
+Adds a **local schedule for manual rule review** in Automation Center, below the audit panel. Daily or weekly review reminders are based on the device clock. No background process, AI API request, notification, execution of workflows, PostgreSQL migrations, or automatic modification of Tasks. Supports at most 15 schedules per browser. Only valid, active rules from Phase 5.6.2 may be scheduled.
 
-## Instalasi (Windows PowerShell)
+**Important:** "Tandai ditinjau" means the user acknowledged a due review; it is **not** an assertion that any workflow was applied. To apply a priority change, open Rule Builder, select the rule and tasks, review, then confirm. Task History remains the source of record for attempted changes that have reached the Tasks collection; audit is not server-verified synchronization.
 
-Ekstrak **seluruh ZIP**. Buka PowerShell di folder `ccfs-phase5-6-3-safe` yang berisi `install.py` dan `payload`.
+Schedule data is stored in `localStorage` (not synced). A schedule created after its day's scheduled time only becomes due at the next occurrence. Browser must be open for the user to see reminders. No push notification or unattended execution.
+
+## Install on Windows
+Extract the entire ZIP. In PowerShell inside `ccfs-phase5-6-4-safe`:
 
 ```powershell
 py .\install.py "D:\Projects\Command Center\command-center" --check
 py .\install.py "D:\Projects\Command Center\command-center"
 ```
 
-Jalankan baris kedua **hanya jika** hasil baris pertama `CHECK OK`.
+Proceed with install only if `CHECK OK` appeared. `INSTALL BLOCKED` means stop and inspect the local source, do not circumvent checks.
 
-## Uji setelah instalasi
+## Verify
 
 ```powershell
 cd "D:\Projects\Command Center\command-center"
-node --test checks/automation.audit.spec.mjs
+node --test checks/automation.schedule-review.spec.mjs
 npm run build
 npm run lint
 ```
 
-Buka `http://localhost:5173/#/automation-center`. Di bawah Rule Builder terdapat **Workflow Execution History**; pilih sumber/periode dan export CSV.
+Go to `http://localhost:5173/#/automation-center`, scroll under Workflow Execution History to Workflow Review Schedule. First create a rule in Rule Builder if none is available; save a schedule, refresh, and verify its state. Do not modify task data just to test the reminder.
 
-## Batasan yang disengaja
+## Code files
+Installer only modifies `src/features/automation/AutomationCenterPage.jsx` (two narrowly scoped insertions). All other files are new. Installer backs up the changed page in `.ccfs-backups/phase5-6-4-...`. Does not change `AppShell`, backend, or PostgreSQL.
 
-- Hanya membaca event `Rule Builder: priority to ... (manually approved)` dan `Workflow: priority to ... (manually approved)` yang sudah tersimpan di `task.history`.
-- **Tidak** mencatat percobaan yang ditolak/konflik, dan **tidak** mengklaim data sudah tersinkron ke PostgreSQL.
-- History Tasks bisa dibatasi (maksimal 100 event per task pada sistem yang ada), dan akan hilang bersama task jika task dihapus.
-- Rentang waktu berbasis UTC, dan judul/project/priority yang ditampilkan adalah **kondisi tugas sekarang**, bukan snapshot saat event.
-- Ekspor CSV berisi judul dan project tugas; periksa sebelum membagikannya.
-- Installer hanya mengubah `src/features/automation/AutomationCenterPage.jsx` (dua sisipan), membuat 4 file baru, dan membuat backup asli di `.ccfs-backups`.
-- Tidak menimpa file berbeda, tidak menggandakan pemasangan, dan menerima LF/CRLF Windows.
-
-Jika `INSTALL BLOCKED`, **jangan** mengubah/menghapus validasi. Kirim pesan error untuk pemeriksaan kode lokal.
+If the local `AutomationCenterPage.jsx` has different imports/mounts, installation is intentionally blocked. Unit test and installer preflight do not replace complete build and UI regression testing on your machine.
