@@ -6,6 +6,11 @@ import { DEVICE_TYPES, addObservation, createMonitorDevice, deviceStatus, normal
 import './network-monitor.css';
 import './monitor-motion.css'; // CCFS_UX_EXPERIENCE_610
 import NetworkInsightsPanel from './NetworkInsightsPanel.jsx'; // CCFS_PHASE_7_3_NETWORK_INSIGHTS
+import {normalizeSample} from './monitorModel.js';
+import HostTelemetryPanel from './HostTelemetryPanel.jsx';
+import DeepDiagnosticsPanel from './DeepDiagnosticsPanel.jsx';
+import {DEEP_TEST_WINDOW_MS,runDeepTest} from './deepTest.mjs';
+import './network-cyber.css'; // CCFS_PHASE_7_3_1_CYBER_CONSOLE
 
 const EMPTY = [];
 const AGENT_PATH = '/api/monitor';
@@ -17,7 +22,7 @@ const elapsed = (at) => at ? formatDate(at) : 'Belum pernah dicek';
 async function requestAgent(path, options={}) {
   const response = await fetch(`${AGENT_PATH}${path}`, {
     ...options, headers: { 'X-CCFS-Agent': '1', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
-    cache: 'no-store', signal: AbortSignal.timeout(9500),
+    cache: 'no-store', signal: options.signal ? AbortSignal.any([options.signal,AbortSignal.timeout(9500)]) : AbortSignal.timeout(9500),
   });
   let body;
   try { body = await response.json(); } catch { throw new Error('Agent tidak memberikan respons JSON. Periksa konfigurasi proxy Vite.'); }
@@ -68,6 +73,10 @@ export default function NetworkMonitorPage() {
   const [notice,setNotice] = useState('');
   const [filter,setFilter] = useState('');
   const [now,setNow] = useState(() => Date.now());
+  const [deepRunning,setDeepRunning]=useState(false);
+  const [deepState,setDeepState]=useState(null);
+  const deepAbort=useRef(null);
+  useEffect(()=>()=>deepAbort.current?.abort(),[]);
   const refreshAgent = useCallback(async()=>{
     setHealthLoading(true);
     try { const response = await requestAgent('/health');
@@ -107,10 +116,48 @@ export default function NetworkMonitorPage() {
       setNotice(errors.length?errors.join(' · '):'Pengukuran ICMP selesai. Riwayat tersimpan melalui repository.');setNow(Date.now());
     } finally {busy.current=false;setChecking(null);}
   }
+  function cancelDeepCheck(){deepAbort.current?.abort();}
+  async function runDeepCheck(device) {
+    if(busy.current||!device||!agent.connected||!agent.allowedIPv4.includes(device.address))return;
+    busy.current=true;setChecking('deep');setDeepRunning(true);setNotice('');
+    const controller=new AbortController();deepAbort.current=controller;
+    const began=Date.now();
+    setDeepState({status:'running',attempt:0,phase:'Preparing',percent:0,elapsedMs:0,events:[],result:null});
+    const ticker=setInterval(()=>setDeepState(prev=>prev?.status==='running'?{
+      ...prev,elapsedMs:Date.now()-began,percent:Math.min(99,Math.floor((Date.now()-began)/DEEP_TEST_WINDOW_MS*100))
+    }:prev),200);
+    try {
+      const result=await runDeepTest({address:device.address,signal:controller.signal,
+        probe:async(address,signal)=>{
+          const reading=await requestAgent('/probe',{method:'POST',body:JSON.stringify({address}),signal});
+          if(reading.address!==address)throw new Error('Agent mengembalikan alamat berbeda.');
+          const sample=normalizeSample({...reading,source:'local-agent'});
+          if(!sample)throw new Error('Pengukuran agent tidak valid.');
+          if(!signal.aborted)repo.setItems(old=>old.map(d=>d.id===device.id&&d.address===address?addObservation(d,reading):d));
+          return sample;
+        },
+        onAttempt:index=>setDeepState(prev=>({...prev,attempt:index,phase:`ICMP ${index}/3`,events:[...prev.events,{kind:'info',text:`Probe ${index}/3 dikirim melalui agent lokal.`}].slice(-8)})),
+        onSample:(sample,index)=>setDeepState(prev=>({...prev,events:[...prev.events,{kind:'success',text:`Probe ${index}: ${sample.replies}/3 balasan, loss ${sample.packetLossPct}%${sample.latencyMs!==null?`, RTT ${sample.latencyMs} ms`:''}.`}].slice(-8)})),
+        onFailure:(message,index)=>setDeepState(prev=>({...prev,events:[...prev.events,{kind:'error',text:`Probe ${index} gagal: ${message}`}].slice(-8)})),
+      });
+      setDeepState(prev=>({...prev,status:'completed',percent:100,phase:'Completed',elapsedMs:result.durationMs,result,
+        events:[...prev.events,{kind:result.status==='completed'?'success':'info',text:`Sesi selesai: ${result.measured}/${result.attempts} pengukuran valid. RX/TX dicatat terpisah dari adapter host.`}].slice(-8)}));
+      setNotice('Deep Test selesai. Periksa hasil ICMP dan status penyimpanan di repository.');
+    } catch(error) {
+      if(controller.signal.aborted||error?.name==='AbortError'){
+        setDeepState(prev=>({...prev,status:'cancelled',phase:'Cancelled',events:[...prev.events,{kind:'info',text:'Dibatalkan. Sampel valid yang sudah diterima tetap berada di riwayat.'}].slice(-8)}));
+      } else {
+        setDeepState(prev=>({...prev,status:'error',phase:'Error',events:[...prev.events,{kind:'error',text:String(error?.message||'Deep Test failed').slice(0,160)}].slice(-8)}));
+      }
+    } finally {
+      clearInterval(ticker);if(deepAbort.current===controller)deepAbort.current=null;
+      busy.current=false;setChecking(null);setDeepRunning(false);setNow(Date.now());
+    }
+  }
   if(repo.status==='loading')return <main className="page-content nm-page"><div className="panel nm-empty">Memuat inventaris jaringan…</div></main>;
   if(repo.status==='error')return <main className="page-content nm-page"><div className="panel nm-empty" role="alert"><AlertCircle/> Repository gagal dibaca: {repo.error?.message}<button className="secondary-button" onClick={repo.retry}>Retry</button></div></main>;
   return <main className={`page-content nm-page ${checking !== null ? "nm-testing" : ""}`}>
-    <header className="page-title nm-heading"><div><span className="eyebrow">ENGINEERING · PHASE 3.5</span><h1><Activity size={28}/> Network Monitor</h1><p>Device inventory, actual ICMP observations, latency, packet loss, and saved history. No fabricated live status.</p></div>
+    <header className="page-title nm-heading"><div><span className="eyebrow">NETWORK OPERATIONS · PHASE 7.3.1</span><h1><Activity size={28}/> Network Monitor</h1><p>Real ICMP diagnostics, host adapter telemetry, and historical insights. All values are measured, never simulated.</p></div>
       <button className="primary-button" type="button" onClick={()=>startForm()}><Plus size={17}/> Add device</button>
     </header>
     <HealthBanner agent={agent} refresh={refreshAgent} loading={healthLoading}/>
@@ -125,6 +172,8 @@ export default function NetworkMonitorPage() {
       <div className="panel"><span>No ICMP reply</span><strong>{stats.down}</strong><small>Last check within 2 minutes</small></div>
       <div className="panel"><span>Not currently monitored</span><strong>{stats.notMonitored}</strong><small>Offline, unapproved, stale, or untested</small></div>
     </div>
+    <HostTelemetryPanel agentConnected={agent.connected}/>
+    <DeepDiagnosticsPanel device={selected} agent={agent} running={deepRunning} onStart={runDeepCheck} onCancel={cancelDeepCheck} session={deepState}/>
     <NetworkInsightsPanel devices={repo.items} agent={agent} now={now}/>
     {repo.saveError&&<p className="nm-message nm-error" role="alert">Penyimpanan gagal: {repo.saveError.message}. Jangan hapus data sebelum ekspor backup.</p>}
     {notice&&<p className="nm-message" role="status">{notice}</p>}

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { isPrivateOrLoopbackIPv4, normalizeAllowlist, runPing } from './agentUtils.mjs';
+import { readHostTelemetry } from './hostTelemetry.mjs'; // CCFS_PHASE_7_3_1_HOST_COUNTERS
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const HOST='127.0.0.1', PORT=4318;
 let active=0;
@@ -17,6 +18,10 @@ const server=http.createServer(async(req,res)=>{
     const list=await allowed();
     if(req.method==='GET' && req.url==='/api/monitor/health'){
       json(res,200,{connected:true,mode:'real',source:'local-agent',allowedIPv4:list});return;
+    }
+    if(req.method==='GET' && req.url==='/api/monitor/telemetry'){
+      // Windows PC adapters only. This does not read counters from the approved remote device.
+      json(res,200,await readHostTelemetry());return;
     }
     if(req.method==='POST' && req.url==='/api/monitor/probe'){
       if(req.headers['content-type']?.split(';')[0]!=='application/json'){json(res,415,{error:'JSON required'});return;}
