@@ -1,0 +1,21 @@
+/* Phase 5.6.3 — scoped audit view. No global overrides. */
+.ccfs-automation-audit{padding:20px;margin-top:16px;min-width:0}
+.ccfs-aa-head{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.ccfs-aa-head h2{display:flex;align-items:center;gap:9px;margin:6px 0;color:var(--text);font-size:17px}
+.ccfs-aa-head h2 svg{color:var(--accent)}
+.ccfs-aa-head p{max-width:760px}
+.ccfs-aa-readonly{display:flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid var(--border);border-radius:99px;font-size:11px;white-space:nowrap;color:var(--text)}
+.ccfs-aa-filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:18px}
+.ccfs-aa-filters label{display:grid;gap:5px;min-width:165px;font-size:11px;color:var(--muted)}
+.ccfs-aa-filters select{min-height:37px;background:var(--surface-soft);border:1px solid var(--border);border-radius:9px;padding:8px;color:var(--text);width:100%}
+.ccfs-aa-filters button{min-height:37px;display:inline-flex;align-items:center;gap:6px}
+.ccfs-aa-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:17px 0}
+.ccfs-aa-stats>div{min-width:0;display:grid;gap:4px;background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;padding:12px}
+.ccfs-aa-stats strong{font-size:22px;color:var(--text)}.ccfs-aa-stats small,.ccfs-aa-item small{color:var(--muted);font-size:11px}
+.ccfs-aa-list{display:grid;gap:8px;max-height:430px;overflow:auto}
+.ccfs-aa-item{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;padding:12px;border:1px solid var(--border);border-radius:10px}
+.ccfs-aa-item>div{display:grid;gap:5px;min-width:0}
+.ccfs-aa-item strong,.ccfs-aa-item span{font-size:12px;color:var(--text);overflow-wrap:anywhere}
+.ccfs-automation-audit .ccfs-aa-empty,.ccfs-automation-audit .ccfs-aa-note{font-size:11px;line-height:1.7;color:var(--muted);margin:12px 0 0}
+@media(max-width:700px){.ccfs-aa-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ccfs-aa-item{grid-template-columns:1fr}}
+@media(max-width:450px){.ccfs-automation-audit{padding:14px}.ccfs-aa-filters label{width:100%}}

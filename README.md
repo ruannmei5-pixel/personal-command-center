@@ -1,51 +1,37 @@
-# CCFS Phase 5.6.2 — Workflow Templates & Rule Builder
+# CCFS Phase 5.6.3 — Workflow Execution History & Audit Trail
 
-## Scope
-Adds a **Workflow Templates & Rule Builder** panel below Phase 5.6.1 Automation Overview.
+**Read-only**, memakai `task.history` yang sudah ada: tidak ada tabel database baru, tidak ada perubahan fungsi `setTasks`, dan tidak ada panggilan AI.
 
-- Three built-in templates: urgent deadlines → High; overdue → High; Low with nearby deadlines → Medium.
-- Save up to 15 custom configurations in this browser's localStorage.
-- Conditions: source priority, deadline window (0/1/3/7/14 days), include overdue, optional exact project name.
-- Outcome: priority → Medium or High **only**. No completion, deletion, or creation.
-- Preview (max 30 proposals); checkbox selection; review; explicit browser confirm.
-- Revalidate every selected task against the latest Tasks collection and reject the entire batch on conflict.
-- Record each approved priority change in Task History through the existing `setTasks` collection setter.
-- No background scheduling, no AI calls, no new backend endpoint, no PostgreSQL migrations.
+## Instalasi (Windows PowerShell)
 
-**Important:** Saving rules does NOT activate background automation or modify Tasks. Rules are browser-local and not automatically synced to other devices. Before applying approved changes, back up CCFS data as well as the installer-managed code backup.
-
-## Install from extracted ZIP (Windows)
+Ekstrak **seluruh ZIP**. Buka PowerShell di folder `ccfs-phase5-6-3-safe` yang berisi `install.py` dan `payload`.
 
 ```powershell
 py .\install.py "D:\Projects\Command Center\command-center" --check
-```
-
-Only if `CHECK OK - no files modified`:
-
-```powershell
 py .\install.py "D:\Projects\Command Center\command-center"
 ```
 
-The installer adds 4 files and changes ONLY:
-- `src/app/AppShell.jsx`
-- `src/features/automation/AutomationCenterPage.jsx`
+Jalankan baris kedua **hanya jika** hasil baris pertama `CHECK OK`.
 
-The original source files are backed up under `.ccfs-backups/phase-5-6-2-<timestamp>/`.
-If you see `INSTALL BLOCKED`, do not bypass it. It means your local Phase 5.6.1 integration diverges from the verified baseline. Contact the developer with the exact error. It never overwrites unknown destination files.
-
-## Verify
+## Uji setelah instalasi
 
 ```powershell
 cd "D:\Projects\Command Center\command-center"
-node --test checks/automation.rule-builder.spec.mjs
+node --test checks/automation.audit.spec.mjs
 npm run build
 npm run lint
 ```
 
-Open `http://localhost:5173/#/automation-center` and scroll below **Snapshot Tugas**. Use a sample task with a deadline in the configured window to verify proposals. Changes only occur after two confirmations. Verify the Task History and storage/sync status afterwards.
+Buka `http://localhost:5173/#/automation-center`. Di bawah Rule Builder terdapat **Workflow Execution History**; pilih sumber/periode dan export CSV.
 
-## Constraints
+## Batasan yang disengaja
 
-- Only tests of the module and a simulated Phase 5.6.1 integration were performed for this bundle; a full build of your local CCFS cannot be claimed until you run it on Windows.
-- Unlike account-synced Tasks, custom rule configurations are stored only on this browser. Clearing site data may remove them.
-- The workflow engine is deterministic; despite appearing under Automation Center, it is not yet a background agent or an autonomous AI action tool.
+- Hanya membaca event `Rule Builder: priority to ... (manually approved)` dan `Workflow: priority to ... (manually approved)` yang sudah tersimpan di `task.history`.
+- **Tidak** mencatat percobaan yang ditolak/konflik, dan **tidak** mengklaim data sudah tersinkron ke PostgreSQL.
+- History Tasks bisa dibatasi (maksimal 100 event per task pada sistem yang ada), dan akan hilang bersama task jika task dihapus.
+- Rentang waktu berbasis UTC, dan judul/project/priority yang ditampilkan adalah **kondisi tugas sekarang**, bukan snapshot saat event.
+- Ekspor CSV berisi judul dan project tugas; periksa sebelum membagikannya.
+- Installer hanya mengubah `src/features/automation/AutomationCenterPage.jsx` (dua sisipan), membuat 4 file baru, dan membuat backup asli di `.ccfs-backups`.
+- Tidak menimpa file berbeda, tidak menggandakan pemasangan, dan menerima LF/CRLF Windows.
+
+Jika `INSTALL BLOCKED`, **jangan** mengubah/menghapus validasi. Kirim pesan error untuk pemeriksaan kode lokal.

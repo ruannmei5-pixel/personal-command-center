@@ -1,106 +1,121 @@
 #!/usr/bin/env python3
-"""CCFS Phase 5.6.2 — fail-closed, atomic installer with backup."""
-import argparse
-from datetime import datetime
+"""Conservative, transactional installer for CCFS Phase 5.6.3."""
 from pathlib import Path
-import os
+import argparse
+import datetime as dt
 import shutil
 import sys
-import tempfile
 
-ROOT = Path(__file__).resolve().parent
-FILES = ROOT/'files'
-APP = Path('src/app/AppShell.jsx')
-PAGE = Path('src/features/automation/AutomationCenterPage.jsx')
-NEW = [Path('src/features/automation/RuleBuilderPanel.jsx'), Path('src/features/automation/ruleBuilder.mjs'), Path('src/features/automation/rule-builder.css'), Path('checks/automation.rule-builder.spec.mjs')]
-MARK = 'CCFS_PHASE_5_6_2_RULE_BUILDER'
-ORIGINAL_CALL = '<AutomationCenterPage tasks={tasks} dataStatus={data.status} />'
-NEW_CALL = '<AutomationCenterPage tasks={tasks} setTasks={setTasks} dataStatus={data.status} />'
-PAGE_FUNCTION = "export default function AutomationCenterPage({ tasks = [], dataStatus = 'loading' })"
-NEW_FUNCTION = "export default function AutomationCenterPage({ tasks = [], setTasks, dataStatus = 'loading' })"
-IMPORT = "import './automation-center.css';"
-NEW_IMPORT = "import RuleBuilderPanel from './RuleBuilderPanel.jsx'; // "+MARK
-PANEL = '    <RuleBuilderPanel tasks={tasks} setTasks={setTasks} dataStatus={dataStatus} />'
+TAG = 'CCFS_PHASE_5_6_3_AUDIT_TRAIL'
+REL = Path('src/features/automation/AutomationCenterPage.jsx')
+FILES = [
+    Path('src/features/automation/automationAudit.mjs'),
+    Path('src/features/automation/AutomationAuditPanel.jsx'),
+    Path('src/features/automation/automation-audit.css'),
+    Path('checks/automation.audit.spec.mjs'),
+]
+IMP_ANCHOR = "import RuleBuilderPanel from './RuleBuilderPanel.jsx'; // CCFS_PHASE_5_6_2_RULE_BUILDER"
+PANEL_ANCHOR = '    <RuleBuilderPanel tasks={tasks} setTasks={setTasks} dataStatus={dataStatus} />'
+IMP = "import AutomationAuditPanel from './AutomationAuditPanel.jsx'; // " + TAG
+PANEL = '    <AutomationAuditPanel tasks={tasks} dataStatus={dataStatus} />'
 
-class Block(Exception): pass
+class Blocked(Exception):
+    pass
 
-def single(text, anchor, name):
-    n=text.count(anchor)
-    if n!=1: raise Block(f'{name}: expected 1 matching anchor; found {n}. Refusing to alter local changes.')
+def nl_of(data):
+    return '\r\n' if b'\r\n' in data else '\n'
 
-def read(root,rel):
-    p=root/rel
-    if not p.is_file() or p.is_symlink(): raise Block(f'Required file missing or symlink: {rel}')
-    raw=p.read_bytes()
-    try: return raw.decode('utf-8').replace('\r\n','\n'), ('\r\n' if b'\r\n' in raw else '\n')
-    except UnicodeDecodeError: raise Block(f'Not UTF-8: {rel}')
+def check(project, payload):
+    if not (project / 'package.json').is_file():
+        raise Blocked('package.json tidak ditemukan. Periksa lokasi root proyek.')
+    file = project / REL
+    if not file.is_file():
+        raise Blocked(f'{REL} tidak ditemukan. Phase 5.6.1 diperlukan.')
+    raw = file.read_bytes()
+    try: s = raw.decode('utf-8')
+    except UnicodeDecodeError: raise Blocked('AutomationCenterPage.jsx bukan UTF-8.')
+    normalized = s.replace('\r\n','\n')
+    anchors = [IMP_ANCHOR, PANEL_ANCHOR]
+    for anchor in anchors:
+        if normalized.count(anchor) != 1:
+            raise Blocked('Struktur Phase 5.6.2 tidak cocok: '+anchor[:60])
+    if 'export default function AutomationCenterPage' not in normalized or 'dataStatus' not in normalized:
+        raise Blocked('Komponen Automation Center tidak sesuai.')
+    installed = IMP in normalized and PANEL in normalized
+    partial = (IMP in normalized) != (PANEL in normalized)
+    if partial: raise Blocked('Integrasi audit tampak terpasang sebagian. Hentikan agar tidak menimpa edit lokal.')
+    if TAG in normalized and not installed:
+        raise Blocked('Penanda Phase 5.6.3 ada tetapi integrasi tidak lengkap.')
+    expected_new = {p:(payload/p).read_bytes() for p in FILES}
+    existing = []
+    for p,data in expected_new.items():
+        dest = project/p
+        if dest.exists():
+            if not dest.is_file() or dest.read_bytes() != data:
+                raise Blocked(f'File {p} sudah ada dengan isi berbeda. Tidak akan ditimpa.')
+            existing.append(p)
+    if installed:
+        if len(existing) != len(FILES):
+            raise Blocked('Panel sudah terpasang tetapi file pendukung belum lengkap. Instalasi ditolak.')
+        return {}, True
+    if existing:
+        raise Blocked('Sebagian file pendukung sudah ada tanpa integrasi. Instalasi ditolak.')
+    # Preserve original newline convention and all existing contents.
+    next_jsx = normalized.replace(IMP_ANCHOR, IMP_ANCHOR+'\n'+IMP, 1).replace(PANEL_ANCHOR, PANEL_ANCHOR+'\n'+PANEL, 1)
+    eol = nl_of(raw)
+    if eol == '\r\n': next_jsx = next_jsx.replace('\n','\r\n')
+    changes = {REL:next_jsx.encode('utf-8')}
+    changes.update(expected_new)
+    return changes, False
 
-def plan(root):
-    if not root.is_dir() or not (root/'package.json').is_file(): raise Block('CCFS project root not found.')
-    app,an=read(root,APP)
-    page,pn=read(root,PAGE)
-    if MARK in page or NEW_IMPORT in page or NEW_CALL in app or 'RuleBuilderPanel' in page:
-        if page.count(MARK)!=1 or page.count(NEW_IMPORT)!=1 or page.count(PANEL)!=1 or app.count(NEW_CALL)!=1 or NEW_FUNCTION not in page or ORIGINAL_CALL in app:
-            raise Block('Phase 5.6.2 found partially installed or edited; refusing.')
-        for f in NEW:
-            if not (root/f).is_file(): raise Block(f'Phase 5.6.2 component missing: {f}')
-        return {},True
-    for rel in [Path('src/features/tasks/workflowRules.mjs'),Path('src/features/tasks/smartNotificationRules.mjs')]: read(root,rel)
-    single(app,ORIGINAL_CALL,'Automation Center route')
-    single(page,PAGE_FUNCTION,'Automation Center function')
-    single(page,IMPORT,'Automation Center CSS import')
-    single(page,'  </main>;','Automation Center closing')
-    if '<SmartNotifications' not in (root/'src/features/tasks/TasksPage.jsx').read_text(encoding='utf-8') or '<WorkflowAutomation' not in (root/'src/features/tasks/TasksPage.jsx').read_text(encoding='utf-8'):
-        raise Block('Phase 5.5.4/5.5.5 UI integration is missing.')
-    if 'const setTasks = data.tasks.setItems;' not in app: raise Block('Live setTasks setter missing.')
-    for rel in NEW:
-        if (root/rel).exists() or (root/rel).is_symlink(): raise Block(f'File would be overwritten: {rel}')
-        if not (FILES/rel).is_file(): raise Block(f'Installer payload incomplete: {rel}. Re-extract the ZIP.')
-    patched_app=app.replace(ORIGINAL_CALL,NEW_CALL,1)
-    patched_page=page.replace(IMPORT,IMPORT+'\n'+NEW_IMPORT,1).replace(PAGE_FUNCTION,NEW_FUNCTION,1).replace('  </main>;',PANEL+'\n  </main>;',1)
-    changes={APP:patched_app.replace('\n',an).encode('utf-8'),PAGE:patched_page.replace('\n',pn).encode('utf-8')}
-    for rel in NEW: changes[rel]=(FILES/rel).read_bytes()
-    return changes,False
-
-def atomic(path,data):
-    path.parent.mkdir(parents=True,exist_ok=True)
-    fd,p=tempfile.mkstemp(prefix='.ccfs-562-',dir=path.parent)
+def install(root, payload, changes):
+    stamp=dt.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    backup=root/'.ccfs-backups'/f'phase-5-6-3-{stamp}'
+    backup.mkdir(parents=True, exist_ok=False)
+    modified = []
     try:
-        with os.fdopen(fd,'wb') as f:f.write(data)
-        os.replace(p,path)
-    finally:
-        if os.path.exists(p): os.unlink(p)
+        for p,data in changes.items():
+            dest=root/p
+            if dest.exists():
+                copy=backup/p
+                copy.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copy2(dest,copy)
+            modified.append((dest,p,dest.exists()))
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            temp=dest.with_name(dest.name+'.ccfs-563.tmp')
+            try:
+                temp.write_bytes(data)
+                temp.replace(dest)
+            finally:
+                if temp.exists(): temp.unlink()
+    except Exception:
+        for dest,p,had in reversed(modified):
+            if had and (backup/p).exists(): shutil.copy2(backup/p,dest)
+            elif not had and dest.exists(): dest.unlink()
+        raise
+    return backup
 
 def main():
-    cli=argparse.ArgumentParser(description='CCFS Phase 5.6.2 Workflow Rule Builder')
-    cli.add_argument('project');cli.add_argument('--check',action='store_true')
-    a=cli.parse_args();root=Path(a.project).expanduser().resolve()
+    parser=argparse.ArgumentParser(description='Install CCFS Phase 5.6.3 (safe audit trail)')
+    parser.add_argument('project', type=Path)
+    parser.add_argument('--check',action='store_true')
+    args=parser.parse_args()
+    root=args.project.expanduser().resolve()
+    payload=Path(__file__).resolve().parent/'payload'
     try:
-        changes,already=plan(root)
-        if already: print('ALREADY INSTALLED - no files modified');return 0
-        if a.check:
-            print('CHECK OK - no files modified')
-            print('Will update AppShell.jsx + AutomationCenterPage.jsx and add 4 files. No database migration.')
+        changes,installed=check(root,payload)
+        if args.check:
+            print('CHECK OK - no files modified'+(' (already installed)' if installed else ''))
             return 0
-        backup=root/'.ccfs-backups'/('phase-5-6-2-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
-        backup.mkdir(parents=True,exist_ok=False)
-        for rel in [APP,PAGE]:
-            dest=backup/rel;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(root/rel,dest)
-        added=[]
-        try:
-            for rel,data in changes.items():
-                atomic(root/rel,data)
-                if rel in NEW:added.append(root/rel)
-        except Exception:
-            for rel in [APP,PAGE]:atomic(root/rel,(backup/rel).read_bytes())
-            for f in added:
-                if f.is_file():f.unlink()
-            raise
-        print('INSTALL OK - Phase 5.6.2 Workflow Templates & Rule Builder installed.')
-        print('Backup: '+str(backup))
-        print('Verify: node --test checks/automation.rule-builder.spec.mjs && npm run build && npm run lint')
+        if installed:
+            print('INSTALL OK - already installed; no files modified')
+            return 0
+        backup=install(root,payload,changes)
+        print('INSTALL OK - Phase 5.6.3 Audit Trail installed')
+        print('Backup:',backup)
         return 0
-    except (OSError,Block) as e:
-        print('INSTALL BLOCKED: '+str(e));return 2
+    except (Blocked,FileNotFoundError,OSError) as e:
+        print('INSTALL BLOCKED:',e)
+        return 1
 
 if __name__=='__main__':sys.exit(main())

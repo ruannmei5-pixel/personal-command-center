@@ -4,6 +4,7 @@ import { buildAutomationOverview, OVERVIEW_WINDOWS } from './automationOverview.
 import { localDateKey } from '../tasks/smartNotificationRules.mjs';
 import './automation-center.css';
 import RuleBuilderPanel from './RuleBuilderPanel.jsx'; // CCFS_PHASE_5_6_2_RULE_BUILDER
+import AutomationAuditPanel from './AutomationAuditPanel.jsx'; // CCFS_PHASE_5_6_3_AUDIT_TRAIL
 
 function StatusCard({ name, description, icon: Icon, tag, link }) {
   return <article className="ccfs-auto-module">
@@ -50,5 +51,6 @@ export default function AutomationCenterPage({ tasks = [], setTasks, dataStatus 
       </>}
     </section>
     <RuleBuilderPanel tasks={tasks} setTasks={setTasks} dataStatus={dataStatus} />
+    <AutomationAuditPanel tasks={tasks} dataStatus={dataStatus} />
   </main>;
 }
