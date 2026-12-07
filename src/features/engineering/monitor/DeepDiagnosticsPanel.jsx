@@ -1,5 +1,6 @@
 import { Activity, CheckCircle2, Clock3, Play, Square, Wifi } from 'lucide-react';
 
+import {TestRadar} from '../visual/EngineeringMotion.jsx'; // CCFS_MOTION_V33
 // Presentation only: the existing allowlisted ICMP runner supplies all results.
 export default function DeepDiagnosticsPanel({device,agent,running,busy=false,onStart,onCancel,session}) {
   const allowed=Boolean(device&&agent?.connected&&agent.allowedIPv4?.includes(device.address));
@@ -12,6 +13,7 @@ export default function DeepDiagnosticsPanel({device,agent,running,busy=false,on
   return <section className="panel nm-cyber-deep ccfs-polish-deep" aria-label="Deep Test">
     <header className="ccfs-polish-deep-head"><div><h2><Activity size={18}/> Deep Test</h2><p>{device?.name||'Select a device'} {device?` · ${device.address}`:''}</p></div><span className="nm-cyber-safe">{allowed?'Approved target':agent?.connected?'Select approved target':'Agent offline'}</span></header>
     <div className="ccfs-polish-test-center">
+      <TestRadar running={running}/>
       <div className={`ccfs-polish-test-ring ${running?'is-running':''} ${result?'is-complete':''}`} style={{'--ccfs-progress':`${percent}%`}} role={running?'progressbar':undefined} aria-label="Elapsed test window" aria-valuemin={running?0:undefined} aria-valuemax={running?100:undefined} aria-valuenow={running?percent:undefined}>
         <div className="ccfs-polish-test-core">{running?<><strong>{seconds>0?`${seconds}s`:'…'}</strong><small>{seconds>0?'Testing':'Finishing'}</small></>:result?<><CheckCircle2 size={30}/><small>Finished</small></>:<><Wifi size={33}/><small>15 sec</small></>}</div>
       </div>

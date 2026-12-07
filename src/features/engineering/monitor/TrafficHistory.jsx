@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {Download,Activity} from 'lucide-react';
 import {trafficSummary,trafficCsv,icmpCsv} from './trafficHistory.mjs';
-import './traffic-history.css';
+import './traffic-history.css'; // CCFS_MOTION_V33
 const fmt=v=>v===null?'—':v.toFixed(3)+' Mbps';
 function save(name,data){const url=URL.createObjectURL(new Blob(['\uFEFF',data],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}}
 function Graph({rows}){
@@ -10,7 +10,7 @@ function Graph({rows}){
  function segments(k){const out=[];let part=[];rows.forEach((r,i)=>{if(i&&Date.parse(r.at)-Date.parse(rows[i-1].at)>12000){out.push(part);part=[];}part.push(`${x(r)},${y(r[k])}`);});if(part.length)out.push(part);return out;}
  return <svg viewBox="0 0 580 155" role="img" aria-label="Measured host RX and TX Mbps over time">
  {[0,.5,1].map(t=><g key={t}><line x1="48" x2="560" y1={y(t*max)} y2={y(t*max)} stroke="currentColor" opacity=".15"/><text x="42" y={y(t*max)+3} textAnchor="end" fill="currentColor" fontSize="10">{(t*max).toFixed(3)}</text></g>)}
- {['rx','tx'].map(k=><g key={k} stroke={k==='rx'?'#27c9dc':'var(--accent)'}>{segments(k).map((p,i)=><polyline key={i} points={p.join(' ')} fill="none" strokeWidth="2"/>)}{rows.map(r=><circle key={r.at} cx={x(r)} cy={y(r[k])} r="2" fill={k==='rx'?'#27c9dc':'var(--accent)'}><title>{new Date(r.at).toLocaleString()} · {k.toUpperCase()} {r[k]} Mbps</title></circle>)}</g>)}
+ {['rx','tx'].map(k=><g key={k} stroke={k==='rx'?'#27c9dc':'var(--accent)'}>{segments(k).map((p,i)=><polyline className="m33-measured-line" key={i} points={p.join(' ')} fill="none" strokeWidth="2"/>)}{rows.map(r=><circle className={r===rows.at(-1)?"m33-latest-point":undefined} key={r.at} cx={x(r)} cy={y(r[k])} r="2" fill={k==='rx'?'#27c9dc':'var(--accent)'}><title>{new Date(r.at).toLocaleString()} · {k.toUpperCase()} {r[k]} Mbps</title></circle>)}</g>)}
  <text x="48" y="148" fill="currentColor" fontSize="10">{new Date(start).toLocaleTimeString()}</text><text x="560" y="148" textAnchor="end" fill="currentColor" fontSize="10">{new Date(end).toLocaleTimeString()}</text></svg>;
 }
 export default function TrafficHistory({rows,adapter,connected,devices,onClear}){

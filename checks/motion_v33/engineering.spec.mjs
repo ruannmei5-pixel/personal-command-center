@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {radarActive,pathSteps} from '../../src/features/engineering/visual/engineeringVisual.mjs';
+const doc={nodes:[{id:'c',name:'Client'},{id:'s',name:'Switch'},{id:'a',name:'Router A'},{id:'b',name:'Router B'}],links:[{from:'s',to:'c'},{from:'s',to:'a'},{from:'s',to:'b'}]};
+const result=id=>({master:{id,path:['c','s',id]},tie:false});
+test('radar only while actual running flag true',()=>{assert.equal(radarActive(true),true);for(const v of [false,undefined,null,'true',1])assert.equal(radarActive(v),false)});
+test('path follows selected master in order',()=>{assert.deepEqual(pathSteps(doc,result('a')).map(x=>x.name),['Client','Switch','Router A']);assert.equal(pathSteps(doc,result('b')).at(-1).name,'Router B')});
+test('no path for tie or missing master',()=>{assert.deepEqual(pathSteps(doc,{...result('a'),tie:true}),[]);assert.deepEqual(pathSteps(doc,null),[])});
+test('reject disconnected or unknown path',()=>{assert.deepEqual(pathSteps(doc,{master:{id:'a',path:['c','a']}}),[]);assert.deepEqual(pathSteps(doc,result('missing')),[])});
+test('reject cyclic or wrong target path',()=>{assert.deepEqual(pathSteps(doc,{master:{id:'b',path:['c','s','a','s','b']}}),[]);assert.deepEqual(pathSteps(doc,{master:{id:'b',path:['c','s','a']}}),[])});

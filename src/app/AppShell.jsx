@@ -5,6 +5,7 @@ import "../styles/motion-experience.css"; // CCFS_UX_EXPERIENCE_610
 import "../styles/motion-v2.css"; // CCFS_MOTION_V2
 import "../styles/motion-v31.css"; // CCFS_MOTION_V31
 import "../styles/motion-v32.css"; // CCFS_MOTION_V32
+import "../styles/motion-v33.css"; // CCFS_MOTION_V33
 import {installCinematicVisibility} from "../features/dashboard/cinematicModel.mjs";
 import {installInteractiveMotion} from "../features/motion/interactiveMotion.mjs";
 import {effectiveMotion,motionPage,normalizeMode} from "../features/motion/motionModel.mjs";

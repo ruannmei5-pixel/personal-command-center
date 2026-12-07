@@ -1,0 +1,27 @@
+/* CCFS_MOTION_V33 — visual only. Never move topology coordinates or change metric values. */
+.m33-radar-row{display:flex;align-items:center;justify-content:center;gap:12px;text-align:left;color:var(--accent);max-width:100%;padding:6px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft)}
+.m33-radar{width:54px;height:54px;flex:none}.m33-radar-grid{fill:none;stroke:currentColor;stroke-width:.8;opacity:.35}.m33-radar-row strong,.m33-radar-row small{display:block}.m33-radar-row small{color:var(--muted);font-size:11px}.m33-sweep{transform-origin:32px 32px}
+.m33-flow{padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft);min-width:0}.m33-flow-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.m33-flow ol{display:flex;align-items:center;flex-wrap:wrap;gap:7px;list-style:none;padding:0;margin:12px 0 0}.m33-flow li{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}.m33-flow li>span{border:1px solid var(--accent);border-radius:8px;padding:7px 10px;overflow-wrap:anywhere;color:var(--text)}.m33-flow-arrow{color:var(--accent);font-style:normal;font-size:18px}.ccfs-fo-candidates article[data-m33-role="master"]{border-color:var(--accent);background:var(--accent-soft)}
+@keyframes m33-sweep{to{transform:rotate(360deg)}}
+@keyframes m33-reveal{from{opacity:.48}to{opacity:1}}
+@keyframes m33-arrow{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes m33-master{0%{box-shadow:inset 0 0 0 2px var(--accent)}100%{box-shadow:inset 0 0 0 2px transparent}}
+@keyframes m33-signal{0%{opacity:.35}100%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="network-monitor"][data-motion-mode="normal"] .m33-radar-row{animation:m33-reveal 190ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="network-monitor"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .m33-sweep{animation:m33-sweep 3s linear infinite}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="network-monitor"][data-motion-mode="modern"] .m33-sweep{animation-duration:1.8s}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="network-monitor"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .m33-measured-line{animation:m33-reveal 380ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="network-monitor"][data-motion-mode="modern"] .m33-latest-point{animation:m33-signal 560ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="network-topology"]:is([data-motion-mode="normal"],[data-motion-mode="smooth"],[data-motion-mode="modern"]) .m33-flow li{animation:m33-reveal 220ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="network-topology"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .m33-flow-arrow{animation:m33-arrow 1.6s ease-in-out 2}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="network-topology"][data-motion-mode="modern"] .ccfs-fo-candidates article[data-m33-role="master"]{animation:m33-master 600ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="security-posture"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .sp-ring-progress{transition:stroke-dasharray 560ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="security-posture"][data-motion-mode="modern"] .sp-risk-head h2>svg{animation:m33-signal 550ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="network-toolkit"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .eng-result{animation:m33-reveal 380ms ease-out}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="developer-tools"][data-motion-mode="modern"] .dt-result{animation:m33-reveal 560ms ease-out}
+}
+:root[data-m32-hidden] :is(.m33-sweep,.m33-flow-arrow){animation-play-state:paused!important}
+:root:is(.reduce-motion,[data-ccfs-motion-global="off"]) :is(.m33-sweep,.m33-flow-arrow,.m33-radar-row,.m33-measured-line,.m33-latest-point,.m33-flow li,.ccfs-fo-candidates article,.sp-ring-progress,.sp-risk-head h2>svg,.eng-result,.dt-result),
+.ccfs-page-transition[data-motion-mode="off"] :is(.m33-sweep,.m33-flow-arrow,.m33-radar-row,.m33-measured-line,.m33-latest-point,.m33-flow li,.ccfs-fo-candidates article,.sp-ring-progress,.sp-risk-head h2>svg,.eng-result,.dt-result){animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.m33-sweep,.m33-flow-arrow,.m33-radar-row,.m33-measured-line,.m33-latest-point,.m33-flow li,.ccfs-fo-candidates article,.sp-ring-progress,.sp-risk-head h2>svg,.eng-result,.dt-result{animation:none!important;transition:none!important}}
