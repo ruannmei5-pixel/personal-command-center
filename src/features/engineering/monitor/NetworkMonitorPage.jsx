@@ -8,8 +8,7 @@ import './monitor-motion.css'; // CCFS_UX_EXPERIENCE_610
 import NetworkInsightsPanel from './NetworkInsightsPanel.jsx'; // CCFS_PHASE_7_3_NETWORK_INSIGHTS
 import {normalizeSample} from './monitorModel.js';
 import HostTelemetryPanel from './HostTelemetryPanel.jsx';
-import DeepDiagnosticsPanel from './DeepDiagnosticsPanel.jsx';
-import NocSchedulePanel from './NocSchedulePanel.jsx'; // CCFS_PHASE_8_1_2_SCHEDULE
+import UnifiedDiagnostics from './UnifiedDiagnostics.jsx'; // CCFS_PHASE_8_1_2A_UNIFIED
 import {NocFleet,NocDeviceHistory} from './NocHealthPanel.jsx'; // CCFS_PHASE_8_1_1_NOC
 import {DEEP_TEST_WINDOW_MS,runDeepTest} from './deepTest.mjs';
 import './network-cyber.css'; // CCFS_PHASE_7_3_1_CYBER_CONSOLE
@@ -55,6 +54,7 @@ export default function NetworkMonitorPage() {
   const [healthLoading,setHealthLoading] = useState(false);
   const [checking,setChecking] = useState(null); // device id | 'all' | null
   const busy = useRef(false);
+  const [autoActive,setAutoActive]=useState(false);
   const [selectedId,setSelectedId] = useState('');
   const [editingId,setEditingId] = useState(null);
   const [form,setForm] = useState(DEFAULT_FORM);
@@ -90,7 +90,7 @@ export default function NetworkMonitorPage() {
   }catch(error){setFormError(error.message);}}
   function deleteDevice(item){if(!window.confirm(`Hapus ${item.name} dan riwayat pengukurannya?`))return;repo.setItems(old=>old.filter(x=>x.id!==item.id));if(selectedId===item.id)setSelectedId('');setNotice('Perangkat dihapus dari inventaris lokal.');}
   async function runCheck(devices,all=false) {
-    if(busy.current || !agent.connected)return;
+    if(autoActive || busy.current || !agent.connected)return;
     busy.current=true;setChecking(all?'all':devices[0]?.id);setNotice('');
     const errors=[];
     try {
@@ -103,19 +103,6 @@ export default function NetworkMonitorPage() {
       }
       setNotice(errors.length?errors.join(' · '):'Pengukuran selesai.');setNow(Date.now());
     } finally {busy.current=false;setChecking(null);}
-  }
-  async function runScheduledProbe(device,signal){
-    if(signal.aborted||busy.current||editingId!==null||!device||!agent.connected||!agent.allowedIPv4.includes(device.address))return null;
-    if(selected?.id!==device.id||selected?.address!==device.address)return null;
-    busy.current=true;setChecking(device.id);
-    try {
-      const reading=await requestAgent('/probe',{method:'POST',body:JSON.stringify({address:device.address}),signal});
-      if(signal.aborted||reading.address!==device.address)return null;
-      const sample=normalizeSample({...reading,source:'local-agent'});
-      if(!sample)return null;
-      repo.setItems(old=>old.map(d=>d.id===device.id&&d.address===device.address?addObservation(d,reading):d));
-      return sample;
-    }finally{busy.current=false;setChecking(null);setNow(Date.now());}
   }
   function cancelDeepCheck(){deepAbort.current?.abort();}
   async function runDeepCheck(device) {
@@ -145,6 +132,7 @@ export default function NetworkMonitorPage() {
       setDeepState(prev=>({...prev,status:'completed',percent:100,phase:'Completed',elapsedMs:result.durationMs,result,
         events:[...prev.events,{kind:result.status==='completed'?'success':'info',text:`Sesi selesai: ${result.measured}/${result.attempts} pengukuran valid. RX/TX dicatat terpisah dari adapter host.`}].slice(-8)}));
       setNotice('Deep Test selesai.');
+      return result;
     } catch(error) {
       if(controller.signal.aborted||error?.name==='AbortError'){
         setDeepState(prev=>({...prev,status:'cancelled',phase:'Cancelled',events:[...prev.events,{kind:'info',text:'Dibatalkan. Sampel valid yang sudah diterima tetap berada di riwayat.'}].slice(-8)}));
@@ -160,7 +148,7 @@ export default function NetworkMonitorPage() {
   if(repo.status==='error')return <main className="page-content nm-page"><div className="panel nm-empty" role="alert"><AlertCircle/> Repository gagal dibaca: {repo.error?.message}<button className="secondary-button" onClick={repo.retry}>Retry</button></div></main>;
   return <main className={`page-content nm-page ccfs-polish-monitor ${checking !== null ? "nm-testing" : ""}`}>
     <header className="page-title nm-heading"><div><span className="eyebrow">NETWORK OPERATIONS</span><h1><Activity size={28}/> Network Monitor</h1><p>ICMP · Host telemetry</p></div>
-      <button className="primary-button" type="button" disabled={checking!==null} onClick={()=>startForm()}><Plus size={17}/> Add device</button>
+      <button className="primary-button" type="button" disabled={(checking!==null||autoActive)} onClick={()=>startForm()}><Plus size={17}/> Add device</button>
     </header>
     <HealthBanner agent={agent} refresh={refreshAgent} loading={healthLoading}/>
     {checking !== null && checking !== 'deep' && <div className="nm-test-indicator" role="status" aria-live="polite">
@@ -169,19 +157,18 @@ export default function NetworkMonitorPage() {
       <small>Animasi menandai proses berlangsung, bukan estimasi paket atau latency.</small>
     </div>}
     <NocFleet devices={repo.items} agent={agent} now={now}/>
-    <NocSchedulePanel key={selected?`${selected.id}:${selected.address}`:"none"} device={selected} agent={agent} busy={checking!==null||editingId!==null} onProbe={runScheduledProbe}/>
-    <DeepDiagnosticsPanel device={selected} agent={agent} running={deepRunning} busy={checking!==null||editingId!==null} onStart={runDeepCheck} onCancel={cancelDeepCheck} session={deepState?.targetId===selected?.id&&deepState?.targetAddress===selected?.address?deepState:null}/>
+    <UnifiedDiagnostics key={selected?`${selected.id}:${selected.address}`:"none"} device={selected} agent={agent} running={deepRunning} busy={checking!==null||editingId!==null} onStart={runDeepCheck} onCancel={cancelDeepCheck} onAutoActive={setAutoActive} session={deepState?.targetId===selected?.id&&deepState?.targetAddress===selected?.address?deepState:null}/>
     {repo.saveError&&<p className="nm-message nm-error" role="alert">Penyimpanan gagal: {repo.saveError.message}. Jangan hapus data sebelum ekspor backup.</p>}
     {notice&&<p className="nm-message" role="status">{notice}</p>}
     <div className="nm-layout">
       <section className="panel nm-inventory">
         <div className="nm-panel-head"><div><h2>Device Inventory</h2><p>Perangkat terdaftar manual.</p></div>
-          <button className="secondary-button" type="button" disabled={!agent.connected||checking!==null||!repo.items.some(d=>agent.allowedIPv4.includes(d.address))}
+          <button className="secondary-button" type="button" disabled={!agent.connected||(checking!==null||autoActive)||!repo.items.some(d=>agent.allowedIPv4.includes(d.address))}
             onClick={()=>runCheck(repo.items.filter(d=>agent.allowedIPv4.includes(d.address)),true)}><RefreshCw size={15}/>{checking==='all'?'Checking…':'Check approved'}</button></div>
-        <label className="nm-search">Search devices<input type="search" placeholder="Name, private IPv4, type…" value={filter} disabled={checking!==null} onChange={e=>setFilter(e.target.value)}/></label>
+        <label className="nm-search">Search devices<input type="search" placeholder="Name, private IPv4, type…" value={filter} disabled={(checking!==null||autoActive)} onChange={e=>setFilter(e.target.value)}/></label>
         {!visible.length?<div className="nm-empty"><Router size={28}/><strong>{filter?'Tidak ada hasil pencarian':'Inventaris masih kosong'}</strong><p>Tambahkan perangkat milikmu untuk memulai. Agent tidak akan mengukur alamat yang belum disetujui.</p></div>:
           <div className="nm-list">{visible.map(d=>{const s=deviceStatus(d,agent,now),last=d.history.at(-1);
-            return <button key={d.id} className={`nm-device ${selected?.id===d.id?'active':''}`} type="button" disabled={checking!==null} onClick={()=>setSelectedId(d.id)} aria-pressed={selected?.id===d.id}>
+            return <button key={d.id} className={`nm-device ${selected?.id===d.id?'active':''}`} type="button" disabled={(checking!==null||autoActive)} onClick={()=>setSelectedId(d.id)} aria-pressed={selected?.id===d.id}>
               <div className="nm-device-main"><strong>{d.name}</strong><small>{d.type} · {d.address}</small></div>
               <div className="nm-device-metrics"><StatusBadge state={s.state} label={s.label}/><small>{s.state==='up'||s.state==='down'?`${latency(last)} · ${last?.packetLossPct}% loss`:'No current reading'}</small></div>
             </button>})}</div>}
@@ -199,8 +186,8 @@ export default function NetworkMonitorPage() {
         </form>:selected?<>
           <div className="nm-panel-head"><div><h2>{selected.name}</h2><p>{selected.type} · {selected.address}</p></div><StatusBadge {...deviceStatus(selected,agent,now)}/></div>
           {selected.note&&<p className="nm-hint">{selected.note}</p>}
-          <div className="nm-actions"><button className="primary-button" type="button" disabled={!agent.connected||!agent.allowedIPv4.includes(selected.address)||checking!==null} onClick={()=>runCheck([selected])}><RefreshCw size={15}/>{checking===selected.id?'Checking…':'Check now'}</button>
-            <button className="secondary-button" disabled={checking!==null} onClick={()=>startForm(selected)}><Pencil size={15}/> Edit</button><button className="secondary-button nm-delete" disabled={checking!==null} onClick={()=>deleteDevice(selected)}><Trash2 size={15}/> Delete</button></div>
+          <div className="nm-actions"><button className="primary-button" type="button" disabled={!agent.connected||!agent.allowedIPv4.includes(selected.address)||(checking!==null||autoActive)} onClick={()=>runCheck([selected])}><RefreshCw size={15}/>{checking===selected.id?'Checking…':'Check now'}</button>
+            <button className="secondary-button" disabled={(checking!==null||autoActive)} onClick={()=>startForm(selected)}><Pencil size={15}/> Edit</button><button className="secondary-button nm-delete" disabled={(checking!==null||autoActive)} onClick={()=>deleteDevice(selected)}><Trash2 size={15}/> Delete</button></div>
           <div className="nm-observation-summary"><div><span>Last measured</span><strong>{elapsed(selected.history.at(-1)?.at)}</strong></div><div><span>RTT</span><strong>{latency(selected.history.at(-1))}</strong></div><div><span>Packet loss</span><strong>{selected.history.length?`${selected.history.at(-1).packetLossPct}%`:'—'}</strong></div></div>
           <NocDeviceHistory device={selected} agent={agent} now={now}/>
           <details className="ccfs-polish-disclosure"><summary>Observation history</summary>
