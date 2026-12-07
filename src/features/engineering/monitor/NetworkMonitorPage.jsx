@@ -9,6 +9,7 @@ import NetworkInsightsPanel from './NetworkInsightsPanel.jsx'; // CCFS_PHASE_7_3
 import {normalizeSample} from './monitorModel.js';
 import HostTelemetryPanel from './HostTelemetryPanel.jsx';
 import DeepDiagnosticsPanel from './DeepDiagnosticsPanel.jsx';
+import NocSchedulePanel from './NocSchedulePanel.jsx'; // CCFS_PHASE_8_1_2_SCHEDULE
 import {NocFleet,NocDeviceHistory} from './NocHealthPanel.jsx'; // CCFS_PHASE_8_1_1_NOC
 import {DEEP_TEST_WINDOW_MS,runDeepTest} from './deepTest.mjs';
 import './network-cyber.css'; // CCFS_PHASE_7_3_1_CYBER_CONSOLE
@@ -103,6 +104,19 @@ export default function NetworkMonitorPage() {
       setNotice(errors.length?errors.join(' · '):'Pengukuran selesai.');setNow(Date.now());
     } finally {busy.current=false;setChecking(null);}
   }
+  async function runScheduledProbe(device,signal){
+    if(signal.aborted||busy.current||editingId!==null||!device||!agent.connected||!agent.allowedIPv4.includes(device.address))return null;
+    if(selected?.id!==device.id||selected?.address!==device.address)return null;
+    busy.current=true;setChecking(device.id);
+    try {
+      const reading=await requestAgent('/probe',{method:'POST',body:JSON.stringify({address:device.address}),signal});
+      if(signal.aborted||reading.address!==device.address)return null;
+      const sample=normalizeSample({...reading,source:'local-agent'});
+      if(!sample)return null;
+      repo.setItems(old=>old.map(d=>d.id===device.id&&d.address===device.address?addObservation(d,reading):d));
+      return sample;
+    }finally{busy.current=false;setChecking(null);setNow(Date.now());}
+  }
   function cancelDeepCheck(){deepAbort.current?.abort();}
   async function runDeepCheck(device) {
     if(busy.current||!device||!agent.connected||!agent.allowedIPv4.includes(device.address))return;
@@ -155,6 +169,7 @@ export default function NetworkMonitorPage() {
       <small>Animasi menandai proses berlangsung, bukan estimasi paket atau latency.</small>
     </div>}
     <NocFleet devices={repo.items} agent={agent} now={now}/>
+    <NocSchedulePanel key={selected?`${selected.id}:${selected.address}`:"none"} device={selected} agent={agent} busy={checking!==null||editingId!==null} onProbe={runScheduledProbe}/>
     <DeepDiagnosticsPanel device={selected} agent={agent} running={deepRunning} busy={checking!==null||editingId!==null} onStart={runDeepCheck} onCancel={cancelDeepCheck} session={deepState?.targetId===selected?.id&&deepState?.targetAddress===selected?.address?deepState:null}/>
     {repo.saveError&&<p className="nm-message nm-error" role="alert">Penyimpanan gagal: {repo.saveError.message}. Jangan hapus data sebelum ekspor backup.</p>}
     {notice&&<p className="nm-message" role="status">{notice}</p>}
