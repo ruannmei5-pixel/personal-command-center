@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {deviceHealth,fleetHealth,observations} from '../../src/features/engineering/monitor/nocHealth.mjs';
+const now=Date.parse('2026-12-07T06:00:00Z');
+const agent={connected:true,allowedIPv4:['192.168.1.1']};
+const sample=(offset,replies,latencyMs=null)=>({at:new Date(now-offset).toISOString(),source:'local-agent',sent:3,replies,status:replies?'up':'down',latencyMs});
+const dev=(history=[],address='192.168.1.1')=>({id:'d',name:'Router',address,history});
+test('empty observations remain unknown, not 0% availability',()=>{const h=deviceHealth(dev(),agent,now);assert.equal(h.responsePct,null);assert.equal(h.lossPct,null);assert.equal(h.meanRtt,null);assert.equal(h.fresh,false);});
+test('sample response and weighted packet loss are different metrics',()=>{const h=deviceHealth(dev([sample(20000,2,4),sample(10000,0),sample(1000,3,2)]),agent,now);assert.equal(h.responsePct,66.7);assert.equal(h.lossPct,44.4);assert.equal(h.meanRtt,3);assert.equal(h.peakRtt,4);assert.equal(h.alert,null);});
+test('fresh approved no-reply creates alert; repeated requires distinct nearby observations',()=>{const d=dev([sample(20000,0),sample(10000,0)]);assert.equal(deviceHealth(d,agent,now).alert,'repeated');assert.equal(deviceHealth(dev([sample(10000,0)]),agent,now).alert,'single');assert.equal(deviceHealth(dev([sample(10000,0),sample(10000,0)]),agent,now).alert,'single');});
+test('stale, offline or unapproved is unknown, no current alert',()=>{const d=dev([sample(10000,0)]);for(const [a,t] of [[agent,now+120000],[{...agent,connected:false},now],[{...agent,allowedIPv4:[]},now]]){assert.equal(deviceHealth(d,a,t).alert,null);assert.equal(fleetHealth([d],a,t).counts.unknown,1);}});
+test('invalid, future and non-agent samples excluded; RTT unavailable stays null',()=>{const d=dev([sample(-1,3,1),{...sample(1000,3,1),source:'fake'},{...sample(1000,0),status:'up'},sample(1000,1,null)]);assert.equal(observations(d,now).length,1);assert.equal(deviceHealth(d,agent,now).meanRtt,null);});
+test('history bounded and sorted, no input mutations',()=>{const d=dev(Array.from({length:80},(_,i)=>sample(i*1000,3,i)));const old=JSON.stringify(d);const h=deviceHealth(d,agent,now);assert.equal(h.count,60);assert.equal(h.last.at,sample(0,3).at);assert.equal(JSON.stringify(d),old);});
+test('fleet counts partition devices',()=>{const r=fleetHealth([dev([sample(1000,3,2)]),{...dev([sample(2000,0)]),id:'b'}, {...dev([],'192.168.1.2'),id:'c'}],agent,now);assert.deepEqual(r.counts,{total:3,up:1,down:1,unknown:1});assert.equal(r.alerts.length,1);});

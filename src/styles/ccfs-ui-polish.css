@@ -21,3 +21,36 @@
 @media(max-width:490px){.ccfs-polish-overview .welcome-section{padding:17px}.ccfs-polish-overview .wm-stat-row .stat-card{padding:12px}.ccfs-polish-analytics .ccfs-an-hero{padding:15px}.ccfs-polish-analytics-ring{width:70px}.ccfs-polish-analytics-ring span{font-size:14px}.ccfs-polish-tools .tool-panel{padding:13px}.ccfs-polish-tools .form-row{grid-template-columns:1fr;flex-wrap:wrap}.ccfs-polish-monitor .nm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ccfs-polish-test-ring{width:132px}}
 :root[data-ccfs-motion="off"] :is(.ccfs-polish-deep,.ccfs-polish-test-results,.ccfs-polish-test-ring::after,.ccfs-polish-tools .tool-panel,.ccfs-polish-tools .tool-tab,.ccfs-polish-analytics .ccfs-insights){animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){:is(.ccfs-polish-deep,.ccfs-polish-test-results,.ccfs-polish-test-ring::after,.ccfs-polish-tools .tool-panel,.ccfs-polish-tools .tool-tab,.ccfs-polish-analytics .ccfs-insights){animation:none!important;transition:none!important}}
+
+/* CCFS_NOC_LAYOUT_811A — unified inventory / device workspace */
+.ccfs-polish-monitor .nm-layout {
+  display:grid; grid-template-columns:minmax(230px,30%) minmax(0,1fr);
+  align-items:stretch; gap:0; border:1px solid var(--border); border-radius:18px;
+  background:var(--surface); margin-bottom:14px; min-width:0;
+}
+.ccfs-polish-monitor .nm-layout > .panel {
+  margin:0; padding:clamp(12px,1.4vw,20px); min-width:0; border:0;
+  border-radius:0; background:transparent; box-shadow:none;
+}
+.ccfs-polish-monitor .nm-layout > .nm-inventory {
+  display:flex; flex-direction:column; align-self:stretch;
+  border-right:1px solid var(--border); border-radius:17px 0 0 17px;
+  background:color-mix(in srgb,var(--surface) 78%,var(--surface-soft));
+}
+.ccfs-polish-monitor .nm-layout > .nm-detail {border-radius:0 17px 17px 0;}
+.ccfs-polish-monitor .nm-inventory .nm-panel-head {align-items:flex-start; gap:9px; margin-bottom:14px;}
+.ccfs-polish-monitor .nm-inventory .nm-panel-head h2 {font-size:16px;}
+.ccfs-polish-monitor .nm-inventory .nm-panel-head p {font-size:11px;}
+.ccfs-polish-monitor .nm-inventory .nm-list {margin-top:12px; max-height:560px;}
+.ccfs-polish-monitor .nm-inventory .nm-device {flex-wrap:wrap; gap:8px; padding:12px;}
+.ccfs-polish-monitor .nm-inventory .nm-device-metrics {min-width:0;}
+.ccfs-polish-monitor .nm-inventory .nm-device-main small {overflow-wrap:anywhere;}
+.ccfs-polish-monitor .nm-detail .noc-history-metrics {grid-template-columns:repeat(4,minmax(0,1fr));}
+.ccfs-polish-monitor .nm-detail .noc-series svg {max-height:220px;}
+@media(max-width:1200px){.ccfs-polish-monitor .nm-detail .noc-history-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:1050px){
+  .ccfs-polish-monitor .nm-layout{grid-template-columns:minmax(0,1fr);}
+  .ccfs-polish-monitor .nm-layout>.nm-inventory{border-right:0;border-bottom:1px solid var(--border);border-radius:17px 17px 0 0;}
+  .ccfs-polish-monitor .nm-layout>.nm-detail{border-radius:0 0 17px 17px;}
+  .ccfs-polish-monitor .nm-inventory .nm-list{max-height:240px;}
+}

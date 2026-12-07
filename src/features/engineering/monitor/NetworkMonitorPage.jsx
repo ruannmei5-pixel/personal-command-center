@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, AlertCircle, CheckCircle2, Clock3, Database, MinusCircle, Plus, RefreshCw, Router, ShieldCheck, Trash2, Wifi, WifiOff, Pencil } from 'lucide-react';
 import { useDataLayer } from '../../../hooks/useDataLayer.js';
 import { useCollection } from '../../../hooks/useCollection.js';
-import { DEVICE_TYPES, addObservation, createMonitorDevice, deviceStatus, normalizeMonitorDevice, overviewStats } from './monitorModel.js';
+import { DEVICE_TYPES, addObservation, createMonitorDevice, deviceStatus, normalizeMonitorDevice } from './monitorModel.js';
 import './network-monitor.css';
 import './monitor-motion.css'; // CCFS_UX_EXPERIENCE_610
 import NetworkInsightsPanel from './NetworkInsightsPanel.jsx'; // CCFS_PHASE_7_3_NETWORK_INSIGHTS
 import {normalizeSample} from './monitorModel.js';
 import HostTelemetryPanel from './HostTelemetryPanel.jsx';
 import DeepDiagnosticsPanel from './DeepDiagnosticsPanel.jsx';
+import {NocFleet,NocDeviceHistory} from './NocHealthPanel.jsx'; // CCFS_PHASE_8_1_1_NOC
 import {DEEP_TEST_WINDOW_MS,runDeepTest} from './deepTest.mjs';
 import './network-cyber.css'; // CCFS_PHASE_7_3_1_CYBER_CONSOLE
 import '../../../styles/ccfs-ui-polish.css'; // CCFS_UI_POLISH_77
@@ -46,20 +47,6 @@ function StatusBadge({ state, label }) {
     {state==='up'?'Responding':state==='down'?'No ICMP reply':state==='stale'?'Historical':'Not monitored'}
   </span>;
 }
-function LatencyChart({ history }) {
-  const data = history.filter(r => typeof r.latencyMs === 'number').slice(-25);
-  if (!data.length) return <div className="nm-chart-empty">Grafik latency akan muncul setelah agent mengukur RTT.</div>;
-  const max=Math.max(1,...data.map(r=>r.latencyMs));
-  const points=data.map((p,i)=>`${20+(i*Math.max(1,540)/(Math.max(1,data.length-1)))},${122-(p.latencyMs/max)*95}`).join(' ');
-  return <svg className="nm-chart" viewBox="0 0 590 155" role="img" aria-label={`Latency chart, ${data.length} measured results in milliseconds`}>
-    <line x1="15" y1="124" x2="572" y2="124" stroke="currentColor" opacity=".25"/>
-    <line x1="15" y1="30" x2="572" y2="30" stroke="currentColor" opacity=".1"/>
-    <polyline points={points} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>
-    {data.map((r,i)=><circle key={`${r.at}:${i}`} cx={20+i*540/Math.max(1,data.length-1)} cy={122-(r.latencyMs/max)*95} r="3.5" fill="var(--accent)"/>)}
-    <text x="20" y="17" fill="currentColor" fontSize="12">Max {max.toFixed(2)} ms · measured RTT only</text>
-  </svg>;
-}
-
 export default function NetworkMonitorPage() {
   const { layer } = useDataLayer();
   const repo = useCollection(layer.repositories.monitors, EMPTY);
@@ -87,7 +74,6 @@ export default function NetworkMonitorPage() {
     finally { setHealthLoading(false); setNow(Date.now()); }
   },[]);
   useEffect(()=>{ refreshAgent(); const timer=setInterval(()=>{refreshAgent()},20000);return()=>clearInterval(timer); },[refreshAgent]);
-  const stats=useMemo(()=>overviewStats(repo.items,agent,now),[repo.items,agent,now]);
   const visible=useMemo(()=>repo.items.filter(d=>`${d.name} ${d.address} ${d.type} ${d.note}`.toLowerCase().includes(filter.toLowerCase())),[repo.items,filter]);
   const selected=repo.items.find(d=>d.id===selectedId) ?? visible[0] ?? null;
 
@@ -168,12 +154,7 @@ export default function NetworkMonitorPage() {
       <div className="nm-test-track" aria-hidden="true"/>
       <small>Animasi menandai proses berlangsung, bukan estimasi paket atau latency.</small>
     </div>}
-    <div className="nm-stats">
-      <div className="panel"><span>Inventory</span><strong>{stats.total}</strong><small>Devices</small></div>
-      <div className="panel"><span>Responding</span><strong>{stats.up}</strong><small>Recent replies</small></div>
-      <div className="panel"><span>No ICMP reply</span><strong>{stats.down}</strong><small>Within 2 min</small></div>
-      <div className="panel"><span>Not monitored</span><strong>{stats.notMonitored}</strong><small>No live reading</small></div>
-    </div>
+    <NocFleet devices={repo.items} agent={agent} now={now}/>
     <DeepDiagnosticsPanel device={selected} agent={agent} running={deepRunning} busy={checking!==null||editingId!==null} onStart={runDeepCheck} onCancel={cancelDeepCheck} session={deepState?.targetId===selected?.id&&deepState?.targetAddress===selected?.address?deepState:null}/>
     {repo.saveError&&<p className="nm-message nm-error" role="alert">Penyimpanan gagal: {repo.saveError.message}. Jangan hapus data sebelum ekspor backup.</p>}
     {notice&&<p className="nm-message" role="status">{notice}</p>}
@@ -206,7 +187,7 @@ export default function NetworkMonitorPage() {
           <div className="nm-actions"><button className="primary-button" type="button" disabled={!agent.connected||!agent.allowedIPv4.includes(selected.address)||checking!==null} onClick={()=>runCheck([selected])}><RefreshCw size={15}/>{checking===selected.id?'Checking…':'Check now'}</button>
             <button className="secondary-button" disabled={checking!==null} onClick={()=>startForm(selected)}><Pencil size={15}/> Edit</button><button className="secondary-button nm-delete" disabled={checking!==null} onClick={()=>deleteDevice(selected)}><Trash2 size={15}/> Delete</button></div>
           <div className="nm-observation-summary"><div><span>Last measured</span><strong>{elapsed(selected.history.at(-1)?.at)}</strong></div><div><span>RTT</span><strong>{latency(selected.history.at(-1))}</strong></div><div><span>Packet loss</span><strong>{selected.history.length?`${selected.history.at(-1).packetLossPct}%`:'—'}</strong></div></div>
-          <h3>Latency history</h3><LatencyChart history={selected.history}/>
+          <NocDeviceHistory device={selected} agent={agent} now={now}/>
           <details className="ccfs-polish-disclosure"><summary>Observation history</summary>
           {!selected.history.length?<div className="nm-chart-empty">Belum ada pengukuran. Klik Check now setelah agent aktif dan IP disetujui.</div>:
             <div className="nm-history">{[...selected.history].reverse().slice(0,20).map((h,i)=><div key={`${h.at}:${i}`} className="nm-history-row"><span><Clock3 size={13}/> {formatDate(h.at)}</span><StatusBadge state={h.status} label="Historical measured ICMP observation"/><span>{latency(h)} · {h.packetLossPct}% loss</span></div>)}</div>}</details>
