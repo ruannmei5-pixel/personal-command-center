@@ -1,27 +1,36 @@
-# CCFS Phase 6.3 — Workspace Navigation & Personalization
+# CCFS Phase 6.4 — Responsive & Accessibility Polish
 
-Incremental installer with strict preflight and backups. Does **not** alter Tasks, Notes, AI data, backend, or PostgreSQL.
+Incremental update tailored to `ruannmei5-pixel/personal-command-center`, using the Phase 6.3 repository structure reviewed on 2026-12-07. **Not a complete copy of the repository.**
 
-Features: sidebar route search, six persistent favorites, five recent tab-session routes, compact navigation and visibility settings, keyboard-friendly star buttons.
+## Install on Windows (PowerShell or Git Bash terminal)
 
-## Windows PowerShell
+1. Extract the ZIP anywhere outside the CCFS directory.
+2. Run from the extracted folder, replacing the project path if needed:
 
 ```powershell
 py .\install.py "D:\Projects\Command Center\command-center" --check
 py .\install.py "D:\Projects\Command Center\command-center"
 cd "D:\Projects\Command Center\command-center"
-node --test checks/ux.navigation.spec.mjs
 npm run build
 npm run lint
+npm test
 ```
 
-Only install after `CHECK OK`. If `INSTALL BLOCKED`, **do not** overwrite local files or delete backups. Installer is idempotent. Originals are saved in `.ccfs-backups/phase6-3-navigation-*` before editing.
+**Only install when the preflight shows `CHECK OK`.** The installer edits exactly two files, adds a stylesheet and a QA document, creates a dated backup, and refuses unfamiliar file structures rather than guessing. It never modifies user data, backend, sync or PostgreSQL.
 
-### QA
+## Rollback
 
-- Search routes in left navigation, click star for favorite, reload.
-- Open Settings > Workspace, toggle compact/favorites/recents, clear favorites.
-- Validate mobile sidebar, keyboard navigation, Settings and Overview.
-- Watch for pre-existing lint warnings/errors; installer does not claim to fix all lint.
+Use the printed backup directory (example below; substitute the real folder):
 
-See `docs/phase6/NAVIGATION_PERSONALIZATION.md` for data scope and limitations.
+```powershell
+py .\install.py "D:\Projects\Command Center\command-center" --rollback "D:\Projects\Command Center\command-center\.ccfs-backups\phase6-4-responsive-YYYYMMDD-HHMMSS-ffffff"
+```
+
+Rollback checks that installed files are unchanged before reverting. If you made further edits, it refuses to overwrite them.
+
+## Included
+- `src/styles/phase6-4-responsive.css`: responsive layout, shared tokens, focus styling, reduced motion.
+- Keyboard Escape close + focus restoration for mobile navigation.
+- `docs/phase6/RESPONSIVE_POLISH.md`: QA checklist and explicit limitations.
+
+This package is additive and conservative. It is **not** a claim that all individual pages or accessibility requirements are automatically fixed; those require visual QA and feature-level work in the actual checkout.

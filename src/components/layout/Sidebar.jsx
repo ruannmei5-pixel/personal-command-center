@@ -1,5 +1,5 @@
 import { Command, X, Star, Search, Clock3 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react'; // CCFS_PHASE_6_4_RESPONSIVE
 import { filterNavigation } from '../../features/navigation/navigationPrefs.mjs';
 import '../../styles/navigation-personalization.css'; // CCFS_PHASE_6_3_NAVIGATION
 const GROUPS=[
@@ -25,6 +25,17 @@ function NavButton({item,active,onNavigate,onDone,isFavorite=false,onToggleFavor
 }
 export default function Sidebar({items,activeId,onNavigate,open,setOpen,profileName,favorites=[],onToggleFavorite=()=>{},recentPages=[],compact=false,showRecent=true,showFavorites=true}){
   const close=()=>setOpen(false);
+  useEffect(()=>{
+    function onKeyDown(event){
+      if(event.key==='Escape' && open){
+        event.preventDefault();setOpen(false);
+        window.requestAnimationFrame(()=>document.querySelector('.mobile-menu')?.focus());
+      }
+    }
+    document.addEventListener('keydown',onKeyDown);
+    return ()=>document.removeEventListener('keydown',onKeyDown);
+  },[open,setOpen]); // CCFS_PHASE_6_4_RESPONSIVE
+
   const [query,setQuery]=useState('');
   const filtered=filterNavigation(items,query);
   const byId=new Map(items.map(item=>[item.id,item]));

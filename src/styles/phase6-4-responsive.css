@@ -1,0 +1,79 @@
+/* CCFS Phase 6.4 — additive responsive design & accessibility polish.
+   Reuses existing design tokens and data-ccfs-motion preferences. */
+:root {
+  --ccfs-space-1: .25rem; --ccfs-space-2: .5rem;
+  --ccfs-space-3: .75rem; --ccfs-space-4: 1rem;
+  --ccfs-space-6: 1.5rem; --ccfs-space-8: 2rem;
+  --ccfs-radius-sm: 8px; --ccfs-radius-md: 12px; --ccfs-radius-lg: 16px;
+  --ccfs-touch-target: 40px;
+}
+html { -webkit-text-size-adjust: 100%; }
+body { min-width: 320px; }
+.app-shell, .main-area, .ccfs-page-transition, main { min-width: 0; }
+.main-area { max-width: 100%; }
+.dashboard, .page-content { width: 100%; max-width: 1500px; min-width: 0; }
+.dashboard > *, .page-content > * { min-width: 0; }
+.stats-grid, .content-grid, .task-summary { min-width: 0; }
+.stats-grid > *, .content-grid > *, .task-summary > * { min-width: 0; }
+.panel, .stat-card, .wm-widget { min-width: 0; }
+img, svg, video, canvas { max-width: 100%; }
+img, video { height: auto; }
+pre, code, .code-block { overflow-wrap: anywhere; }
+pre { max-width: 100%; overflow-x: auto; white-space: pre; }
+input, select, textarea { max-width: 100%; min-width: 0; }
+button, input, textarea, select { font: inherit; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+button:focus-visible, a:focus-visible, input:focus-visible,
+textarea:focus-visible, select:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 3px;
+}
+:where(.panel,.stat-card,.quick-item,.ccfs-an-panel) { border-radius: var(--ccfs-radius-md); }
+:where(.header,.header-left,.header-actions,.welcome-section,.panel-heading) { min-width: 0; }
+.header-left strong, .breadcrumb { overflow-wrap: anywhere; }
+/* Responsive content, allowing specialized board/canvas components to manage their own scrolling. */
+@media (min-width: 1024px) {
+  .dashboard, .page-content { padding-inline: clamp(24px, 3vw, 48px); }
+  .stats-grid, .task-summary { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .content-grid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); }
+}
+@media (min-width: 651px) and (max-width: 1023px) {
+  .sidebar { flex-shrink: 0; }
+  .dashboard, .page-content { padding: 26px 22px; }
+  .stats-grid, .task-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .content-grid { grid-template-columns: minmax(0,1fr); }
+  .header { padding-inline: 20px; gap: 12px; }
+  .header-actions { gap: 10px; }
+}
+@media (max-width: 650px) {
+  .app-shell { width: 100%; }
+  .main-area { width: 100%; }
+  .dashboard, .page-content { padding: 20px 14px; }
+  .stats-grid, .task-summary, .content-grid, .quick-grid { grid-template-columns: minmax(0,1fr); }
+  .header { min-height: 64px; height: auto; padding: 12px 14px; gap: 12px; }
+  .header-left { gap: 10px; flex: 1; }
+  .header-left > div { min-width: 0; }
+  .header-actions { gap: 6px; flex-shrink: 0; }
+  .header-actions .icon-button { width: 40px; height: 40px; flex-shrink: 0; }
+  .welcome-section, .panel-heading { gap: 12px; flex-wrap: wrap; }
+  .form-row { grid-template-columns: minmax(0,1fr); }
+  .page-title h1 { font-size: clamp(22px,6vw,28px); }
+  .panel, .stat-card { max-width: 100%; }
+  .ccfs-grouped-sidebar { width: min(88vw, 300px); min-width: 0; }
+  .ccfs-grouped-sidebar.sidebar-open { box-shadow: 12px 0 38px rgba(0,0,0,.25); }
+  .mobile-menu, .mobile-close { min-height: var(--ccfs-touch-target); min-width: var(--ccfs-touch-target); }
+  .footer { overflow-wrap: anywhere; }
+}
+/* Sidebar supports long labels without breaking flex row. */
+.ccfs-grouped-sidebar .ccfs-nav-entry { min-width: 0; }
+.ccfs-grouped-sidebar .nav-item { min-width: 0; }
+.ccfs-grouped-sidebar .ccfs-nav-search input { min-width: 0; }
+/* Tables remain readable without making the entire app scroll sideways. */
+:where(.page-content,.dashboard,.panel) table { max-width: 100%; }
+:where(.page-content,.dashboard) :is(.table-container,.table-wrapper,.table-scroll) { max-width: 100%; overflow-x: auto; }
+/* Prefer OS accessibility setting over all app animation profiles. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+:root[data-ccfs-motion="off"] { scroll-behavior: auto; }
+/* Avoid animations when a device has no hover pointer. */
+@media (hover:none) { .stat-card:hover, .panel:hover { transform: none; } }

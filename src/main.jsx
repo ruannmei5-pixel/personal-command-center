@@ -4,6 +4,7 @@ import App from "./App.jsx";
 import { runMigrations } from "./services/storage/migrations/index.js";
 import "./index.css";
 import "./styles/base.css";
+import "./styles/phase6-4-responsive.css"; // CCFS_PHASE_6_4_RESPONSIVE
 import "./styles/settings.css";
 import "./styles/quick-tools.css";
 import "./styles/feedback.css";
