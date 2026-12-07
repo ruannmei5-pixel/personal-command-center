@@ -33,14 +33,23 @@ export function digestRecord(item) {
   return createHash('sha256').update(JSON.stringify([item.collection,item.recordId,item.title,item.snippet])).digest('hex');
 }
 function words(query) { return [...new Set(norm(query).match(/[\p{L}\p{N}]{2,}/gu) || [])].slice(0, 15); }
+// CCFS_PHASE_7_5_KNOWLEDGE_SEARCH: deterministic lexical relevance, not vector embeddings.
+// A phrase match scores higher than isolated terms. Do not grant access or fetch new records here.
 export function rankRecords(query, records) {
   const terms = words(query);
   if (!terms.length) return [];
+  const phrase = norm(query).replace(/\s+/g, ' ').trim();
   return records.map(item => {
     const title = norm(item.title), snippet = norm(item.snippet);
-    const score = terms.reduce((total, term) => total + (title.includes(term) ? 5 : 0) + (snippet.includes(term) ? 1 : 0), 0);
+    const titleMatches = terms.filter(term => title.includes(term)).length;
+    const bodyMatches = terms.filter(term => snippet.includes(term)).length;
+    const coverage = new Set(terms.filter(term => title.includes(term) || snippet.includes(term))).size;
+    const phraseBonus = phrase.length >= 3 && title.includes(phrase) ? 25 : phrase.length >= 3 && snippet.includes(phrase) ? 8 : 0;
+    const score = titleMatches * 7 + bodyMatches * 2 + coverage * 3 + phraseBonus;
     return { ...item, score, digest: digestRecord(item) };
-  }).filter(x => x.score > 0).sort((a,b) => b.score-a.score || a.collection.localeCompare(b.collection) || a.recordId.localeCompare(b.recordId)).slice(0, 8);
+  }).filter(x => x.score > 0)
+    .sort((a,b) => b.score-a.score || a.collection.localeCompare(b.collection) || a.recordId.localeCompare(b.recordId))
+    .slice(0, 8);
 }
 export async function getPermissions(db, userId) {
   const result = await db.withUser(userId, c => c.query('SELECT permissions FROM ccfs_ai_knowledge_permissions WHERE user_id=$1', [userId]));

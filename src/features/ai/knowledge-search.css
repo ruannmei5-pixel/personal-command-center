@@ -1,0 +1,13 @@
+/* CCFS_PHASE_7_5_KNOWLEDGE_SEARCH */
+.ccfs-knowledge-search-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--surface-soft)}
+.ccfs-knowledge-search-head>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ccfs-knowledge-search-head strong{font-size:13px}.ccfs-knowledge-search-head small{font-size:11px;color:var(--muted)}
+.ccfs-knowledge-search-head>span{font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--accent)}
+.ccfs-knowledge-query-chips{display:flex;flex-wrap:wrap;gap:7px}
+.ccfs-knowledge-query-chips button{padding:7px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface-soft);color:var(--text);font:inherit;font-size:11px;cursor:pointer}
+.ccfs-knowledge-query-chips button:hover,.ccfs-knowledge-query-chips button:focus-visible{border-color:var(--accent)}
+.ccfs-knowledge-query-chips button:disabled{opacity:.5;cursor:not-allowed}
+.ccfs-knowledge-summary{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;padding:12px;background:var(--surface-soft);border-radius:12px;border:1px solid var(--border);font-size:11px}
+.ccfs-knowledge-summary strong{color:var(--text)}.ccfs-knowledge-summary span{color:var(--accent)}.ccfs-knowledge-summary small{flex-basis:100%;color:var(--muted);line-height:1.5}
+@media(max-width:650px){.ccfs-knowledge-search-head{align-items:flex-start}.ccfs-knowledge-summary{align-items:flex-start;flex-direction:column}.ccfs-knowledge-summary small{flex-basis:auto}}
+@media(prefers-reduced-motion:reduce){.ccfs-knowledge-query-chips button{transition:none}}

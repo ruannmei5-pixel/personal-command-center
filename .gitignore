@@ -71,3 +71,7 @@ ccfs-*-backup-*/
 payload/
 files/
 *.audit-report.json
+# CCFS Phase 7.6 local audit and backup artifacts
+.ccfs-audit/
+*.bak
+*.bak.*

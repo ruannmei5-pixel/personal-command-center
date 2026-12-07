@@ -3,6 +3,7 @@ import { registerAiRoutes } from './ai/routes.js';
 import { registerAiRetrievalRoutes } from './ai/retrievalRoutes.js';
 import { registerAiPermissionRoutes } from './ai/permissionRoutes.js';
 import express from 'express';
+import {applyApiSecurityHeaders} from './securityHeaders.mjs'; // CCFS_PHASE_7_6_SECURITY_HEADERS
 import {randomBytes,createHash,scrypt as rawScrypt,timingSafeEqual,randomUUID} from 'node:crypto';
 import {promisify} from 'node:util';
 import {z} from 'zod';
@@ -11,7 +12,7 @@ import {compareVersions,safeOp,MAX_BATCH,resolveChoice} from './logic.js';
 import {validateRecordPayload} from './validate.js';
 const scrypt=promisify(rawScrypt), cfg=requiredConfig(), db=createDb(cfg.db), app=express();
 app.disable('x-powered-by');app.use(express.json({limit:'1mb',strict:true}));
-app.use((_req,res,next)=>{res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');next()});
+app.use((_req,res,next)=>{applyApiSecurityHeaders(res);next()});
 const emailSchema=z.email().max(254), passwordSchema=z.string().min(6).max(200);
 const creds=z.object({email:emailSchema,password:passwordSchema}).strict();
 const opSchema=z.object({opId:z.uuid(),action:z.enum(['put','delete']),collection:z.enum(COLLECTIONS),recordId:z.string().min(1).max(120),baseVersion:z.number().int().min(0),payload:z.record(z.string(),z.unknown()).nullable().optional()}).strict();
