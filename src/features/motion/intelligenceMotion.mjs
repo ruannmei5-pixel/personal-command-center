@@ -13,5 +13,7 @@ export function scrollBehaviorFor({mode,globalMode,reduced=false,systemReduce=fa
 export function chatScrollBehavior(element) {
   const doc=element.ownerDocument;
   const root=doc.documentElement;
-  return scrollBehaviorFor({mode:element.closest('[data-motion-mode]')?.dataset.motionMode,globalMode:root.dataset.ccfsMotionGlobal,reduced:root.classList.contains('reduce-motion'),systemReduce:doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches,hidden:doc.hidden});
+  return scrollBehaviorFor({mode:element.closest('[data-motion-mode]')?.dataset.motionMode,globalMode:root.dataset.m35Intelligence==='off'?'off':root.dataset.ccfsMotionGlobal,reduced:root.classList.contains('reduce-motion'),systemReduce:doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches,hidden:doc.hidden});
 }
+
+// CCFS_MOTION_V35

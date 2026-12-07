@@ -1,3 +1,4 @@
+import AdvancedMotionStudio from './AdvancedMotionStudio.jsx'; // CCFS_MOTION_V35
 import { useState } from 'react';
 import { Activity, RotateCcw } from 'lucide-react';
 import { MOTION_PAGES, MODES, normalizeMode, normalizeOverrides, effectiveMotion, setMotionOverride } from './motionModel.mjs';
@@ -30,6 +31,7 @@ export default function MotionSettings({prefs,updateSetting}){
    <div className="m31-demo-card"><strong>Hover untuk melihat efek</strong><button type="button" className="m31-demo-button">Coba ripple</button></div>
    <p>Efek mengikuti mode halaman. Global Off dan Reduce Motion tetap diutamakan.</p>
   </div>
+  <AdvancedMotionStudio prefs={prefs} updateSetting={updateSetting} mode={mode}/>
   <details className="m21-page-list"><summary>Semua 18 halaman</summary><div>{MOTION_PAGES.map(p=><button type="button" key={p.key} className="secondary-button" aria-pressed={page===p.key} onClick={()=>{setPage(p.key);setReplay(v=>v+1);}}>{p.label}<small>{overrides[p.key]||'inherit'}</small></button>)}</div></details>
   <button type="button" className="secondary-button" onClick={()=>{updateSetting('motionOverrides',{});setReplay(v=>v+1);}} disabled={!Object.keys(overrides).length}><RotateCcw size={14}/> Reset semua override</button>
  </details>;

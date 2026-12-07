@@ -7,6 +7,8 @@ import "../styles/motion-v31.css"; // CCFS_MOTION_V31
 import "../styles/motion-v32.css"; // CCFS_MOTION_V32
 import "../styles/motion-v33.css"; // CCFS_MOTION_V33
 import "../styles/motion-v34.css"; // CCFS_MOTION_V34
+import "../styles/motion-v35.css"; // CCFS_MOTION_V35
+import {applyStudio} from "../features/motion/motionStudio.mjs";
 import {installCinematicVisibility} from "../features/dashboard/cinematicModel.mjs";
 import {installInteractiveMotion} from "../features/motion/interactiveMotion.mjs";
 import {effectiveMotion,motionPage,normalizeMode} from "../features/motion/motionModel.mjs";
@@ -94,6 +96,7 @@ export default function AppShell({ startup }) {
   const [theme, setTheme] = useLocalStorage("cc-theme", "light");
   const [settings, setSettings] = useLocalStorage("cc-settings", DEFAULT_SETTINGS);
   const prefs = { ...DEFAULT_SETTINGS, ...settings };
+  useEffect(() => applyStudio(prefs.motionStudio), [prefs.motionStudio]); // CCFS_MOTION_V35
 
   const { backend, fallbackReason } = useDataLayer();
   const data = useWorkspaceData();

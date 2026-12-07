@@ -30,23 +30,23 @@ export function installInteractiveMotion(doc=document){
  function move(event){
   if(event.pointerType==='touch'||event.buttons){clearHover();return;}
   const el=candidate(event,CARD);const policy=el?modeFor(el):motionPolicy('off');
-  if(!el||!policy.lift){clearHover();return;}
+  if(!el||!policy.lift||root.dataset.m35Hover==='off'){clearHover();return;}
   if(el!==hovered){clearHover();hovered=el;}
   el.dataset.m31Hover=policy.mode;
-  if(!policy.spotlight)return;
+  if(!policy.spotlight||root.dataset.m35Spotlight==='off')return;
   last={x:event.clientX,y:event.clientY};
   if(!frame)frame=win.requestAnimationFrame(()=>{frame=0;if(!hovered?.isConnected||!last){clearHover();return;}const p=pointerPercent(last.x,last.y,hovered.getBoundingClientRect());hovered.style.setProperty('--m31-x',`${p.x}%`);hovered.style.setProperty('--m31-y',`${p.y}%`);});
  }
  function out(event){if(hovered&&(!event.relatedTarget?.nodeType||!hovered.contains(event.relatedTarget)))clearHover();}
  function click(event){
-  const el=candidate(event,ACTION);if(!el)return;const policy=modeFor(el);if(!policy.ripple)return;
+  const el=candidate(event,ACTION);if(!el)return;const policy=modeFor(el);if(!policy.ripple||root.dataset.m35Ripple==='off')return;
   clearPress(el);const p=event.detail===0?{x:50,y:50}:pointerPercent(event.clientX,event.clientY,el.getBoundingClientRect());
   el.style.setProperty('--m31-rx',`${p.x}%`);el.style.setProperty('--m31-ry',`${p.y}%`);
   // A synchronous style read restarts the short animation on repeated clicks only.
   void el.offsetWidth;el.dataset.m31Press=policy.mode;
-  timers.set(el,win.setTimeout(()=>clearPress(el),650));
+  timers.set(el,win.setTimeout(()=>clearPress(el),650*100/(Number(root.dataset.m35Speed)||100))); // CCFS_MOTION_V35
  }
- const observer=new win.MutationObserver(reset);observer.observe(root,{attributes:true,attributeFilter:['data-ccfs-motion','data-ccfs-motion-global','data-ccfs-motion-command','class']});
+ const observer=new win.MutationObserver(reset);observer.observe(root,{attributes:true,attributeFilter:['data-ccfs-motion','data-ccfs-motion-global','data-ccfs-motion-command','class','data-m35-hover','data-m35-spotlight','data-m35-ripple','data-m35-speed']});
  doc.addEventListener('pointermove',move,{passive:true});doc.addEventListener('pointerout',out,{passive:true});doc.addEventListener('pointerdown',clearHover,{passive:true});doc.addEventListener('pointercancel',clearHover);doc.addEventListener('click',click,true);doc.addEventListener('visibilitychange',reset);win.addEventListener('blur',reset);win.addEventListener('hashchange',reset);reduced.addEventListener('change',reset);
  return ()=>{observer.disconnect();reset();doc.removeEventListener('pointermove',move);doc.removeEventListener('pointerout',out);doc.removeEventListener('pointerdown',clearHover);doc.removeEventListener('pointercancel',clearHover);doc.removeEventListener('click',click,true);doc.removeEventListener('visibilitychange',reset);win.removeEventListener('blur',reset);win.removeEventListener('hashchange',reset);reduced.removeEventListener('change',reset);};
 }
