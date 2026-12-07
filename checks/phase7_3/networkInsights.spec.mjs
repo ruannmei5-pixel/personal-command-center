@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {summarizeDevice,generateReviewPrompt} from '../../src/features/engineering/monitor/networkInsights.mjs';
+const time=Date.parse('2026-12-07T05:00:00Z');
+const agent={connected:true,allowedIPv4:['192.168.1.1']};
+const sample=(minutes,status='up',loss=0,rtt=3)=>({at:new Date(time-minutes*60000).toISOString(),status,packetLossPct:loss,latencyMs:rtt,source:'local-agent'});
+const device=history=>({id:'dev1',name:'SECRET_ROUTER_NAME',address:'192.168.1.1',type:'Router',history});
+test('empty measurements do not invent status',()=>{const r=summarizeDevice(device([]),agent,time);assert.equal(r.count,0);assert.equal(r.fresh,false);assert.equal(generateReviewPrompt(r),'')});
+test('freshness requires agent approval',()=>{assert.equal(summarizeDevice(device([sample(1)]),agent,time).fresh,true);assert.equal(summarizeDevice(device([sample(1)]),{connected:false,allowedIPv4:[]},time).fresh,false)});
+test('stale history is not a live claim',()=>assert.equal(summarizeDevice(device([sample(3)]),agent,time).fresh,false));
+test('loss and no reply findings are historical',()=>{const r=summarizeDevice(device([sample(4,'down',100,null),sample(3,'down',100,null),sample(1)]),agent,time);assert.equal(r.downCount,2);assert.equal(r.avgLoss,66.7);assert.ok(r.findings.some(x=>x.severity==='warning'))});
+test('RTT median uses only valid samples',()=>assert.equal(summarizeDevice(device([sample(4,'up',0,5),sample(3,'up',0,8),sample(1,'up',0,200)]),agent,time).medianRtt,8));
+test('prompt does not disclose address, device name or note',()=>{const r=summarizeDevice({...device([sample(1)]),note:'PRIVATE_NOTES'},agent,time);const prompt=generateReviewPrompt(r);assert.ok(prompt);for(const secret of ['192.168.1.1','SECRET_ROUTER_NAME','PRIVATE_NOTES'])assert.ok(!prompt.includes(secret))});
+test('invalid samples ignored without fabricated stats',()=>assert.equal(summarizeDevice(device([{at:'bad',status:'up',packetLossPct:0,source:'local-agent'}]),agent,time).count,0));

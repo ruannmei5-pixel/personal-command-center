@@ -7,6 +7,7 @@ import RuleBuilderPanel from './RuleBuilderPanel.jsx'; // CCFS_PHASE_5_6_2_RULE_
 import AutomationAuditPanel from './AutomationAuditPanel.jsx'; // CCFS_PHASE_5_6_3_AUDIT_TRAIL
 import ScheduleReviewPanel from './ScheduleReviewPanel.jsx'; // CCFS_PHASE_5_6_4_SCHEDULE_REVIEW
 import AutomationMonitorPanel from './AutomationMonitorPanel.jsx'; // CCFS_PHASE_5_6_5_MONITOR_RECOVERY
+import WorkflowQueuePanel from './WorkflowQueuePanel.jsx'; // CCFS_PHASE_7_2_WORKFLOW_QUEUE
 
 function StatusCard({ name, description, icon: Icon, tag, link }) {
   return <article className="ccfs-auto-module">
@@ -53,6 +54,7 @@ export default function AutomationCenterPage({ tasks = [], setTasks, dataStatus 
       </>}
     </section>
     <RuleBuilderPanel tasks={tasks} setTasks={setTasks} dataStatus={dataStatus} />
+    <WorkflowQueuePanel tasks={tasks} setTasks={setTasks} dataStatus={dataStatus} />
     <AutomationAuditPanel tasks={tasks} dataStatus={dataStatus} />
     <ScheduleReviewPanel dataStatus={dataStatus} />
     <AutomationMonitorPanel tasks={tasks} dataStatus={dataStatus} />

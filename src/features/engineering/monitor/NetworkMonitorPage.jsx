@@ -5,6 +5,7 @@ import { useCollection } from '../../../hooks/useCollection.js';
 import { DEVICE_TYPES, addObservation, createMonitorDevice, deviceStatus, normalizeMonitorDevice, overviewStats } from './monitorModel.js';
 import './network-monitor.css';
 import './monitor-motion.css'; // CCFS_UX_EXPERIENCE_610
+import NetworkInsightsPanel from './NetworkInsightsPanel.jsx'; // CCFS_PHASE_7_3_NETWORK_INSIGHTS
 
 const EMPTY = [];
 const AGENT_PATH = '/api/monitor';
@@ -124,6 +125,7 @@ export default function NetworkMonitorPage() {
       <div className="panel"><span>No ICMP reply</span><strong>{stats.down}</strong><small>Last check within 2 minutes</small></div>
       <div className="panel"><span>Not currently monitored</span><strong>{stats.notMonitored}</strong><small>Offline, unapproved, stale, or untested</small></div>
     </div>
+    <NetworkInsightsPanel devices={repo.items} agent={agent} now={now}/>
     {repo.saveError&&<p className="nm-message nm-error" role="alert">Penyimpanan gagal: {repo.saveError.message}. Jangan hapus data sebelum ekspor backup.</p>}
     {notice&&<p className="nm-message" role="status">{notice}</p>}
     <div className="nm-layout">

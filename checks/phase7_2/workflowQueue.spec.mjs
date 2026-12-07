@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {candidates,createReview,validateReview,commitReview,QUEUE_LIMIT} from '../../src/features/automation/workflowQueue.mjs';
+const rule={id:'r1',name:'Urgent',from:'Any',to:'High',days:3,project:'',includeOverdue:true,enabled:true};
+const task={id:'t1',title:'Check AP',priority:'Low',status:'Todo',done:false,deadline:'2026-12-08',project:'',updatedAt:'2026-12-01T00:00:00.000Z',history:[]};
+const today='2026-12-07';
+test('disabled rules never produce candidates',()=>assert.equal(candidates([task],{...rule,enabled:false},today).length,0));
+test('matching task is eligible',()=>assert.equal(candidates([task],rule,today)[0].id,'t1'));
+test('queue has bounded max',()=>assert.equal(QUEUE_LIMIT,20));
+test('no auto selection',()=>assert.equal(createReview([task],rule,today,[]),null));
+test('reject unknown selection',()=>assert.equal(createReview([task],rule,today,['unknown']),null));
+test('reject duplicated selection',()=>assert.equal(createReview([task],rule,today,['t1','t1']),null));
+test('review validated',()=>assert.equal(validateReview([task],createReview([task],rule,today,['t1']),rule,today),true));
+test('stale task rejects approval',()=>{const r=createReview([task],rule,today,['t1']);const changed={...task,priority:'Medium'};assert.equal(validateReview([changed],r,rule,today),false);assert.equal(commitReview([changed],r,rule,today,new Date().toISOString(),()=> 'h').ok,false);});
+test('changed rule rejects approval',()=>{const r=createReview([task],rule,today,['t1']);assert.equal(validateReview([task],r,{...rule,days:7},today),false);});
+test('approved update records history and preserves other task',()=>{const other={...task,id:'t2',title:'Other',deadline:'2027-01-01'};const r=createReview([task,other],rule,today,['t1']);const result=commitReview([task,other],r,rule,today,'2026-12-07T12:00:00.000Z',()=> 'audit1');assert.equal(result.ok,true);assert.equal(result.applied,1);assert.equal(result.tasks[0].priority,'High');assert.match(result.tasks[0].history[0].action,/manually approved/);assert.equal(result.tasks[1],other);});
