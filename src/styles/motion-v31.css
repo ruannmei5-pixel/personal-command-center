@@ -1,0 +1,18 @@
+/* Motion 3.1. No transform on page, grid, panel, modal, canvas or scroll ancestors. */
+@media (prefers-reduced-motion:no-preference){
+:root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) :is([data-m31-hover="smooth"],[data-m31-hover="modern"]){outline:1px solid color-mix(in srgb,var(--accent) 48%,transparent);outline-offset:-1px;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 13%,transparent);transition:box-shadow 220ms ease,outline-color 220ms ease;}
+/* Background layer is applied only to the dedicated hover target and removed on exit. */
+:root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) [data-m31-hover="modern"]{background-image:radial-gradient(ellipse at var(--m31-x,50%) var(--m31-y,50%),color-mix(in srgb,var(--accent) 20%,transparent),transparent 70%);}
+/* Lift only leaf shortcut buttons. Never transform a panel that can contain fixed dialogs. */
+:root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) :is(button.ov-link,button.dt-tool-card,button.m31-demo-button)[data-m31-hover="modern"]{translate:0 -2px;transition:translate 180ms ease,box-shadow 180ms ease;}
+:root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) button[data-m31-press]{position:relative;}
+:root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) button[data-m31-press]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:color-mix(in srgb,var(--accent) 40%,white 15%);opacity:0;animation:m31-ripple 320ms ease-out both;}
+:root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) button[data-m31-press="normal"]::after{animation-duration:190ms;}
+:root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) button[data-m31-press="modern"]::after{animation-duration:530ms;}
+@keyframes m31-ripple{0%{opacity:.40;clip-path:circle(0% at var(--m31-rx,50%) var(--m31-ry,50%))}75%{opacity:.15;clip-path:circle(120% at var(--m31-rx,50%) var(--m31-ry,50%))}100%{opacity:0;clip-path:circle(150% at var(--m31-rx,50%) var(--m31-ry,50%))}}
+}
+/* Preview: deliberately isolated; no action or fake data. */
+.m31-demo{display:grid;gap:9px;margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.m31-demo>p{margin:0;font-size:12px;color:var(--muted)}
+.m31-demo-card{border:1px solid var(--border);border-radius:9px;padding:12px;background-color:var(--surface-soft);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.m31-demo-card strong{font-size:13px}.m31-demo-button{border:1px solid var(--border);background:var(--accent-soft);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer}

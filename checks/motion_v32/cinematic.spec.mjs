@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cinematicPolicy,interpolateCount,installCinematicVisibility} from '../../src/features/dashboard/cinematicModel.mjs';
+test('off, blocked and unknown are static',()=>{for(const m of ['off','unknown',null])assert.deepEqual(cinematicPolicy(m),{duration:0,ambient:false});for(const m of ['normal','smooth','modern'])assert.equal(cinematicPolicy(m,true).duration,0);});
+test('mode duration and ambient policy',()=>{assert.deepEqual(cinematicPolicy('normal'),{duration:0,ambient:false});assert.deepEqual(cinematicPolicy('smooth'),{duration:320,ambient:false});assert.deepEqual(cinematicPolicy('modern'),{duration:520,ambient:true});});
+test('counter endpoints and bounds',()=>{assert.equal(interpolateCount(3,20,0),3);assert.equal(interpolateCount(3,20,1),20);assert.equal(interpolateCount(3,20,-1),3);assert.equal(interpolateCount(3,20,9),20);assert.ok(interpolateCount(3,20,.5)>3);});
+test('decrease and invalid inputs',()=>{assert.ok(interpolateCount(100,0,.5)<100);assert.equal(interpolateCount(100,0,1),0);assert.equal(interpolateCount(NaN,5,.5),5);assert.equal(interpolateCount(5,NaN,.5),0);});
+test('visibility flag updates and cleans up',()=>{const doc=new EventTarget();const attrs=new Set();doc.hidden=false;doc.documentElement={toggleAttribute:(k,v)=>v?attrs.add(k):attrs.delete(k),removeAttribute:k=>attrs.delete(k)};const clean=installCinematicVisibility(doc);assert.equal(attrs.size,0);doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));assert.ok(attrs.has('data-m32-hidden'));doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(attrs.size,0);clean();doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));assert.equal(attrs.size,0);});

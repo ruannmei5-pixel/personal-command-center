@@ -23,6 +23,13 @@ export default function MotionSettings({prefs,updateSetting}){
     {['Panel','Statistics','Content'].map(label=><div key={label} className="m21-preview-card"><span>{label}</span><i/><i/></div>)}
    </div>
   </div>
+  <div className="m31-demo" data-motion-mode={mode}>
+   {/* CCFS_MOTION_V31 */}
+   <strong>Interactive Motion 3.1</strong>
+   <p>Normal: ripple. Smooth: ripple dan highlight. Modern: spotlight mengikuti mouse, highlight dan lift shortcut.</p>
+   <div className="m31-demo-card"><strong>Hover untuk melihat efek</strong><button type="button" className="m31-demo-button">Coba ripple</button></div>
+   <p>Efek mengikuti mode halaman. Global Off dan Reduce Motion tetap diutamakan.</p>
+  </div>
   <details className="m21-page-list"><summary>Semua 18 halaman</summary><div>{MOTION_PAGES.map(p=><button type="button" key={p.key} className="secondary-button" aria-pressed={page===p.key} onClick={()=>{setPage(p.key);setReplay(v=>v+1);}}>{p.label}<small>{overrides[p.key]||'inherit'}</small></button>)}</div></details>
   <button type="button" className="secondary-button" onClick={()=>{updateSetting('motionOverrides',{});setReplay(v=>v+1);}} disabled={!Object.keys(overrides).length}><RotateCcw size={14}/> Reset semua override</button>
  </details>;

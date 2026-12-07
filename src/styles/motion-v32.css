@@ -1,0 +1,32 @@
+/* CCFS_MOTION_V32: decorative layers only, no transform on scroll/layout ancestors. */
+.ov-modern .ov-hero{isolation:isolate;}
+.ov-modern .ov-hero>.m32-aurora{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;border-radius:inherit;opacity:.7;background:radial-gradient(ellipse at 80% 10%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 53%),radial-gradient(ellipse at 15% 85%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 55%);background-size:155% 155%;background-position:50% 50%;}
+.ov-modern .ov-clock>svg{width:clamp(86px,11vw,144px);height:auto;}
+.ov-modern .ov-clock .m32-orbit-dot{fill:var(--accent);opacity:.85;}
+.ov-modern .ov-clock .m32-orbit-track{fill:none;stroke:currentColor;stroke-width:.7;opacity:.24;}
+.ov-modern .ov-stat .m32-number{font:inherit;color:inherit;display:inline;}
+.ov-modern .ov-stat .m32-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;}
+.ccfs-nav-entry .nav-item{position:relative;}
+.ccfs-nav-entry .nav-item.active::before{content:"";position:absolute;left:2px;top:24%;bottom:24%;width:3px;border-radius:3px;background:var(--accent);pointer-events:none;}
+@keyframes m32-aurora{0%,100%{background-position:0% 25%}50%{background-position:100% 75%}}
+@keyframes m32-orbit{to{transform:rotate(360deg)}}
+@keyframes m32-nav{from{opacity:.3;scale:1 .2}to{opacity:1;scale:1 1}}
+@keyframes m32-nav-glow{0%{box-shadow:inset 0 0 0 1px var(--accent),0 0 0 0 var(--accent-soft)}100%{box-shadow:inset 0 0 0 1px transparent,0 0 0 8px transparent}}
+@keyframes m32-number-reveal{from{opacity:.55}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="overview"][data-motion-mode="modern"] .m32-aurora{animation:m32-aurora 14s ease-in-out infinite;}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="overview"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .m32-orbit-dot{transform-origin:60px 60px;animation:m32-orbit 18s linear infinite;}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="overview"][data-motion-mode="modern"] .m32-orbit-dot{animation-duration:10s;}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="overview"]:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .ov-ring-value{transition:stroke-dasharray 450ms ease-out;}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-nav-entry[data-motion-mode="normal"] .nav-item.active::before{animation:m32-nav 160ms ease-out;}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-nav-entry[data-motion-mode="smooth"] .nav-item.active::before{animation:m32-nav 320ms cubic-bezier(.2,.75,.25,1);}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-nav-entry[data-motion-mode="modern"] .nav-item.active::before{animation:m32-nav 480ms cubic-bezier(.2,.75,.25,1),m32-nav-glow 600ms ease-out;}
+ :root:not(.reduce-motion):not([data-ccfs-motion-global="off"]) .ccfs-page-transition[data-motion-page="overview"][data-motion-mode="normal"] .m32-number{animation:m32-number-reveal 180ms ease-out;}
+}
+/* Stop ambient animation while backgrounded; never change the actual clock hands. */
+:root[data-m32-hidden] :is(.m32-aurora,.m32-orbit-dot,.ov-orbit){animation-play-state:paused!important;}
+:root:is(.reduce-motion,[data-ccfs-motion-global="off"]) :is(.m32-aurora,.m32-orbit-dot,.ov-orbit,.m32-number),
+.ccfs-page-transition[data-motion-mode="off"] :is(.m32-aurora,.m32-orbit-dot,.ov-orbit,.m32-number){animation:none!important;transition:none!important;}
+@media(prefers-reduced-motion:reduce){.m32-aurora,.m32-orbit-dot,.ov-orbit,.m32-number,.ov-ring-value,.ccfs-nav-entry .nav-item.active::before{animation:none!important;transition:none!important;}}
+@media(max-width:600px){.ov-modern .ov-clock>svg{width:76px;}.ov-modern .ov-clock{gap:10px;}}
+:root:is(.reduce-motion,[data-ccfs-motion-global="off"]) .ov-ring-value,.ccfs-page-transition[data-motion-mode="off"] .ov-ring-value{transition:none!important;}

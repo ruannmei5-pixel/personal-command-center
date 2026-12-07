@@ -3,6 +3,10 @@ import "../styles/grouped-navigation.css";
 import "../styles/maintenance-364.css";
 import "../styles/motion-experience.css"; // CCFS_UX_EXPERIENCE_610
 import "../styles/motion-v2.css"; // CCFS_MOTION_V2
+import "../styles/motion-v31.css"; // CCFS_MOTION_V31
+import "../styles/motion-v32.css"; // CCFS_MOTION_V32
+import {installCinematicVisibility} from "../features/dashboard/cinematicModel.mjs";
+import {installInteractiveMotion} from "../features/motion/interactiveMotion.mjs";
 import {effectiveMotion,motionPage,normalizeMode} from "../features/motion/motionModel.mjs";
 import ConfigurationLibraryPage from "../features/engineering/config-library/ConfigurationLibraryPage.jsx";
 import TopologyPage from "../features/engineering/topology/TopologyPage.jsx";
@@ -83,6 +87,8 @@ function StorageBanners({ startup, backendFallback, data, persistentStorage }) {
 }
 
 export default function AppShell({ startup }) {
+  useEffect(() => installInteractiveMotion(), []); // CCFS_MOTION_V31
+  useEffect(() => installCinematicVisibility(), []); // CCFS_MOTION_V32
   const [theme, setTheme] = useLocalStorage("cc-theme", "light");
   const [settings, setSettings] = useLocalStorage("cc-settings", DEFAULT_SETTINGS);
   const prefs = { ...DEFAULT_SETTINGS, ...settings };
