@@ -1,4 +1,5 @@
 import { Command, X, Star, Search, Clock3 } from 'lucide-react';
+import {effectiveMotion,motionPage} from '../../features/motion/motionModel.mjs'; // CCFS_MOTION_V2
 import { useState, useEffect } from 'react'; // CCFS_PHASE_6_4_RESPONSIVE
 import { filterNavigation } from '../../features/navigation/navigationPrefs.mjs';
 import '../../styles/navigation-personalization.css'; // CCFS_PHASE_6_3_NAVIGATION
@@ -8,9 +9,9 @@ const GROUPS=[
   {id:'intelligence',label:'INTELLIGENCE'},
   {id:'system',label:'SYSTEM'},
 ];
-function NavButton({item,active,onNavigate,onDone,isFavorite=false,onToggleFavorite,showPin=true}){
+function NavButton({item,active,onNavigate,onDone,isFavorite=false,onToggleFavorite,showPin=true,motionMode}){
   const Icon=item.icon;
-  return <div className="ccfs-nav-entry">
+  return <div className="ccfs-nav-entry" data-motion-page={motionPage(item.id)} data-motion-mode={motionMode}>
     <button type="button" className={`nav-item ${active?'active':''}`} aria-current={active?'page':undefined}
       onClick={()=>{if(item.id==='Command Palette')window.dispatchEvent(new Event('ccfs:open-command-palette'));else onNavigate(item.id);onDone();}}>
       <Icon size={19} aria-hidden="true"/><span>{item.label||item.id}</span>
@@ -23,7 +24,7 @@ function NavButton({item,active,onNavigate,onDone,isFavorite=false,onToggleFavor
     </button>}
   </div>;
 }
-export default function Sidebar({items,activeId,onNavigate,open,setOpen,profileName,favorites=[],onToggleFavorite=()=>{},recentPages=[],compact=false,showRecent=true,showFavorites=true}){
+export default function Sidebar({items,activeId,onNavigate,open,setOpen,profileName,favorites=[],onToggleFavorite=()=>{},recentPages=[],compact=false,showRecent=true,showFavorites=true,motionPrefs={}}){
   const close=()=>setOpen(false);
   useEffect(()=>{
     function onKeyDown(event){
@@ -42,7 +43,7 @@ export default function Sidebar({items,activeId,onNavigate,open,setOpen,profileN
   const pinned=favorites.map(id=>byId.get(id)).filter(Boolean);
   const recent=recentPages.map(id=>byId.get(id)).filter(Boolean);
   const renderItem=(item,pin=true)=><NavButton key={item.id} item={item} active={activeId===item.id}
-    onNavigate={onNavigate} onDone={close} isFavorite={favorites.includes(item.id)} onToggleFavorite={onToggleFavoriteFavorite} showPin={pin}/>;
+    onNavigate={onNavigate} onDone={close} isFavorite={favorites.includes(item.id)} onToggleFavorite={onToggleFavoriteFavorite} showPin={pin} motionMode={effectiveMotion(motionPrefs,item.id)}/>;
   function onToggleFavoriteFavorite(id){onToggleFavorite(id);}
 
   return <aside className={`sidebar ccfs-grouped-sidebar ${open?'sidebar-open':''} ${compact?'ccfs-nav-compact':''}`}>

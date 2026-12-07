@@ -2,6 +2,8 @@ import SecurityPosturePage from "../features/engineering/security/SecurityPostur
 import "../styles/grouped-navigation.css";
 import "../styles/maintenance-364.css";
 import "../styles/motion-experience.css"; // CCFS_UX_EXPERIENCE_610
+import "../styles/motion-v2.css"; // CCFS_MOTION_V2
+import {effectiveMotion,motionPage,normalizeMode} from "../features/motion/motionModel.mjs";
 import ConfigurationLibraryPage from "../features/engineering/config-library/ConfigurationLibraryPage.jsx";
 import TopologyPage from "../features/engineering/topology/TopologyPage.jsx";
 import NetworkToolkitPage from "../features/engineering/NetworkToolkitPage.jsx";
@@ -152,9 +154,14 @@ export default function AppShell({ startup }) {
   }, [prefs.reduceMotion]);
 
   useEffect(() => {
-    const mode = ["off", "normal", "smooth", "modern"].includes(prefs.motionPreset) ? prefs.motionPreset : "smooth";
-    document.documentElement.dataset.ccfsMotion = prefs.reduceMotion ? "off" : mode;
-  }, [prefs.motionPreset, prefs.reduceMotion]);
+    const root = document.documentElement;
+    const reduced = prefs.reduceMotion === true;
+    const globalMode = reduced ? "off" : normalizeMode(prefs.motionPreset);
+    root.dataset.ccfsMotionGlobal = globalMode;
+    root.dataset.ccfsMotion = effectiveMotion(prefs,route.id);
+    root.dataset.ccfsMotionCommand = effectiveMotion(prefs,"Command Palette");
+    return () => { delete root.dataset.ccfsMotionGlobal; delete root.dataset.ccfsMotionCommand; };
+  }, [prefs.motionPreset, prefs.reduceMotion, prefs.motionOverrides, route.id]);
 
   // Keyboard shortcuts: Alt + 1..7
   useEffect(() => {
@@ -290,6 +297,7 @@ export default function AppShell({ startup }) {
 
       <Sidebar
         items={NAV_ITEMS}
+        motionPrefs={prefs}
         activeId={route.id}
         onNavigate={navigate}
         open={menuOpen}
@@ -319,7 +327,7 @@ export default function AppShell({ startup }) {
           persistentStorage={persistentStorage}
         />
 
-        <ErrorBoundary resetKey={route.id}><div className="ccfs-page-transition" key={route.id}>{content}</div></ErrorBoundary>
+        <ErrorBoundary resetKey={route.id}><div className="ccfs-page-transition" data-motion-page={motionPage(route.id)} data-motion-mode={effectiveMotion(prefs,route.id)} key={route.id}>{content}</div></ErrorBoundary>
       </div>
     </div>
   );

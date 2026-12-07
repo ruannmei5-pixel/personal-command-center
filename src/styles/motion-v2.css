@@ -1,0 +1,81 @@
+/* CCFS Motion 2.0 — animations on text/icons only, never a transformed page ancestor. */
+:root[data-ccfs-motion] .ccfs-page-transition[data-motion-page]{animation:none!important;transform:none!important;filter:none!important;opacity:1!important;min-width:0}
+:root[data-ccfs-motion] .dashboard .wm-widget,:root[data-ccfs-motion] .ccfs-an-page .ccfs-an-panel,:root[data-ccfs-motion] .ccfs-an-page .ccfs-an-metric{animation:none!important}
+:root[data-ccfs-motion] .wm-widget .panel:hover,:root[data-ccfs-motion] .dashboard .stat-card:hover,:root[data-ccfs-motion] .ccfs-an-metric:hover,:root[data-ccfs-motion] .ccfs-an-panel:hover{transform:none!important}
+[data-motion-mode="normal"]{--mx-duration:180ms;--mx-ease:ease-out;--mx-distance:3px;--mx-angle:3deg;--mx-start:.98;--mx-stagger:0ms}
+[data-motion-mode="smooth"]{--mx-duration:370ms;--mx-ease:cubic-bezier(.2,.75,.25,1);--mx-distance:9px;--mx-angle:7deg;--mx-start:.95;--mx-stagger:35ms}
+[data-motion-mode="modern"]{--mx-duration:530ms;--mx-ease:cubic-bezier(.16,.82,.25,1);--mx-distance:15px;--mx-angle:12deg;--mx-start:.88;--mx-stagger:65ms}
+/* The route wrapper is never animated. Only leaf headings, labels, icons, and numbers. */
+.ccfs-page-transition[data-motion-mode]:not([data-motion-mode="off"]):not(:has(.wp-focus)) :is(h1,.page-title h2,.wm-head>.eyebrow,.ov-stat strong,.ccfs-an-metric strong){animation:var(--mx-enter,mx-generic) var(--mx-duration) var(--mx-ease) backwards;transform-origin:left center}
+.ccfs-page-transition[data-motion-mode="modern"]:not(:has(.wp-focus)) :is(.page-title p,.ov-hero-copy p,.wm-head .eyebrow){animation:mx-subtitle 440ms ease-out backwards;animation-delay:65ms}
+.ccfs-page-transition[data-motion-mode]:not([data-motion-mode="off"]) .ov-stat:nth-child(2) strong{animation-delay:var(--mx-stagger)}
+.ccfs-page-transition[data-motion-mode]:not([data-motion-mode="off"]) .ov-stat:nth-child(3) strong{animation-delay:calc(2 * var(--mx-stagger))}
+.ccfs-page-transition[data-motion-mode]:not([data-motion-mode="off"]) .ov-stat:nth-child(4) strong{animation-delay:calc(3 * var(--mx-stagger))}
+.ccfs-nav-entry[data-motion-mode="normal"]{--mx-nav-duration:180ms;--mx-distance:3px;--mx-angle:3deg;--mx-start:.98}
+.ccfs-nav-entry[data-motion-mode="smooth"]{--mx-nav-duration:360ms;--mx-distance:7px;--mx-angle:7deg;--mx-start:.95}
+.ccfs-nav-entry[data-motion-mode="modern"]{--mx-nav-duration:500ms;--mx-distance:11px;--mx-angle:12deg;--mx-start:.88}
+.ccfs-nav-entry[data-motion-mode]:not([data-motion-mode="off"]) .nav-item.active>svg{transform-origin:center;transform-box:fill-box;animation:var(--mx-enter,mx-generic) var(--mx-nav-duration) cubic-bezier(.2,.75,.25,1)}
+.ccfs-nav-entry[data-motion-mode]:not([data-motion-mode="off"]) .nav-item{transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease}
+@media(hover:hover){.ccfs-nav-entry:is([data-motion-mode="smooth"],[data-motion-mode="modern"]) .nav-item:not(.active):hover>svg{transform-origin:center;transform-box:fill-box;animation:var(--mx-enter,mx-generic) var(--mx-nav-duration) ease-out}}
+:root[data-ccfs-motion-command="normal"] .cp-dialog{animation:mx-command-dialog 180ms ease-out}
+:root[data-ccfs-motion-command="smooth"] .cp-dialog{animation:mx-command-dialog 350ms ease-out}
+:root[data-ccfs-motion-command="modern"] .cp-dialog{animation:mx-command-dialog 480ms ease-out}
+@keyframes mx-command-dialog{from{opacity:.78;box-shadow:0 0 0 3px var(--accent-soft)}to{opacity:1}}
+@keyframes mx-generic{from{opacity:.78;transform:translateY(var(--mx-distance,5px))}to{opacity:1;transform:none}}
+@keyframes mx-subtitle{from{opacity:.72}to{opacity:1}}
+.mx-settings{margin:12px 0;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-soft)}
+.mx-settings summary{display:flex;align-items:center;gap:9px;cursor:pointer;color:var(--text);font-size:13px}
+.mx-settings summary>svg{color:var(--accent)}.mx-settings summary small{margin-left:auto;color:var(--muted)}
+.mx-settings p,.mx-preview small{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0}
+.mx-setting-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.mx-setting-grid label{display:grid;gap:6px;color:var(--muted);font-size:12px}
+.mx-setting-grid select{padding:9px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;width:100%;min-width:0}
+.mx-preview{display:flex;align-items:center;gap:12px;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:12px;margin-bottom:12px;flex-wrap:wrap}
+.mx-preview>div:nth-child(2){flex:1;min-width:120px}.mx-preview strong,.mx-preview small{display:block}.mx-preview small{margin:3px 0 0}
+.mx-preview-icon{display:grid;place-items:center;width:44px;height:44px;background:var(--accent-soft);color:var(--accent);border-radius:11px;flex:none}
+.mx-preview:not([data-motion-mode="off"]) :is(.mx-preview-icon,.mx-preview-title){animation:var(--mx-enter,mx-generic) var(--mx-duration) var(--mx-ease) backwards}
+@media(max-width:600px){.mx-setting-grid{grid-template-columns:1fr}}
+[data-motion-page="overview"]{--mx-enter:mx-overview}
+@keyframes mx-overview{0%{opacity:.82;transform:scale(var(--mx-start)) rotate(calc(-.25 * var(--mx-angle)))}65%{opacity:1;transform:scale(1.015)}100%{opacity:1;transform:none}}
+[data-motion-page="tasks"]{--mx-enter:mx-tasks}
+@keyframes mx-tasks{0%{opacity:.78;transform:translateY(var(--mx-distance))}65%{opacity:1;transform:translateY(-2px)}100%{opacity:1;transform:none}}
+[data-motion-page="notes"]{--mx-enter:mx-notes}
+@keyframes mx-notes{0%{opacity:.8;transform:perspective(400px) rotateY(calc(-1 * var(--mx-angle)))}100%{opacity:1;transform:none}}
+[data-motion-page="calendar"]{--mx-enter:mx-calendar}
+@keyframes mx-calendar{0%{opacity:.8;transform:translateY(calc(-1 * var(--mx-distance)))}75%{opacity:1;transform:translateY(1px)}100%{opacity:1;transform:none}}
+[data-motion-page="analytics"]{--mx-enter:mx-analytics}
+@keyframes mx-analytics{0%{opacity:.8;transform:scaleY(var(--mx-start))}70%{opacity:1;transform:scaleY(1.04)}100%{opacity:1;transform:none}}
+[data-motion-page="network-toolkit"]{--mx-enter:mx-network-toolkit}
+@keyframes mx-network-toolkit{0%{opacity:.8;transform:translateX(calc(-1 * var(--mx-distance)))}50%{opacity:1;transform:translateX(2px)}100%{opacity:1;transform:none}}
+[data-motion-page="network-topology"]{--mx-enter:mx-network-topology}
+@keyframes mx-network-topology{0%{opacity:.8;transform:scale(var(--mx-start)) translateX(var(--mx-distance))}70%{opacity:1;transform:scale(1.025)}100%{opacity:1;transform:none}}
+[data-motion-page="configuration-library"]{--mx-enter:mx-configuration-library}
+@keyframes mx-configuration-library{0%{opacity:.82;transform:translateX(var(--mx-distance)) skewX(calc(-.3 * var(--mx-angle)))}100%{opacity:1;transform:none}}
+[data-motion-page="developer-tools"]{--mx-enter:mx-developer-tools}
+@keyframes mx-developer-tools{0%{opacity:.8;transform:scaleX(var(--mx-start))}45%{opacity:1;transform:scaleX(1.025)}100%{opacity:1;transform:none}}
+[data-motion-page="network-monitor"]{--mx-enter:mx-network-monitor}
+@keyframes mx-network-monitor{0%{opacity:.82;transform:scale(var(--mx-start))}42%{opacity:1;transform:scale(1.045)}72%{transform:scale(.99)}100%{opacity:1;transform:none}}
+[data-motion-page="security-posture"]{--mx-enter:mx-security-posture}
+@keyframes mx-security-posture{0%{opacity:.82;transform:rotate(calc(-.5 * var(--mx-angle))) scale(var(--mx-start))}65%{opacity:1;transform:rotate(1deg)}100%{opacity:1;transform:none}}
+[data-motion-page="ai-assistant"]{--mx-enter:mx-ai-assistant}
+@keyframes mx-ai-assistant{0%{opacity:.76;transform:scale(var(--mx-start)) translateY(calc(.4 * var(--mx-distance)))}100%{opacity:1;transform:none}}
+[data-motion-page="automation-center"]{--mx-enter:mx-automation-center}
+@keyframes mx-automation-center{0%{opacity:.8;transform:translateX(calc(-1 * var(--mx-distance)))}40%{opacity:.94;transform:translateX(calc(-.35 * var(--mx-distance)))}75%{opacity:1;transform:translateX(1px)}100%{opacity:1;transform:none}}
+[data-motion-page="command-palette"]{--mx-enter:mx-command-palette}
+@keyframes mx-command-palette{0%{opacity:.78;transform:scale(var(--mx-start))}60%{opacity:1;transform:scale(1.025)}100%{opacity:1;transform:none}}
+[data-motion-page="quick-tools"]{--mx-enter:mx-quick-tools}
+@keyframes mx-quick-tools{0%{opacity:.82;transform:translateY(calc(.6 * var(--mx-distance))) rotate(calc(.3 * var(--mx-angle)))}62%{opacity:1;transform:translateY(-2px) rotate(-1deg)}100%{opacity:1;transform:none}}
+[data-motion-page="activity"]{--mx-enter:mx-activity}
+@keyframes mx-activity{0%{opacity:.8;transform:translateX(calc(-.5 * var(--mx-distance))) translateY(var(--mx-distance))}100%{opacity:1;transform:none}}
+[data-motion-page="integrations"]{--mx-enter:mx-integrations}
+@keyframes mx-integrations{0%{opacity:.8;transform:translateX(var(--mx-distance)) scaleX(var(--mx-start))}70%{opacity:1;transform:translateX(-1px)}100%{opacity:1;transform:none}}
+[data-motion-page="settings"]{--mx-enter:mx-settings}
+@keyframes mx-settings{0%{opacity:.82;transform:rotate(calc(.2 * var(--mx-angle)))}70%{opacity:1;transform:rotate(-1deg)}100%{opacity:1;transform:none}}
+/* Global Off / accessibility override. No JS timers or changes to measurements. */
+:root[data-ccfs-motion-global="off"] :is(.app-shell,.app-shell *,.app-shell *::before,.app-shell *::after),
+:root.reduce-motion :is(.app-shell,.app-shell *,.app-shell *::before,.app-shell *::after),
+.ccfs-page-transition[data-motion-mode="off"],.ccfs-page-transition[data-motion-mode="off"] *,
+.ccfs-nav-entry[data-motion-mode="off"] *,.ccfs-nav-entry[data-motion-mode="off"] *::before,.ccfs-nav-entry[data-motion-mode="off"] *::after,
+.ccfs-page-transition[data-motion-mode="off"] *::before,.ccfs-page-transition[data-motion-mode="off"] *::after,
+:root[data-ccfs-motion-command="off"] :is(.cp-dialog,.cp-dialog *){animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.app-shell,.app-shell *,.app-shell *::before,.app-shell *::after{animation:none!important;transition:none!important}}

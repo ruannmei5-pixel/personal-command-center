@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MOTION_PAGES, MODES, motionPage, normalizeMode, normalizeOverrides, effectiveMotion, setMotionOverride } from '../../src/features/motion/motionModel.mjs';
+const css=readFileSync(new URL('../../src/styles/motion-v2.css',import.meta.url),'utf8');
+test('18 unique page keys, including command palette',()=>{assert.equal(MOTION_PAGES.length,18);assert.equal(new Set(MOTION_PAGES.map(p=>p.key)).size,18);assert.equal(motionPage('Network Topology'),'network-topology');assert.equal(motionPage('Command Palette'),'command-palette');});
+test('all pages have unique CSS keyframe definitions',()=>{for(const p of MOTION_PAGES){assert.ok(css.includes(`[data-motion-page="${p.key}"]{--mx-enter:mx-${p.key}}`));assert.ok(css.includes(`@keyframes mx-${p.key}{`));}});
+test('global fallback and modes',()=>{for(const mode of MODES)assert.equal(effectiveMotion({motionPreset:mode},'Overview'),mode);assert.equal(normalizeMode('invalid'),'smooth');});
+test('per-page overrides and inheritance',()=>{const prefs={motionPreset:'normal',motionOverrides:{overview:'modern',tasks:'off'}};assert.equal(effectiveMotion(prefs,'Overview'),'modern');assert.equal(effectiveMotion(prefs,'Tasks'),'off');assert.equal(effectiveMotion(prefs,'Notes'),'normal');});
+test('global off and accessibility take precedence',()=>{for(const prefs of [{motionPreset:'off'},{motionPreset:'modern',reduceMotion:true}])assert.equal(effectiveMotion({...prefs,motionOverrides:{overview:'modern'}},'Overview'),'off');assert.equal(effectiveMotion({motionPreset:'modern'},'Overview',true),'off');});
+test('invalid settings and reset',()=>{assert.deepEqual(normalizeOverrides({overview:'normal',unknown:'modern',tasks:'invalid'}),{overview:'normal'});assert.deepEqual(setMotionOverride({overview:'normal',tasks:'modern'},'overview','inherit'),{tasks:'modern'});assert.deepEqual(normalizeOverrides(null),{});});
+test('page ancestor does not animate and focus is excluded',()=>{assert.match(css,/\.ccfs-page-transition\[data-motion-page\]\{animation:none!important;transform:none!important/);assert.ok(css.includes(':not(:has(.wp-focus))'));assert.ok(css.includes('prefers-reduced-motion:reduce'));});

@@ -1,4 +1,5 @@
 import "./styles/settings-polish.css";
+import MotionSettings from "./features/motion/MotionSettings.jsx"; // CCFS_MOTION_V2
 import { useEffect, useState } from "react";
 import LabAppearance from "./features/engineering/topology/LabAppearance.jsx"; // CCFS_PHASE_8_2_2A_APPEARANCE
 import SyncCenterPage from "./features/sync/SyncCenterPage.jsx";
@@ -393,6 +394,7 @@ function SettingsPage({
             ]}
           />
         </Row>
+        <MotionSettings prefs={prefs} updateSetting={updateSetting}/>
         <Row title="Reduce motion" description="Matikan animasi dan transisi.">
           <Toggle
             checked={prefs.reduceMotion}
