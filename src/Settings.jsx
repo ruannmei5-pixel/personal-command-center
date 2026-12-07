@@ -1,5 +1,6 @@
 import "./styles/settings-polish.css";
 import { useEffect, useState } from "react";
+import LabAppearance from "./features/engineering/topology/LabAppearance.jsx"; // CCFS_PHASE_8_2_2A_APPEARANCE
 import SyncCenterPage from "./features/sync/SyncCenterPage.jsx";
 
 import {
@@ -403,6 +404,7 @@ function SettingsPage({
 
       </>}
       {activeTab === "workspace" && <>
+      <LabAppearance/>
       {/* WORKSPACE */}
       <Section
         icon={SlidersHorizontal}

@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {normalizeAppearance,palette,cablePath,arrangeNodes} from '../../src/features/engineering/topology/labAppearance.mjs';
+test('invalid preferences fall back',()=>{const v=normalizeAppearance({preset:'bad',glow:500,colors:{router:'url(x)',pc:'#123abc'}});assert.equal(v.preset,'violet');assert.equal(v.glow,100);assert.deepEqual(v.colors,{pc:'#123abc'});});
+test('light and dark system colors',()=>{const p=normalizeAppearance({preset:'system'});assert.notEqual(palette(p,true).bg,palette(p,false).bg);});
+test('custom background has readable text',()=>{assert.equal(palette(normalizeAppearance({colors:{canvas:'#ffffff'}})).text,'#142138');});
+test('cable geometries',()=>{const a={x:1,y:2},b={x:8,y:10};assert.equal(cablePath(a,b,'straight'),'M1 2 L8 10');assert.match(cablePath(a,b,'curved'),/ C/);assert.match(cablePath(a,b,'orthogonal'),/ V/);});
+test('layout preserves data and bounds',()=>{const nodes=Array.from({length:150},(_,i)=>({id:i,ip:'10.0.0.1',x:0,y:0}));const next=arrangeNodes(nodes,{width:1200,height:760});assert.equal(next.length,150);assert.equal(next[0].ip,nodes[0].ip);assert.equal(nodes[0].x,0);assert.ok(next.every(n=>n.x>=100&&n.x<=1100&&n.y>=90&&n.y<=670));});

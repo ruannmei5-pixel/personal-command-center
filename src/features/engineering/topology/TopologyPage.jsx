@@ -7,29 +7,30 @@ import { DEFAULT_MODELS, modelsOfType, getModel, portsForNode } from './deviceCa
 import { validIPSetting } from './simulation.js';
 import DeviceTerminal from './DeviceTerminal.jsx';
 import './topology.css';
+import {useLabAppearance,DeviceGlyph} from './LabAppearance.jsx'; // CCFS_PHASE_8_2_2A_APPEARANCE
+import {cablePath,arrangeNodes} from './labAppearance.mjs';
 import NetworkLab from './NetworkLab.jsx'; // CCFS_PHASE_8_2_1_LAB
-const COLORS={router:'#805cf3',switch:'#2c9bc7',server:'#df9256',pc:'#25a784','access-point':'#d26ba2',internet:'#5799fb'};
-const ICON_TEXT={router:'R',switch:'SW',server:'SV',pc:'PC','access-point':'AP',internet:'WAN'};
 const title=x=>String(x||'').slice(0,26);
 const safeName=x=>(x||'topology').replace(/[^a-z0-9_-]/gi,'-').slice(0,60);
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-function Diagram({doc,selected,choose,onDown,onUp,onCableClick,onOpenTerminal,first,second,mode}){
+function Diagram({doc,selected,choose,onDown,onUp,onCableClick,onOpenTerminal,first,second,mode,appearance}){
+  const {prefs,colors}=appearance; const size={small:.85,medium:1,large:1.15}[prefs.size];
   const nodes=new Map(doc.nodes.map(n=>[n.id,n]));
   return <>
-    <defs><pattern id="tp-grid" width="27" height="27" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#64748b" opacity=".23"/></pattern></defs>
-    <rect width={BOARD.width} height={BOARD.height} fill="#141b28"/>
-    <rect width={BOARD.width} height={BOARD.height} fill="url(#tp-grid)"/>
+    <defs><pattern id="tp-grid" width="22" height="22" patternUnits="userSpaceOnUse">{prefs.grid==='dots'?<circle cx="2" cy="2" r="1" fill={colors.accent} opacity=".30"/>:<path d="M22 0H0V22" stroke={colors.accent} strokeWidth=".7" opacity=".16" fill="none"/>}</pattern></defs>
+    <rect width={BOARD.width} height={BOARD.height} fill={colors.bg}/>
+    {prefs.grid!=='none'&&<rect width={BOARD.width} height={BOARD.height} fill="url(#tp-grid)"/>}
     {doc.links.map(link=>{const a=nodes.get(link.from),b=nodes.get(link.to);if(!a||!b)return null;
-      const chosen=selected?.kind==='link'&&selected.id===link.id,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      const chosen=selected?.kind==='link'&&selected.id===link.id,mx=(a.x+b.x)/2,my=(a.y+b.y)/2; const disabled=a.interfaces?.[link.sourceInterface]?.enabled===false||b.interfaces?.[link.targetInterface]?.enabled===false; const path=cablePath(a,b,prefs.cable); const stroke=disabled?'#e57373':chosen?'#f7bc53':colors.link;
       return <g className="tp-edge" key={link.id} role="button" tabIndex={0} aria-label={`Connection ${a.name} to ${b.name}`}
         onClick={e=>{e.stopPropagation();choose('link',link.id);}}
         onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();choose('link',link.id);}}}>
-        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={chosen?'#f7bc53':'#94a3b8'} strokeWidth={chosen?5:3}/>
-        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="transparent" strokeWidth="20"/>
-        <text x={a.x+(b.x-a.x)*.17} y={a.y+(b.y-a.y)*.17-11} className="tp-link-label">{link.sourceInterface}</text>
-        <text x={a.x+(b.x-a.x)*.83} y={a.y+(b.y-a.y)*.83-11} className="tp-link-label">{link.targetInterface}</text>
-        {(link.label||link.vlan)&&<><rect x={mx-65} y={my+3} width="130" height="22" rx="7" fill="#233248"/>
-          <text x={mx} y={my+18} className="tp-link-label">{title([link.label,link.vlan?`VLAN ${link.vlan}`:''].filter(Boolean).join(' · '))}</text></>}
+        <path d={path} fill="none" stroke={stroke} strokeWidth="10" opacity={prefs.glow/350} pointerEvents="none"/>
+        <path d={path} fill="none" stroke={stroke} strokeWidth={chosen?5:3} strokeDasharray={disabled?'8 5':undefined}/>
+        <path d={path} fill="none" stroke="transparent" strokeWidth="20"/>
+        {prefs.showInterfaces&&<><text x={a.x+(b.x-a.x)*.17} y={a.y+(b.y-a.y)*.17-11} className="tp-link-label" style={{fill:colors.text}}>{link.sourceInterface}</text><text x={a.x+(b.x-a.x)*.83} y={a.y+(b.y-a.y)*.83-11} className="tp-link-label" style={{fill:colors.text}}>{link.targetInterface}</text></>}
+        {(link.label||link.vlan)&&<><rect x={mx-65} y={my+3} width="130" height="22" rx="9" fill={colors.bg} stroke={colors.link}/>
+          <text x={mx} y={my+18} className="tp-link-label" style={{fill:colors.text}}>{title([link.label,link.vlan?`VLAN ${link.vlan}`:''].filter(Boolean).join(' · '))}</text></>}
       </g>;})}
     {doc.nodes.map(n=>{const chosen=selected?.kind==='node'&&selected.id===n.id;
       const cabling=mode==='connect'&&(first===n.id||second===n.id);
@@ -38,12 +39,13 @@ function Diagram({doc,selected,choose,onDown,onUp,onCableClick,onOpenTerminal,fi
       onClick={e=>{e.stopPropagation();choose('node',n.id);}}
       onDoubleClick={e=>{e.stopPropagation();if(mode!=='connect')onOpenTerminal(n.id);}}
       onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();choose('node',n.id);}}}
-      transform={`translate(${n.x} ${n.y})`}>
-        <rect x="-75" y="-40" width="150" height="80" rx="15" fill="#243044" stroke={cabling?'#45dfb1':chosen?'#f7bc53':COLORS[n.type]} strokeWidth={cabling?5:chosen?4:2.5}/>
-        <circle cy="-13" r="17" fill={COLORS[n.type]}/><text y="-8" textAnchor="middle" fontSize="12" fontWeight="800" fill="white">{ICON_TEXT[n.type]}</text>
-        <text y="22" textAnchor="middle" fontSize="13" fontWeight="700" fill="#eaf0fa">{title(n.name)}</text>
-        <text y="54" textAnchor="middle" fontSize="11" fill="#a5bad6">{title(getModel(n.modelId,n.type)?.name)}</text>
-        {n.ip&&<text y="70" textAnchor="middle" fontSize="11" fill="#b6d6ff">{title(n.ip)}</text>}
+      transform={`translate(${n.x} ${n.y}) scale(${size*(prefs.style==='compact'?.85:1)})`}>
+        <rect x="-79" y="-44" width="158" height="88" rx="18" fill={colors.nodes[n.type]} opacity={prefs.glow/450} pointerEvents="none"/>
+        <rect className="lab-device-body" x="-75" y="-40" width="150" height="80" rx={prefs.style==='compact'?8:15} fill={colors.bg} stroke={cabling?'#45dfb1':chosen?'#f7bc53':colors.nodes[n.type]} strokeWidth={cabling?5:chosen?4:2.5}/>
+        <circle cy="-13" r="22" fill={colors.nodes[n.type]} opacity=".16"/><DeviceGlyph type={n.type} color={colors.nodes[n.type]}/>
+        <text y="22" textAnchor="middle" fontSize="13" fontWeight="700" fill={colors.text}>{title(n.name)}</text>
+        <text y="54" textAnchor="middle" fontSize="11" fill={colors.text}>{title(getModel(n.modelId,n.type)?.name)}</text>
+        {prefs.showIP&&n.ip&&<text y="70" textAnchor="middle" fontSize="11" fill={colors.text}>{title(n.ip)}</text>}
         <g role="button" tabIndex={0} aria-label={`Connect cable to ${n.name}`} className="tp-port-handle"
           onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();onCableClick(n.id);}}
           onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();onCableClick(n.id);}}}>
@@ -55,6 +57,8 @@ function Diagram({doc,selected,choose,onDown,onUp,onCableClick,onOpenTerminal,fi
   </>;
 }
 export default function TopologyPage(){
+  const appearance=useLabAppearance(); const [hideProperties,setHideProperties]=useState(false); const workspaceRef=useRef(null);
+  async function toggleFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await workspaceRef.current?.requestFullscreen();}catch{setNotice('Fullscreen tidak tersedia.');}}
   const {layer}=useDataLayer();
   const {items,setItems,status,error,retry,persisted,saveError}=useCollection(layer.repositories.topologies,[]);
   const [doc,setDoc]=useState(null),[dirty,setDirty]=useState(false),[notice,setNotice]=useState('');
@@ -130,14 +134,14 @@ export default function TopologyPage(){
     try{const v=normalizeTopology(JSON.parse(await f.text()));if(!v)throw Error('Invalid topology or IP addresses');if(dirty&&!window.confirm('Discard unsaved changes?'))return;
       setDoc({...v,id:crypto.randomUUID(),name:`${v.name} (imported)`});setDirty(true);setSelected(null);setNotice('Imported as a new diagram. Press Save.');}
     catch(err){setNotice('Import failed: '+err.message)}}
-  function svgText(){if(!svgRef.current)return '';const copy=svgRef.current.cloneNode(true);copy.setAttribute('viewBox',`0 0 ${BOARD.width} ${BOARD.height}`);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');copy.setAttribute('width',BOARD.width);copy.setAttribute('height',BOARD.height);copy.querySelectorAll('.tp-link-label').forEach(el=>{el.setAttribute('fill','#dbeafe');el.setAttribute('font-size','11');el.setAttribute('text-anchor','middle');});return new XMLSerializer().serializeToString(copy);}
+  function svgText(){if(!svgRef.current)return '';const copy=svgRef.current.cloneNode(true);copy.setAttribute('viewBox',`0 0 ${BOARD.width} ${BOARD.height}`);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');copy.setAttribute('width',BOARD.width);copy.setAttribute('height',BOARD.height);copy.querySelectorAll('.tp-link-label').forEach(el=>{el.setAttribute('fill',appearance.colors.text);el.setAttribute('font-size','11');el.setAttribute('text-anchor','middle');});return new XMLSerializer().serializeToString(copy);}
   function exportSvg(){download(new Blob([svgText()],{type:'image/svg+xml'}),safeName(doc.name)+'.svg');}
   async function exportPng(){let url;try{url=URL.createObjectURL(new Blob([svgText()],{type:'image/svg+xml'}));const img=new Image();img.src=url;await img.decode();
     const canvas=document.createElement('canvas');canvas.width=BOARD.width*2;canvas.height=BOARD.height*2;canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
     const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob)throw Error('Canvas export failed');download(blob,safeName(doc.name)+'.png');}
     catch(e){setNotice('PNG failed: '+e.message+'; try SVG.');}finally{if(url)URL.revokeObjectURL(url)}}
-  return <main className="page-content tp-page">
-    <header className="page-title"><div><span className="eyebrow">ENGINEERING · PHASE 3.2+</span><h1>Topology Designer</h1><p>Device catalog, guided cabling, per-device terminal and diagram-only configuration. No real-device execution.</p></div></header>
+  return <main className="page-content tp-page tp-modern" data-lab-motion={appearance.prefs.motion} style={{'--lab-bg':appearance.colors.bg,'--lab-accent':appearance.colors.accent}}>
+    <header className="page-title"><div><span className="eyebrow">VIRTUAL NETWORK LAB</span><h1>Topology Designer</h1><p>Design & simulate offline.</p></div></header>
     {status==='loading'&&<section className="panel tp-banner">Loading diagrams…</section>}
     {status==='error'&&<section className="panel tp-banner" role="alert">Repository error: {error?.message}<button onClick={retry} className="secondary-button">Retry</button></section>}
     {status==='ready'&&<>
@@ -155,7 +159,7 @@ export default function TopologyPage(){
           {items.some(i=>i.id===doc.id)&&<button className="secondary-button tp-delete" onClick={removeDiagram}><Trash2 size={15}/> Delete</button>}
           <span className="tp-state">{dirty?'● Unsaved changes':'Saved'}</span>
         </div>
-        <div className="tp-workspace"><section className="panel tp-editor">
+        <div ref={workspaceRef} className={`tp-workspace ${hideProperties?'tp-properties-hidden':''}`}><section className="panel tp-editor">
           <div className="tp-devices"><label>Device type<select value={type} onChange={e=>{setType(e.target.value);setModelId(DEFAULT_MODELS[e.target.value]);}}>{DEVICE_TYPES.map(t=><option key={t} value={t}>{DEVICE_LABELS[t]}</option>)}</select></label>
             <label>Brand / model<select value={modelId} onChange={e=>setModelId(e.target.value)}>{modelsOfType(type).map(m=><option key={m.id} value={m.id}>{m.brand} — {m.name}</option>)}</select></label>
             <button className="primary-button" onClick={addDevice}><Plus size={15}/> Add device</button>
@@ -180,8 +184,8 @@ export default function TopologyPage(){
             </div>}
             <p>{mode==='connect'?'Tip: click the connector icon on each device or click anywhere on its card. Press Esc to cancel.':'Click Connect devices or use the small cable connector icon on any node to start wiring. Double-click a device for its virtual terminal.'}</p>
           </div>
-          <div className="tp-view-tools" role="group" aria-label="Topology canvas controls"><button type="button" className="secondary-button" onClick={()=>zoomView(.8)} disabled={viewport.w<=241} aria-label="Zoom in" title="Zoom in"><ZoomIn size={16}/></button><span className="tp-zoom-indicator">{Math.round(BOARD.width/viewport.w*100)}%</span><button type="button" className="secondary-button" onClick={()=>zoomView(1.25)} disabled={viewport.w>=BOARD.width} aria-label="Zoom out" title="Zoom out"><ZoomOut size={16}/></button><button type="button" className="secondary-button" onClick={fitView} aria-label="Fit topology to screen"><Maximize2 size={16}/> Fit to screen</button><span className="tp-muted">Shift + drag background to pan</span></div>          <div className={`tp-canvas-scroll ${mode==='connect'?'tp-canvas-wiring':''} ${isPanning?'tp-panning':''}`}><svg ref={svgRef} viewBox={`${viewport.x} ${viewport.y} ${viewport.w} ${viewport.h}`} onPointerDown={panDown} onPointerMove={e=>{panMove(e);move(e);}} onPointerUp={e=>{panUp();up(e);}} onPointerCancel={e=>{panUp();up(e);}} onClick={()=>{if(mode!=='connect')setSelected(null);}}
-            role="img" aria-label="Interactive network topology canvas"><Diagram doc={doc} selected={selected} choose={choose} onDown={down} onUp={up} onCableClick={cableClick} onOpenTerminal={setTerminalId} first={first} second={second} mode={mode}/></svg></div>
+          <div className="tp-view-tools" role="group" aria-label="Topology canvas controls"><button type="button" className="secondary-button" onClick={()=>zoomView(.8)} disabled={viewport.w<=241} aria-label="Zoom in" title="Zoom in"><ZoomIn size={16}/></button><span className="tp-zoom-indicator">{Math.round(BOARD.width/viewport.w*100)}%</span><button type="button" className="secondary-button" onClick={()=>zoomView(1.25)} disabled={viewport.w>=BOARD.width} aria-label="Zoom out" title="Zoom out"><ZoomOut size={16}/></button><button type="button" className="secondary-button" onClick={fitView} aria-label="Fit topology to screen"><Maximize2 size={16}/> Fit to screen</button><button type="button" className="secondary-button" onClick={()=>{if(window.confirm('Susun ulang posisi perangkat?')){change(d=>({...d,nodes:arrangeNodes(d.nodes,BOARD),updatedAt:new Date().toISOString()}));fitView();}}}>Auto layout</button><button type="button" className="secondary-button" onClick={()=>setHideProperties(v=>!v)} aria-pressed={!hideProperties}>Properties</button><button type="button" className="secondary-button" onClick={toggleFullscreen}>Fullscreen</button><span className="tp-muted">Shift + drag</span></div>          <div className={`tp-canvas-scroll ${mode==='connect'?'tp-canvas-wiring':''} ${isPanning?'tp-panning':''}`}><svg ref={svgRef} viewBox={`${viewport.x} ${viewport.y} ${viewport.w} ${viewport.h}`} onPointerDown={panDown} onPointerMove={e=>{panMove(e);move(e);}} onPointerUp={e=>{panUp();up(e);}} onPointerCancel={e=>{panUp();up(e);}} onClick={()=>{if(mode!=='connect')setSelected(null);}}
+            role="img" aria-label="Interactive network topology canvas"><Diagram doc={doc} selected={selected} choose={choose} onDown={down} onUp={up} onCableClick={cableClick} onOpenTerminal={setTerminalId} first={first} second={second} mode={mode} appearance={appearance}/></svg></div>
           <p className="tp-muted">Cable connections are logical diagram links. VLAN, routing, link speed and IP configuration are labels, not a protocol emulator.</p>
         </section>
         <aside className="panel tp-properties"><h3>Properties</h3>{!activeNode&&!activeLink?<p className="tp-muted">Select any device or connection to edit it.</p>:activeNode?<>
