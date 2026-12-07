@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Activity, CalendarDays, CheckCircle2, Clock3, Download, Layers3, ListTodo, RefreshCw, ShieldCheck, TrendingUp } from 'lucide-react';
 import { FILTERS, PERIODS, analyticsCsv, calculateAnalytics, localDate } from './analyticsModel.mjs';
 import './analytics.css';
+import IntelligentInsightsPanel from './IntelligentInsightsPanel.jsx'; // CCFS_PHASE_7_4_INSIGHTS
 
 function MeterGroup({ title, data, icon: Icon }) {
   const rows = Object.entries(data || {});
@@ -37,6 +38,7 @@ export default function AnalyticsPage({tasks=[],events=[],dataStatus='loading'})
       <button type="button" className="secondary-button" disabled={!report} onClick={()=>{download(report);setNotice('CSV dibuat dari tugas yang sesuai filter. Simpan file dengan aman.')}}><Download size={15}/> Export CSV</button>
     </div>
     {dataStatus==='error'?<p role="alert" className="panel ccfs-an-alert">Data workspace gagal dimuat. Analytics tidak akan menampilkan angka sementara yang menyesatkan.</p>:!report?<p role="status" className="panel ccfs-an-alert">Memuat statistik workspace…</p>:<>
+      <IntelligentInsightsPanel report={report} tasks={tasks} events={events}/>
       <div className="ccfs-an-hero"><div><span className="ccfs-an-eyebrow">WORKSPACE PULSE</span><h2>{report.summary.completion}%</h2><p>Progress penyelesaian dari {report.summary.total} tugas sesuai filter</p></div><div className="ccfs-an-orbit" aria-hidden="true"><div/><div/><div/></div></div>
       <div className="ccfs-an-metrics">
         {[[ListTodo,'Total tugas',report.summary.total],[CheckCircle2,'Selesai',report.summary.complete],[Clock3,'Aktif',report.summary.open],[Activity,'Terlambat',report.summary.overdue],[TrendingUp,`Deadline ${period} hari`,report.summary.dueSoon],[CalendarDays,'Event terjadwal',report.summary.events]].map(([Icon,title,value])=><article key={title} className="panel ccfs-an-metric"><span><Icon size={18}/>{title}</span><strong>{value}</strong></article>)}

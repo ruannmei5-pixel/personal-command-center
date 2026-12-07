@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildIntelligentInsights} from '../../src/features/analytics/intelligentInsights.mjs';
+import {calculateAnalytics} from '../../src/features/analytics/analyticsModel.mjs';
+const today='2026-12-07';
+const t=(id,deadline,priority='Low',history=[])=>({id,title:id,deadline,priority,status:'Todo',done:false,history});
+const report=(tasks,filter='all')=>calculateAnalytics(tasks,[],{today,period:7,filter});
+test('no invented history for empty data',()=>{const a=buildIntelligentInsights(report([]),[],[]);assert.equal(a.trend.total,0);assert.equal(a.trend.points.length,0);});
+test('alerts overdue without changing tasks',()=>{const tasks=[t('a','2026-12-06')];const before=JSON.stringify(tasks);const a=buildIntelligentInsights(report(tasks),tasks,[]);assert.match(a.notices[0].title,/melewati/);assert.equal(JSON.stringify(tasks),before);});
+test('due soon summary matches filtered report',()=>{const tasks=[t('a','2026-12-09')];assert.match(buildIntelligentInsights(report(tasks),tasks,[]).notices[0].title,/jatuh tempo/);});
+test('only valid task history is included',()=>{const tasks=[t('a','', 'Low',[{at:'2026-12-05T08:00:00Z',action:'updated'},{at:'wrong',action:'bad'}])];const a=buildIntelligentInsights(report(tasks),tasks,[]);assert.equal(a.trend.total,1);assert.equal(a.trend.points[0].date,'2026-12-05');});
+test('dataStatus failures cannot produce a result',()=>assert.equal(buildIntelligentInsights(null,[],[]),null));
+test('many high priority open tasks trigger warning',()=>{const tasks=[t('a','', 'High'),t('b','', 'High'),t('c','', 'High')];assert.ok(buildIntelligentInsights(report(tasks),tasks,[]).notices.some(x=>/High/.test(x.title)));});
