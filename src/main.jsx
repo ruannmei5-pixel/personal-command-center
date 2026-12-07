@@ -7,9 +7,14 @@ import "./styles/base.css";
 import "./styles/settings.css";
 import "./styles/quick-tools.css";
 import "./styles/feedback.css";
+import "./pwa/pwa.css";
+import { registerPwa } from "./pwa/registerPwa.js";
+import { registerSkipLink } from "./pwa/skipLink.js";
 
 // Schema migration runs once, before anything reads stored data. It never throws: the result is shown by the app.
 const migration = runMigrations();
+registerPwa();
+registerSkipLink();
 if (migration.status === "failed") console.error("Storage migration failed:", migration);
 
 ReactDOM.createRoot(document.getElementById("root")).render(

@@ -4,7 +4,12 @@ import ErrorState from "./ErrorState.jsx";
 // Catches render errors so one broken page cannot blank the whole app.
 // `resetKey` (the current route id) clears the error when the user navigates elsewhere.
 export default class ErrorBoundary extends Component {
-  state = { error: null };
+  state = { error: null, activeKey: this.props.resetKey };
+
+  static getDerivedStateFromProps(props, state) {
+    if (props.resetKey !== state.activeKey) return { error: null, activeKey: props.resetKey };
+    return null;
+  }
 
   static getDerivedStateFromError(error) {
     return { error };
@@ -12,10 +17,6 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error("Render error:", error, info?.componentStack);
-  }
-
-  componentDidUpdate(previous) {
-    if (this.state.error && previous.resetKey !== this.props.resetKey) this.setState({ error: null });
   }
 
   render() {

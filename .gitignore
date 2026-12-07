@@ -64,3 +64,10 @@ node_modules/
 
 # Dependencies
 node_modules/
+# CCFS Phase 6 local installer artifacts
+.ccfs-backups/
+ccfs-*-backup-*/
+*-backup-*/
+payload/
+files/
+*.audit-report.json

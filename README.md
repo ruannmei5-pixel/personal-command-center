@@ -1,54 +1,37 @@
-# CCFS Phase 5.6.6 — Final Integration, Security Audit & Regression
+# CCFS Phase 6 — Release Candidate Hardening Package
 
-**Paket audit, bukan installer.** Tidak mengubah kode, Tasks, Chat History, aturan, atau PostgreSQL. Tidak menghubungi provider AI, tidak membaca `.env`, dan tidak menjalankan migrasi database.
+## Important
 
-## Windows / PowerShell
+This package **does not certify CCFS production-ready**. It adds a production-only installable PWA static shell, update UI, skeleton/skip-link accessibility additions, documentation, and security example cleanup. It does not change workspace data storage, perform migrations, patch auth, or claim complete offline writes.
 
-Ekstrak semua berkas ZIP, buka PowerShell di folder `ccfs-phase5-6-6-audit`.
+## Windows installation
 
-### 1. Pemeriksaan baca-saja
-
-```powershell
-py .\audit.py "D:\Projects\Command Center\command-center" --check
-```
-
-`PASS`: pemeriksaan terpenuhi. `WARN`: perlu verifikasi manual. `INFO`: penjelasan, bukan kegagalan. `FAIL`: pemeriksaan yang harus ditangani. **`--check` tidak membuat berkas laporan dan tidak mengubah proyek.**
-
-### 2. Audit test/build/lint
+Extract ZIP. In PowerShell opened at `ccfs-phase6-release-safe`:
 
 ```powershell
-py .\audit.py "D:\Projects\Command Center\command-center" --run
-```
-
-Menjalankan tes sasaran frontend, `npm run lint`, `npm run build`, `npm test` backend, dan `npm run test:ai` backend jika `node_modules` tersedia. **Build akan menghasilkan / menimpa `dist/`** (artefak build); tidak memodifikasi data pengguna. Laporan ringkas otomatis dibuat sebagai `audit-report.json` di folder audit, bukan di folder proyek. Hasil perintah sengaja tidak disimpan seluruhnya untuk menghindari kebocoran informasi sensitif dari log.
-
-Jika langkah gagal, jalankan secara manual dari folder CCFS supaya log error terlihat:
-
-```powershell
+py .\install.py "D:\Projects\Command Center\command-center" --check
+py .\install.py "D:\Projects\Command Center\command-center"
 cd "D:\Projects\Command Center\command-center"
-node --test checks/automation.*.spec.mjs
-npm run lint
+node --test checks/release.pwa.spec.mjs
 npm run build
+npm run lint
+npm test
 cd backend
 npm test
 npm run test:ai
 ```
 
-Perintah wildcard `node --test checks/automation.*.spec.mjs` dapat berbeda perilakunya tergantung versi Node/Shell; jalankan file spesifik jika diperlukan.
+**Build:** After `npm run build`, check `dist/sw.js`, manifest and icons. Use `npm run preview` to test installation and offline shell; `npm run dev` deliberately will not register the SW.
 
-### 3. Pemeriksaan manual wajib
+**Lint:** Past report had errors + warnings. This installer does not silently disable lints. If lint fails, release stays blocked; fix active source and move previous backup copies out of the lint scan area. `gitignore` alone does NOT limit Oxlint's file traversal.
 
-1. Buka `#/ai-assistant`: kirim pesan baru ke provider yang dipilih, lihat Chat History, Error Recovery (tanpa sengaja memutus backend), Health Monitor, Usage Analytics, Task Insights, Smart Context, diagram Mermaid dan Topology Zoom.
-2. Buka `#/automation-center`: Rule Builder, Audit Trail, Schedule Review, Monitoring & Recovery. Verifikasi nomor/judul dan tombol berfungsi.
-3. Buka `#/tasks`: Smart Notifications dan Workflow Automation. Pastikan hanya konfirmasi manual yang dapat mengubah prioritas Tasks.
-4. Simpan dan periksa status sinkronisasi. `task.history` hanya riwayat pada Tasks saat ini, bukan audit log server yang tidak dapat diubah.
-5. Pastikan aturan/jadwal tersimpan dalam localStorage browser (tidak tersinkron antarperangkat). Export/backup data sebelum perubahan berikutnya.
-6. Jangan menyalin isi `.env` atau log yang mengandung kredensial ke chat. Jika ada FAIL, bagikan **nama check dan pesan error ringkas** tanpa token/secret.
+**Security:** One reviewed `.env.example` included password-like DB credentials; installer replaces `DATABASE_URL` with a placeholder. Rotate real credentials if reused. Do not commit secrets.
 
-### Batas audit
+**Docs:** See `docs/phase6/RELEASE_GUIDE.md`, `docs/phase6/ARCHITECTURE.md`, `docs/phase6/FEATURES.md`, `docs/phase6/BACKUP_RESTORE.md`, `docs/phase6/DEPLOYMENT.md`, `docs/phase6/RESPONSIVE_QA.md`, and `docs/phase6/RELEASE_REPORT.md` after installing. Test on a disposable user and DB.
 
-- Pemeriksaan statis mengandalkan sejumlah nama file/komponen. `WARN` bukan bukti fitur gagal; nama hotfix lokal dapat berbeda.
-- Tidak melakukan pentest, tidak membuktikan keamanan mutlak atau sinkronisasi PostgreSQL.
-- Tidak menjalankan tes database terintegrasi (`test:db`, `test:api`) karena memerlukan lingkungan backend/database hidup dan dapat mempengaruhi data pengujian. Jalankan secara terpisah pada database pengujian **bukan produksi**.
-- Tidak ada penulisan ke repository kecuali output `dist/` ketika `--run` menjalankan build.
-- Menutup Phase 5 hanya setelah unit test, build/lint, smoke test UI, dan status penyimpanan telah diperiksa.
+**Release gate:** `py .\scripts\release_gate.py . --check` or, after dependencies are installed, `py .\scripts\release_gate.py . --run --out "$env:USERPROFILE\Downloads\ccfs-release-report.json"`. This does not run database migrations; the automated report always stays HOLD until manual acceptance tests are documented.
+
+
+## Phase 6 — Release hardening
+
+This project includes a production-only PWA static shell. **Not full offline functionality.** See [Phase 6 release guide](docs/phase6/RELEASE_GUIDE.md), [architecture](docs/phase6/ARCHITECTURE.md), [backup/restore](docs/phase6/BACKUP_RESTORE.md), [deployment](docs/phase6/DEPLOYMENT.md), and [release report](docs/phase6/RELEASE_REPORT.md).

@@ -15,7 +15,6 @@ import LoadingState from "../components/feedback/LoadingState.jsx";
 
 import DashboardPage from "../features/dashboard/DashboardPage.jsx";
 import TasksPage from "../features/tasks/TasksPage.jsx";
-import AutomationCenterPage from "../features/automation/AutomationCenterPage.jsx"; // CCFS_PHASE_5_6_1_AUTOMATION_OVERVIEW
 import NotesPage from "../features/notes/NotesPage.jsx";
 import ComingSoon from "../features/placeholder/ComingSoon.jsx";
 import ActivityTracker from "../features/activity-center/ActivityTracker.jsx";
@@ -36,6 +35,7 @@ const NetworkMonitorPage = lazy(() => import("../features/engineering/monitor/Ne
 const CalendarPage = lazy(() => import("../features/calendar/CalendarPage.jsx"));
 const DeveloperToolsPage = lazy(() => import("../features/engineering/devtools/DeveloperToolsPage.jsx"));
 const QuickToolsPage = lazy(() => import("../QuickTools.jsx"));
+const AutomationCenterPage = lazy(() => import("../features/automation/AutomationCenterPage.jsx")); // ccfs-lazy-automation-v6
 const SettingsPage = lazy(() => import("../Settings.jsx"));
 const AIAssistantPage = lazy(() => import("../features/ai/AIAssistantUnifiedPage.jsx"));
 
@@ -274,7 +274,7 @@ export default function AppShell({ startup }) {
         profileName={prefs.displayName}
       />
 
-      <div className="main-area">
+      <div id="ccfs-main" tabIndex={-1} className="main-area">
         <Header
           title={route.id}
           theme={effectiveTheme}
