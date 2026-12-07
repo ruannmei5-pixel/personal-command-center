@@ -1,3 +1,4 @@
+import DashboardLayout from './DashboardLayout.jsx';
 import { useState } from 'react';
 import { Clock, Plus, CheckCircle2, Circle, NotebookPen, CalendarDays, Bot, Wrench, LayoutDashboard, BarChart3 } from 'lucide-react'; // CCFS_UX_EXPERIENCE_610
 import { useClock } from '../../hooks/useClock.js';
@@ -36,7 +37,7 @@ export default function DashboardPage({ tasks, setTasks, events, setActive, sett
   };
   return <main className="dashboard ccfs-polish-overview">
     <div className="wm-head" style={{marginBottom:16}}><span className="eyebrow">WORKSPACE</span><WidgetManager widgetState={widgets?.find(x=>x.id==='dashboard')} setWidgets={setWidgets}/></div>
-    <div className="wm-card-grid">{['welcome',...state.order.filter(id=>id!=='welcome')].filter(id=>state.enabled[id]).map(id=><div key={id} className={`wm-widget ${['welcome','stats','quick'].includes(id)?'wm-wide':''}`}>{cards[id]}</div>)}</div>
+    <DashboardLayout state={state} cards={cards} setWidgets={setWidgets}/>
     {!state.order.some(id=>state.enabled[id]) && <div className="panel wm-empty"><LayoutDashboard size={28}/><p>All widgets are hidden. Use Customize widgets to turn them on.</p></div>}
     <DailyFocusPanel tasks={tasks} events={events} onNavigate={setActive} />
     <footer className="footer"><span>Command Center For Yours Self</span><span>Widget layout · Repository-backed</span></footer>
