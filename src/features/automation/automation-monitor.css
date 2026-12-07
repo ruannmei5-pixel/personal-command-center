@@ -1,0 +1,27 @@
+/* Phase 5.6.5: scoped to Automation Monitoring only. */
+.ccfs-am{padding:20px;min-width:0;margin-top:16px}
+.ccfs-am-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ccfs-am-head h2{display:flex;align-items:center;gap:8px}
+.ccfs-am-head p,.ccfs-am p{line-height:1.6}
+.ccfs-am-tag{display:flex;align-items:center;gap:5px;border:1px solid var(--border);padding:6px 10px;border-radius:20px;font-size:11px;white-space:nowrap}
+.ccfs-am-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.ccfs-am-actions button{display:inline-flex;align-items:center;gap:5px}
+.ccfs-am-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ccfs-am-metrics>div{display:grid;gap:4px;border:1px solid var(--border);background:var(--surface-soft);border-radius:10px;padding:13px 10px;min-width:0}
+.ccfs-am-metrics strong{font-size:23px;color:var(--text)}
+.ccfs-am-metrics small,.ccfs-am-list small{font-size:11px;color:var(--muted)}
+.ccfs-am-ok{display:flex;align-items:center;gap:8px;margin:16px 0!important}
+.ccfs-am-issues{margin:16px 0;display:grid;gap:8px}
+.ccfs-am-issues h3,.ccfs-am-list h3{display:flex;align-items:center;gap:8px;font-size:14px}
+.ccfs-am-issues article{border:1px solid var(--border);padding:12px;border-radius:10px;display:grid;gap:8px}
+.ccfs-am-issues article strong{font-size:13px}
+.ccfs-am-issues article .secondary-button{justify-self:start}
+.ccfs-am-list{margin-top:16px;border-top:1px solid var(--border);padding-top:14px}
+.ccfs-am-list ul{list-style:none;padding:0;display:grid;gap:7px}
+.ccfs-am-list li{display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid var(--border);padding:9px 0;font-size:12px}
+.ccfs-am-list li span:first-child{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.ccfs-am-list li span:last-child{flex-shrink:0;font-weight:650;font-size:11px}
+.ccfs-am-foot,.ccfs-am-notice{margin-top:14px!important;font-size:11px!important}
+.ccfs-am-warning{margin-top:16px!important}
+@media(max-width:900px){.ccfs-am-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.ccfs-am{padding:14px}.ccfs-am-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ccfs-am-list li{align-items:start;flex-direction:column}}

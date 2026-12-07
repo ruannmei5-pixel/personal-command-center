@@ -1,100 +1,74 @@
 #!/usr/bin/env python3
-"""CCFS Phase 5.6.4: fail-closed, transactional-ish local-only installer."""
+"""Phase 5.6.5 — conservative installer; no backend/DB modifications."""
 import argparse
-import datetime
+from datetime import datetime
 from pathlib import Path
-import shutil
 import sys
 
-ROOT = Path(__file__).resolve().parent
-FILES = [
-    'src/features/automation/ScheduleReviewPanel.jsx',
-    'src/features/automation/scheduleRules.mjs',
-    'src/features/automation/schedule-review.css',
-    'checks/automation.schedule-review.spec.mjs',
-]
-PAGE = 'src/features/automation/AutomationCenterPage.jsx'
-IMPORT = "import ScheduleReviewPanel from './ScheduleReviewPanel.jsx'; // CCFS_PHASE_5_6_4_SCHEDULE_REVIEW"
-MOUNT = '    <ScheduleReviewPanel dataStatus={dataStatus} />'
-ANCHOR = '    <AutomationAuditPanel tasks={tasks} dataStatus={dataStatus} />'
-
+ROOT=Path(__file__).resolve().parent
+PAGE='src/features/automation/AutomationCenterPage.jsx'
+FILES=['src/features/automation/automationMonitor.mjs','src/features/automation/AutomationMonitorPanel.jsx','src/features/automation/automation-monitor.css','checks/automation.monitor.spec.mjs']
+OLD_IMPORT="import ScheduleReviewPanel from './ScheduleReviewPanel.jsx'; // CCFS_PHASE_5_6_4_SCHEDULE_REVIEW"
+OLD_MOUNT='    <ScheduleReviewPanel dataStatus={dataStatus} />'
+NEW_IMPORT="import AutomationMonitorPanel from './AutomationMonitorPanel.jsx'; // CCFS_PHASE_5_6_5_MONITOR_RECOVERY"
+NEW_MOUNT='    <AutomationMonitorPanel tasks={tasks} dataStatus={dataStatus} />'
 class Block(Exception): pass
 
-def run(destination, check):
-    base = Path(destination).expanduser().resolve()
-    if not base.is_dir(): raise Block('Folder proyek CCFS tidak ditemukan.')
-    pagepath = base / PAGE
-    if not pagepath.is_file(): raise Block('AutomationCenterPage.jsx tidak ditemukan.')
-    raw = pagepath.read_bytes()
-    newline = b'\r\n' if b'\r\n' in raw else b'\n'
-    try: content = raw.decode('utf-8')
-    except UnicodeError: raise Block('File halaman bukan UTF-8.')
-    text = content.replace('\r\n','\n')
-    requirements = [
-      "import RuleBuilderPanel from './RuleBuilderPanel.jsx';",
-      "import AutomationAuditPanel from './AutomationAuditPanel.jsx';",
-      '<RuleBuilderPanel tasks={tasks} setTasks={setTasks} dataStatus={dataStatus} />',
-      ANCHOR,
-      '</main>;',
-    ]
-    for item in requirements:
-        if text.count(item) != 1: raise Block(f'Anchor tidak cocok ({item[:65]}): ditemukan {text.count(item)}, perlu 1. Proyek lokal mungkin berbeda.')
-    already = IMPORT in text or MOUNT in text
-    if already and not (IMPORT in text and MOUNT in text and text.count(IMPORT)==1 and text.count(MOUNT)==1):
-        raise Block('Pemasangan sebagian terdeteksi; berhenti agar tidak merusak proyek.')
-    if not already:
-        # Only add import next to the verified audit import; insert schedule after audit panel.
-        existing = "import AutomationAuditPanel from './AutomationAuditPanel.jsx'; // CCFS_PHASE_5_6_3_AUDIT_TRAIL"
-        if text.count(existing) != 1: raise Block('Anchor import Phase 5.6.3 berbeda.')
-        next_text = text.replace(existing,existing+'\n'+IMPORT,1).replace(ANCHOR, ANCHOR+'\n'+MOUNT,1)
-    else: next_text = text
-    changes = {}
-    expected = next_text.replace('\n','\r\n').encode('utf-8') if newline==b'\r\n' else next_text.encode('utf-8')
-    if expected != raw: changes[PAGE] = expected
-    for item in FILES:
-        src = ROOT / 'payload' / item
-        target = base / item
-        if not src.is_file(): raise Block(f'Payload hilang: {item}. Ekstrak ZIP lengkap.')
-        data = src.read_bytes()
-        if target.exists():
-            if target.read_bytes() != data: raise Block(f'File {item} sudah ada dengan isi berbeda. Tidak ditimpa.')
-        else: changes[item] = data
+def install(project, check):
+    base=Path(project).expanduser().resolve()
+    page=base/PAGE
+    if not page.is_file(): raise Block('AutomationCenterPage.jsx tidak ditemukan.')
+    raw=page.read_bytes()
+    try: content=raw.decode('utf-8')
+    except UnicodeError: raise Block('Kode bukan UTF-8.')
+    crlf=b'\r\n' in raw
+    s=content.replace('\r\n','\n')
+    for token in [OLD_IMPORT, OLD_MOUNT, "import AutomationAuditPanel from './AutomationAuditPanel.jsx';", '<RuleBuilderPanel tasks={tasks} setTasks={setTasks} dataStatus={dataStatus} />', '</main>;']:
+        if s.count(token)!=1: raise Block(f'Anchor Phase 5.6.4 tidak cocok: {token[:64]} ({s.count(token)}). Jangan memaksa pemasangan.')
+    already=(NEW_IMPORT in s or NEW_MOUNT in s)
+    if already and not (s.count(NEW_IMPORT)==1 and s.count(NEW_MOUNT)==1):raise Block('Integrasi Phase 5.6.5 terpasang sebagian. Tidak diubah.')
+    if not already:s=s.replace(OLD_IMPORT,OLD_IMPORT+'\n'+NEW_IMPORT,1).replace(OLD_MOUNT,OLD_MOUNT+'\n'+NEW_MOUNT,1)
+    changes={}
+    newbytes=(s.replace('\n','\r\n') if crlf else s).encode('utf-8')
+    if raw!=newbytes:changes[PAGE]=newbytes
+    for path in FILES:
+        src=ROOT/'payload'/path
+        dest=base/path
+        if not src.is_file():raise Block(f'Payload hilang: {path}. Ekstrak ZIP lengkap.')
+        expected=src.read_bytes()
+        if dest.exists():
+            if dest.read_bytes()!=expected:raise Block(f'File {path} sudah ada dengan isi berbeda; tidak ditimpa.')
+        else:changes[path]=expected
+    # Check must NEVER modify project (not even backup dir).
     if check:
-        print(f'CHECK OK - no files modified ({len(changes)} file perlu dipasang).')
-        return
+        print(f'CHECK OK - no files modified ({len(changes)} file perlu dipasang).');return
     if not changes:
-        print('INSTALL OK - already installed, no changes.')
-        return
-    stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
-    backup = base / '.ccfs-backups' / ('phase5-6-4-' + stamp)
+        print('INSTALL OK - already installed');return
+    backup=base/'.ccfs-backups'/('phase5-6-5-'+datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
     backup.mkdir(parents=True,exist_ok=False)
-    done = []
+    touched=[]
     try:
-        for item,data in changes.items():
-            target = base / item
-            previous = target.read_bytes() if target.exists() else None
-            if previous is not None:
-                original = backup / item
-                original.parent.mkdir(parents=True,exist_ok=True)
-                original.write_bytes(previous)
-            target.parent.mkdir(parents=True,exist_ok=True)
-            staging = target.with_name(target.name+'.ccfs-564-tmp')
-            staging.write_bytes(data)
-            staging.replace(target)
-            done.append((target,previous))
-    except Exception as e:
-        for target,previous in reversed(done):
-            if previous is None: target.unlink(missing_ok=True)
-            else: target.write_bytes(previous)
-        raise Block(f'Pemasangan gagal dan perubahan yang tercatat sudah di-rollback: {e}')
-    print('INSTALL OK - Phase 5.6.4 terpasang.')
-    print('Backup kode:', backup)
-    print('Lanjutkan: node --test checks/automation.schedule-review.spec.mjs; npm run build; npm run lint')
+        for path,data in changes.items():
+            dest=base/path
+            prior=dest.read_bytes() if dest.exists() else None
+            if prior is not None:
+                bak=backup/path;bak.parent.mkdir(parents=True,exist_ok=True);bak.write_bytes(prior)
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            temp=dest.with_name(dest.name+'.ccfs-565-tmp')
+            temp.write_bytes(data);temp.replace(dest)
+            touched.append((dest,prior))
+    except Exception as error:
+        for dest,prior in reversed(touched):
+            if prior is None:dest.unlink(missing_ok=True)
+            else:dest.write_bytes(prior)
+        raise Block(f'Gagal dan rollback file yang terpasang telah dicoba: {error}')
+    print('INSTALL OK - Phase 5.6.5 Automation Monitoring & Recovery terpasang.')
+    print('Backup:',backup)
+    print('Verifikasi: node --test checks/automation.monitor.spec.mjs; npm run build; npm run lint')
 
-if __name__ == '__main__':
-    parser=argparse.ArgumentParser(description='CCFS Phase 5.6.4 safe installer')
-    parser.add_argument('project',help='Folder utama CCFS')
-    parser.add_argument('--check',action='store_true',help='Hanya periksa, tanpa menulis file')
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('project');parser.add_argument('--check',action='store_true')
     args=parser.parse_args()
-    try:run(args.project,args.check)
-    except Block as e: print('INSTALL BLOCKED:',e);sys.exit(2)
+    try:install(args.project,args.check)
+    except Block as e:print('INSTALL BLOCKED:',e);sys.exit(2)
